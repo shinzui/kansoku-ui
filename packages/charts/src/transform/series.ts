@@ -1,0 +1,128 @@
+import type { MetricPoint, MetricResult, TimeGrain } from "@kansoku-ui/api"
+
+import { groupValueLabel, parseBucket } from "../format"
+import { groupKeysOf } from "../kinds"
+
+export interface SeriesPoint {
+  /** The bucket text as kansoku spelled it; null for an unbucketed answer. */
+  bucket: string | null
+  date: Date | null
+  value: number | null
+  /** The source point; null for a filled bucket or a folded series. */
+  source: MetricPoint | null
+}
+
+export interface Series {
+  /** Joined group values; stable across hiding and ordering. */
+  key: string
+  label: string
+  group: Record<string, string | null>
+  total: number
+  points: SeriesPoint[]
+}
+
+export interface ToSeriesOptions {
+  grain?: TimeGrain
+  groupBy?: readonly string[]
+  /** Default 12; null disables folding. */
+  topN?: number | null
+  otherLabel?: string
+  fillMissing?: "gap" | "zero"
+}
+
+const SEPARATOR = " · "
+export const DEFAULT_TOP_N = 12
+export const DEFAULT_OTHER_LABEL = "(other)"
+
+/** A series' key: its group values joined, with null and "" labelled so they stay distinct. */
+export function seriesKeyOf(group: Record<string, string | null>, keys: readonly string[]): string {
+  return keys.map((key) => groupValueLabel(group[key] ?? null)).join(SEPARATOR)
+}
+
+function sortedBuckets(result: MetricResult): (string | null)[] {
+  const seen = new Set<string | null>(result.points.map((point) => point.bucket))
+  return [...seen].toSorted((left, right) => {
+    if (left === null) return -1
+    if (right === null) return 1
+    return parseBucket(left).getTime() - parseBucket(right).getTime()
+  })
+}
+
+function foldedSeries(
+  folded: readonly Series[],
+  label: string,
+  buckets: readonly (string | null)[],
+) {
+  const points = buckets.map((bucket, index): SeriesPoint => {
+    const values = folded.flatMap((series) => {
+      const value = series.points[index]?.value
+      return value === null || value === undefined ? [] : [value]
+    })
+    return {
+      bucket,
+      date: bucket === null ? null : parseBucket(bucket),
+      value: values.length === 0 ? null : values.reduce((sum, value) => sum + value, 0),
+      source: null,
+    }
+  })
+  return {
+    key: label,
+    label,
+    group: {},
+    total: folded.reduce((sum, series) => sum + series.total, 0),
+    points,
+  }
+}
+
+/**
+ * Groups a result into series: one per distinct combination of group values, ranked by total, with
+ * every absent bucket a gap or a zero (never silently the neighbouring value). Past `topN`, the
+ * rest fold into one series summed per bucket. The literal group value `other` is an ordinary
+ * series, distinct from the fold.
+ */
+export function toSeries(result: MetricResult, options: ToSeriesOptions = {}): Series[] {
+  const keys = options.groupBy ?? groupKeysOf(result)
+  const buckets = sortedBuckets(result)
+  const fill = options.fillMissing === "zero" ? 0 : null
+  const byKey = new Map<
+    string,
+    { group: Record<string, string | null>; byBucket: Map<string | null, MetricPoint> }
+  >()
+  for (const point of result.points) {
+    const key = seriesKeyOf(point.group, keys)
+    const entry = byKey.get(key) ?? { group: point.group, byBucket: new Map() }
+    entry.byBucket.set(point.bucket, point)
+    byKey.set(key, entry)
+  }
+  const series = [...byKey].map(([key, { group, byBucket }]): Series => {
+    const points = buckets.map((bucket): SeriesPoint => {
+      const source = byBucket.get(bucket) ?? null
+      return {
+        bucket,
+        date: bucket === null ? null : parseBucket(bucket),
+        value: source ? source.value : fill,
+        source,
+      }
+    })
+    const total = points.reduce((sum, point) => sum + (point.value ?? 0), 0)
+    return {
+      key: key === "" ? "value" : key,
+      label: key === "" ? result.metric : key,
+      group,
+      total,
+      points,
+    }
+  })
+  const ranked = series.toSorted(
+    (left, right) => right.total - left.total || left.key.localeCompare(right.key),
+  )
+  const topN = options.topN === undefined ? DEFAULT_TOP_N : options.topN
+  if (topN === null || ranked.length <= topN) return ranked
+  const label = options.otherLabel ?? DEFAULT_OTHER_LABEL
+  return [...ranked.slice(0, topN), foldedSeries(ranked.slice(topN), label, buckets)]
+}
+
+/** The series keys of a result, unfolded and ranked. */
+export function seriesKeys(result: MetricResult): string[] {
+  return toSeries(result, { topN: null }).map((series) => series.key)
+}

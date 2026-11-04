@@ -1,0 +1,190 @@
+import { metricResult, type MetricResult } from "@kansoku-ui/api"
+import { fixture } from "@kansoku-ui/testing"
+import { describe, expect, it } from "vitest"
+
+import { toFlow } from "./flow"
+import { toFunnelSteps } from "./funnel"
+import { toRetentionMatrix } from "./retention"
+import { seriesKeys, toSeries } from "./series"
+import { toVariantSeries } from "./variants"
+
+const load = (name: string) => metricResult.parse(fixture(name))
+
+const twoGroups: MetricResult = {
+  metric: "events",
+  points: [
+    { bucket: "2026-07-01", group: { source: "web" }, value: 10 },
+    { bucket: "2026-07-02", group: { source: "web" }, value: 20 },
+    { bucket: "2026-07-01", group: { source: "app" }, value: 5 },
+  ],
+}
+
+describe("toSeries", () => {
+  it("makes absent buckets gaps by default and zeros when asked, never a neighbour's value", () => {
+    const gaps = toSeries(twoGroups)
+    expect(gaps.map((series) => series.key)).toEqual(["web", "app"])
+    expect(gaps[1]?.points.map((point) => point.value)).toEqual([5, null])
+    const zeros = toSeries(twoGroups, { fillMissing: "zero" })
+    expect(zeros[1]?.points.map((point) => point.value)).toEqual([5, 0])
+  })
+
+  it("sorts buckets by time, whatever order they arrive in", () => {
+    const shuffled = { ...twoGroups, points: twoGroups.points.toReversed() }
+    const [web] = toSeries(shuffled)
+    expect(web?.points.map((point) => point.bucket)).toEqual(["2026-07-01", "2026-07-02"])
+  })
+
+  it("keeps null, empty, and the literal other as three series", () => {
+    const result: MetricResult = {
+      metric: "events",
+      points: [
+        { bucket: null, group: { "prop:plan": null }, value: 1 },
+        { bucket: null, group: { "prop:plan": "" }, value: 2 },
+        { bucket: null, group: { "prop:plan": "other" }, value: 3 },
+      ],
+    }
+    expect(toSeries(result).map((series) => series.label)).toEqual([
+      "other",
+      "(empty)",
+      "(missing)",
+    ])
+  })
+
+  it("folds past top N into one series summed per bucket", () => {
+    const points = ["a", "b", "c", "d"].flatMap((source, index) => [
+      { bucket: "2026-07-01", group: { source }, value: 40 - index },
+      { bucket: "2026-07-02", group: { source }, value: 1 },
+    ])
+    const series = toSeries({ metric: "events", points }, { topN: 2 })
+    expect(series.map((one) => one.label)).toEqual(["a", "b", "(other)"])
+    expect(series[2]?.points.map((point) => point.value)).toEqual([38 + 37, 2])
+  })
+
+  it("does not fold when top N is null, and labels the fold on request", () => {
+    const points = ["a", "b", "c"].map((source) => ({
+      bucket: null,
+      group: { source },
+      value: 1,
+    }))
+    expect(toSeries({ metric: "x", points }, { topN: null })).toHaveLength(3)
+    expect(toSeries({ metric: "x", points }, { topN: 1, otherLabel: "rest" }).at(-1)?.label).toBe(
+      "rest",
+    )
+  })
+
+  it("keeps a literal other series apart from the fold", () => {
+    const points = ["a", "other", "b"].map((source, index) => ({
+      bucket: null,
+      group: { source },
+      value: 10 - index,
+    }))
+    const labels = toSeries({ metric: "x", points }, { topN: 2 }).map((series) => series.label)
+    expect(labels).toEqual(["a", "other", "(other)"])
+  })
+
+  it("names an ungrouped series after the metric", () => {
+    const [series] = toSeries(load("events"))
+    expect(series?.label).toBe("events")
+    expect(seriesKeys(load("events"))).toEqual(["value"])
+  })
+
+  it("parses hour buckets as UTC instants", () => {
+    const result: MetricResult = {
+      metric: "events",
+      points: [{ bucket: "2026-07-01 13:00:00", group: {}, value: 1 }],
+    }
+    expect(toSeries(result)[0]?.points[0]?.date?.toISOString()).toBe("2026-07-01T13:00:00.000Z")
+  })
+
+  it("keys two dimensions together and treats a measure as a series", () => {
+    expect(new Set(seriesKeys(load("stickiness")))).toEqual(
+      new Set(["daily_active", "rolling30_active", "ratio"]),
+    )
+    expect(seriesKeys(load("events.grouped2"))[0]).toContain(" · ")
+  })
+})
+
+describe("toRetentionMatrix", () => {
+  it("leaves every absent offset blank and computes shares of offset zero", () => {
+    const result = load("retention")
+    const [matrix] = toRetentionMatrix(result)
+    if (!matrix) throw new Error("no matrix")
+    const absent = matrix.cells.filter((cell) => cell.value === null).length
+    expect(absent).toBe(matrix.cohorts.length * matrix.offsets.length - result.points.length)
+    expect(absent).toBeGreaterThan(0)
+    expect(matrix.offsets).toEqual([0, 1, 7, 14])
+    const first = matrix.cells[0]
+    expect(first).toMatchObject({ offset: 0, ratio: 1 })
+    const late = matrix.cells.at(-1)
+    expect(late?.value).toBeNull()
+    expect(late?.ratio).toBeNull()
+  })
+})
+
+describe("toFunnelSteps", () => {
+  it("orders steps and computes conversion from the previous and the first", () => {
+    const [funnel] = toFunnelSteps(load("funnel"))
+    const steps = funnel?.steps ?? []
+    expect(steps.map((step) => step.index)).toEqual([1, 2, 3])
+    expect(steps[0]?.fromPrevious).toBe(1)
+    expect(steps[1]?.fromPrevious).toBeCloseTo((steps[1]?.reached ?? 0) / (steps[0]?.reached ?? 1))
+    expect(steps[2]?.fromFirst).toBeCloseTo((steps[2]?.reached ?? 0) / (steps[0]?.reached ?? 1))
+  })
+
+  it("makes one funnel per group or variant", () => {
+    expect(toFunnelSteps(load("funnel.grouped")).length).toBe(4)
+    expect(toFunnelSteps(load("experiments-funnel")).map((funnel) => funnel.group)).toEqual([
+      "control",
+      "treatment",
+    ])
+  })
+
+  it("attaches timings and keeps entries aside", () => {
+    const [timing] = toFunnelSteps(load("funnel.timing"))
+    expect(timing?.steps[0]?.reached).toBeNull()
+    expect(timing?.steps[0]?.p50Seconds).toBeGreaterThan(0)
+    const [totals] = toFunnelSteps(load("funnel.totals"))
+    expect(totals?.entries).toBeGreaterThan(0)
+    expect(totals?.steps).toHaveLength(2)
+  })
+})
+
+describe("toFlow", () => {
+  it("has one node per distinct step and name, including terminals", () => {
+    const result = load("paths")
+    const { nodes, links } = toFlow(result)
+    const expected = new Set(
+      result.points.flatMap(({ group }) => {
+        const step = Number(group.step)
+        return [`${step - 1}:${group.from}`, `${step}:${group.to}`]
+      }),
+    )
+    expect(new Set(nodes.map((node) => node.id))).toEqual(expected)
+    expect(links).toHaveLength(result.points.length)
+    expect(nodes.filter((node) => node.terminal).map((node) => node.name)).toContain("(other)")
+  })
+
+  it("flows forward only, so the graph is acyclic", () => {
+    const { links } = toFlow(load("paths"))
+    for (const link of links) {
+      expect(Number(link.source.split(":")[0])).toBeLessThan(Number(link.target.split(":")[0]))
+    }
+  })
+})
+
+describe("toVariantSeries", () => {
+  it("recognizes the three experiment answers", () => {
+    expect(toVariantSeries(load("experiments"))).toMatchObject({
+      shape: "exposures",
+      variants: ["control", "treatment"],
+    })
+    const conversion = toVariantSeries(load("experiments-conversion"))
+    if (conversion.shape !== "conversion") throw new Error("expected conversion")
+    expect(conversion.rows.map((row) => row.variant)).toEqual(["control", "treatment"])
+    expect(conversion.rows[0]?.rate).toBeCloseTo(
+      (conversion.rows[0]?.converted ?? 0) / (conversion.rows[0]?.exposed ?? 1),
+      3,
+    )
+    expect(toVariantSeries(load("experiments-funnel")).shape).toBe("funnel")
+  })
+})

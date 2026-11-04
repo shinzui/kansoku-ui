@@ -13,6 +13,7 @@ import { Route as ShellRouteImport } from './routes/_shell'
 import { Route as ShellIndexRouteImport } from './routes/_shell/index'
 import { Route as ShellSettingsRouteImport } from './routes/_shell/settings'
 import { Route as DevApiRouteImport } from './routes/dev/api'
+import { Route as DevChartsRouteImport } from './routes/dev/charts'
 import { Route as ShellCohortsIndexRouteImport } from './routes/_shell/cohorts/index'
 import { Route as ShellCohortsIdRouteImport } from './routes/_shell/cohorts/$id'
 import { Route as ShellEventsIndexRouteImport } from './routes/_shell/events/index'
@@ -40,6 +41,11 @@ const ShellSettingsRoute = ShellSettingsRouteImport.update({
 const DevApiRoute = DevApiRouteImport.update({
   id: '/dev/api',
   path: '/dev/api',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DevChartsRoute = DevChartsRouteImport.update({
+  id: '/dev/charts',
+  path: '/dev/charts',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ShellCohortsIndexRoute = ShellCohortsIndexRouteImport.update({
@@ -92,6 +98,7 @@ export interface FileRoutesByFullPath {
   '/': typeof ShellIndexRoute
   '/settings': typeof ShellSettingsRoute
   '/dev/api': typeof DevApiRoute
+  '/dev/charts': typeof DevChartsRoute
   '/cohorts/$id': typeof ShellCohortsIdRoute
   '/events/$name': typeof ShellEventsNameRoute
   '/explore/$tabId': typeof ShellExploreTabIdRoute
@@ -105,6 +112,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/settings': typeof ShellSettingsRoute
   '/dev/api': typeof DevApiRoute
+  '/dev/charts': typeof DevChartsRoute
   '/': typeof ShellIndexRoute
   '/cohorts/$id': typeof ShellCohortsIdRoute
   '/events/$name': typeof ShellEventsNameRoute
@@ -121,6 +129,7 @@ export interface FileRoutesById {
   '/_shell': typeof ShellRouteWithChildren
   '/_shell/settings': typeof ShellSettingsRoute
   '/dev/api': typeof DevApiRoute
+  '/dev/charts': typeof DevChartsRoute
   '/_shell/': typeof ShellIndexRoute
   '/_shell/cohorts/$id': typeof ShellCohortsIdRoute
   '/_shell/events/$name': typeof ShellEventsNameRoute
@@ -138,6 +147,7 @@ export interface FileRouteTypes {
     | '/'
     | '/settings'
     | '/dev/api'
+    | '/dev/charts'
     | '/cohorts/$id'
     | '/events/$name'
     | '/explore/$tabId'
@@ -151,6 +161,7 @@ export interface FileRouteTypes {
   to:
     | '/settings'
     | '/dev/api'
+    | '/dev/charts'
     | '/'
     | '/cohorts/$id'
     | '/events/$name'
@@ -166,6 +177,7 @@ export interface FileRouteTypes {
     | '/_shell'
     | '/_shell/settings'
     | '/dev/api'
+    | '/dev/charts'
     | '/_shell/'
     | '/_shell/cohorts/$id'
     | '/_shell/events/$name'
@@ -181,6 +193,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   ShellRoute: typeof ShellRouteWithChildren
   DevApiRoute: typeof DevApiRoute
+  DevChartsRoute: typeof DevChartsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -211,6 +224,13 @@ declare module '@tanstack/react-router' {
       path: '/dev/api'
       fullPath: '/dev/api'
       preLoaderRoute: typeof DevApiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dev/charts': {
+      id: '/dev/charts'
+      path: '/dev/charts'
+      fullPath: '/dev/charts'
+      preLoaderRoute: typeof DevChartsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_shell/cohorts/': {
@@ -312,6 +332,7 @@ const ShellRouteWithChildren = ShellRoute._addFileChildren(ShellRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   ShellRoute: ShellRouteWithChildren,
   DevApiRoute: DevApiRoute,
+  DevChartsRoute: DevChartsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

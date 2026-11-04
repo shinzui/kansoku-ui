@@ -30,6 +30,11 @@ export default defineConfig({
       testDir: "e2e/shell",
       use: { ...devices["Desktop Chrome"] },
     },
+    {
+      name: "charts",
+      testDir: "e2e/charts",
+      use: { ...devices["Desktop Chrome"] },
+    },
   ],
   webServer: [
     {

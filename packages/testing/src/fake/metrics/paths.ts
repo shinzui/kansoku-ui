@@ -88,7 +88,6 @@ export function paths(query: ParsedQuery): Answer {
         candidates.push({ from, to, value: weight })
       }
     }
-    if (step === steps) candidates.push({ from: sources[0] ?? anchor, to: "(end)", value: 0.5 })
     const total = candidates.reduce((sum, candidate) => sum + candidate.value, 0)
     const ranked = candidates
       .map((candidate) => ({
@@ -96,8 +95,15 @@ export function paths(query: ParsedQuery): Answer {
         value: Math.max(1, Math.round((candidate.value / total) * remaining)),
       }))
       .toSorted(byRank)
-    const kept = ranked.slice(0, top)
-    const folded = ranked.slice(top).reduce((sum, candidate) => sum + candidate.value, 0)
+    // Users exhaust on the last step: `(end)` always takes one of the kept slots there.
+    const ending = step === steps
+    const kept = ranked.slice(0, ending ? top - 1 : top)
+    const dropped = ranked.slice(kept.length)
+    if (ending) {
+      const leaving = dropped.shift() ?? { from: sources[0] ?? anchor, value: 1 }
+      kept.push({ from: leaving.from, to: "(end)", value: leaving.value })
+    }
+    const folded = dropped.reduce((sum, candidate) => sum + candidate.value, 0)
     const rows = [...kept]
     if (folded > 0) rows.push({ from: "(other)", to: "(other)", value: folded })
     for (const row of rows.toSorted(byRank)) {

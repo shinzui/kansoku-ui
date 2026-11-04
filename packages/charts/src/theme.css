@@ -1,0 +1,12 @@
+/* The bridge from shadcn's tokens to TanStack Charts' palette variables. */
+.ks-chart {
+  --ts-chart-1: var(--chart-1);
+  --ts-chart-2: var(--chart-2);
+  --ts-chart-3: var(--chart-3);
+  --ts-chart-4: var(--chart-4);
+  --ts-chart-5: var(--chart-5);
+  --ts-chart-6: var(--chart-6);
+  color: var(--foreground);
+  font-family: var(--font-mono);
+  min-width: 0;
+}

@@ -226,7 +226,7 @@ Relevant cross-repository decisions, cited by their canonical Mori handles:
 | 2 | Build the server-side kansoku connection and typed API layer | docs/plans/2-build-the-server-side-kansoku-connection-and-typed-api-layer.md | EP-1 | EP-3 | Complete |
 | 3 | Provide a fake kansoku server and recorded fixtures for development and tests | docs/plans/3-provide-a-fake-kansoku-server-and-recorded-fixtures-for-development-and-tests.md | EP-1 | EP-2 M1 | Complete |
 | 4 | Build the application shell with rail, right sidebar, footer, sheet, and tabs | docs/plans/4-build-the-application-shell-with-rail-right-sidebar-footer-sheet-and-tabs.md | EP-1 | EP-2 | Complete |
-| 5 | Build the chart library on TanStack Charts | docs/plans/5-build-the-chart-library-on-tanstack-charts.md | EP-1, EP-2 M1 | EP-3 | Not Started |
+| 5 | Build the chart library on TanStack Charts | docs/plans/5-build-the-chart-library-on-tanstack-charts.md | EP-1, EP-2 M1 | EP-3 | Complete |
 | 6 | Build the metric explorer for time-series and grouped metrics | docs/plans/6-build-the-metric-explorer-for-time-series-and-grouped-metrics.md | EP-2, EP-3, EP-4, EP-5 | EP-8 | Not Started |
 | 7 | Build the behavioural analyses: funnels, retention, paths, and experiments | docs/plans/7-build-the-behavioural-analyses-funnels-retention-paths-and-experiments.md | EP-6 | None | Not Started |
 | 8 | Manage saved cohorts and custom metric definitions | docs/plans/8-manage-saved-cohorts-and-custom-metric-definitions.md | EP-6 | None | Not Started |
@@ -619,13 +619,13 @@ and the observable result.
 
 ## Progress
 
-Phase 1 is complete (EP-1, EP-2, EP-3), as is EP-4. EP-5 is next. Cross-plan gates with their own observable
+Phases 1 and 2 are complete (EP-1 to EP-5). EP-6 is next. Cross-plan gates with their own observable
 acceptance:
 
 - [x] Credential boundary check (owner EP-2, with EP-3; passing against the fake as `apps/web/e2e/fake/smoke.spec.ts`, real-kansoku repeat deferred to the release gate): a browser call to `runMetric`
   against the fake succeeds, the browser's network log contains no token, and the fake logs
   the Bearer header; repeated against a local kansoku when one is available.
-- [ ] Result-to-chart contract check (owner EP-5, with EP-3): `/dev/charts` renders every
+- [x] Result-to-chart contract check (owner EP-5, with EP-3; passing as `apps/web/e2e/charts/gallery.spec.ts`): `/dev/charts` renders every
   `ChartKind` over the fixture of every metric route without console errors.
 - [ ] Phase 3 release gate (owner EP-9): overview, explorer, behavioural analyses, and saved
   resources pass their Playwright suites against the fake, and one session against a real

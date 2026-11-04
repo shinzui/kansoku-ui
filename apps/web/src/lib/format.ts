@@ -1,5 +1,7 @@
 import type { CalendarDate } from "@internationalized/date"
-import type { TimeGrain } from "@kansoku-ui/api"
+import { formatBucket } from "@kansoku-ui/charts"
+
+export { formatBucket }
 
 // Every number, duration, bucket, and date on screen is formatted here. The locale is fixed: the
 // page is server-rendered, and a server locale that differs from the browser's would mismatch.
@@ -39,11 +41,6 @@ const MONTH_DAY = new Intl.DateTimeFormat(LOCALE, {
   day: "numeric",
   timeZone: "UTC",
 })
-const MONTH_YEAR = new Intl.DateTimeFormat(LOCALE, {
-  month: "short",
-  year: "numeric",
-  timeZone: "UTC",
-})
 const MONTH_DAY_YEAR = new Intl.DateTimeFormat(LOCALE, {
   month: "short",
   day: "numeric",
@@ -51,23 +48,8 @@ const MONTH_DAY_YEAR = new Intl.DateTimeFormat(LOCALE, {
   timeZone: "UTC",
 })
 
-const utcDay = (text: string) => new Date(`${text.slice(0, 10)}T00:00:00Z`)
-
-/**
- * A kansoku bucket in UTC: hour `14:00`, day `Jul 1`, week `Wk of Jul 1`, month `Jul 2026`. Hour
- * buckets arrive as `2026-07-01 14:00:00` (space, no zone), the others as `YYYY-MM-DD`.
- */
-export function formatBucket(bucket: string | null, grain: TimeGrain | undefined): string {
-  if (bucket === null) return "All time"
-  if (grain === "hour") return bucket.slice(11, 16)
-  const date = utcDay(bucket)
-  if (Number.isNaN(date.getTime())) return bucket
-  if (grain === "week") return `Wk of ${MONTH_DAY.format(date)}`
-  if (grain === "month") return MONTH_YEAR.format(date)
-  return MONTH_DAY.format(date)
-}
-
 const DAY_MS = 86_400_000
+const utcDay = (text: string) => new Date(`${text.slice(0, 10)}T00:00:00Z`)
 
 /** A half-open range as an inclusive human range: `Jul 1 – Jul 31, 2026`. */
 export function formatDateRange(from: CalendarDate | string, to: CalendarDate | string): string {

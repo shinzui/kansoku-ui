@@ -1,0 +1,60 @@
+import { metricResult } from "@kansoku-ui/api"
+import { fixture } from "@kansoku-ui/testing"
+import { describe, expect, it } from "vitest"
+
+import { supportedKinds } from "./kinds"
+
+const UNGROUPED = ["line", "area", "column", "stat", "table"]
+const GROUPED = [
+  "line",
+  "area",
+  "area-stacked",
+  "area-normalized",
+  "column",
+  "column-stacked",
+  "column-normalized",
+  "heatmap",
+  "table",
+]
+
+const MATRIX: [fixtureName: string, kinds: string[]][] = [
+  ["events", UNGROUPED],
+  ["events.grouped", GROUPED],
+  ["events.grouped2", GROUPED],
+  ["page-views", UNGROUPED],
+  ["acquisition", GROUPED],
+  ["sessions", UNGROUPED],
+  ["users", UNGROUPED],
+  ["stickiness", GROUPED],
+  ["lifecycle", GROUPED],
+  ["feature-adoption", GROUPED],
+  ["revenue", UNGROUPED],
+  ["organizations", UNGROUPED],
+  ["custom", UNGROUPED],
+  ["conversion", ["stat", "table"]],
+  ["conversion.grouped", ["bar", "donut", "table"]],
+  ["funnel", ["funnel", "table"]],
+  ["experiments-funnel", ["funnel", "table"]],
+  ["retention", ["retention-matrix", "retention-curves", "table"]],
+  ["paths", ["flow", "table"]],
+  ["experiments", ["variants", "table"]],
+  ["experiments-conversion", ["variants", "table"]],
+  ["experiments.diagnostics", ["table"]],
+]
+
+describe("supportedKinds", () => {
+  it.each(MATRIX)("%s renders as %j", (name, kinds) => {
+    expect(supportedKinds(metricResult.parse(fixture(name)))).toEqual(kinds)
+  })
+
+  it("offers only a table for an empty result", () => {
+    expect(supportedKinds({ metric: "events", points: [] })).toEqual(["table"])
+  })
+
+  it("uses the query's route when a result's metric cannot name it", () => {
+    const result = metricResult.parse(fixture("funnel"))
+    const renamed = { ...result, metric: "saved" }
+    const query = { route: "funnel" } as Parameters<typeof supportedKinds>[1]
+    expect(supportedKinds(renamed, query)).toEqual(["funnel", "table"])
+  })
+})

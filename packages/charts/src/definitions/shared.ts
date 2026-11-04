@@ -1,0 +1,88 @@
+import type { TimeGrain } from "@kansoku-ui/api"
+import { ruleY, text } from "@tanstack/charts"
+import { tooltip } from "@tanstack/charts/tooltip"
+import { portal } from "@tanstack/charts/tooltip/portal"
+
+import { formatValue, type ValueKind } from "../format"
+import type { ChartOptions } from "../options"
+import type { Series } from "../transform/series"
+
+/** One positional row: a series at a bucket. Rows with a null value draw a gap. */
+export interface SeriesRow {
+  rowKey: string
+  seriesKey: string
+  label: string
+  bucket: string
+  date: Date
+  value: number | null
+  series: Series
+  pointIndex: number
+}
+
+export interface DefinitionContext {
+  series: readonly Series[]
+  rows: readonly SeriesRow[]
+  bucketLabels: readonly string[]
+  options: ChartOptions & { comparisonSeries?: readonly Series[] }
+  /** The dimension small multiples split on, when there is one. */
+  facetBy?: string | undefined
+  grain: TimeGrain | undefined
+  valueKind: ValueKind
+  /** Labels of the series the legend has hidden. */
+  hidden: readonly string[]
+  setHidden: (next: string[]) => void
+}
+
+export function rowsOf(series: readonly Series[]): SeriesRow[] {
+  return series.flatMap((one) =>
+    one.points.flatMap((point, pointIndex) =>
+      point.bucket === null || point.date === null
+        ? []
+        : [
+            {
+              rowKey: `${one.key}|${point.bucket}`,
+              seriesKey: one.key,
+              label: one.label,
+              bucket: point.bucket,
+              date: point.date,
+              value: point.value,
+              series: one,
+              pointIndex,
+            },
+          ],
+    ),
+  )
+}
+
+export const valueTicks = (kind: ValueKind) => ({
+  ticks: { format: (value: unknown) => formatValue(Number(value), kind) },
+})
+
+/** Horizontal rules, each with its label placed above the rule at `labelX`. */
+export function referenceMarks<X>(options: ChartOptions, labelX: X | undefined) {
+  const lines = options.referenceLines ?? []
+  if (lines.length === 0) return []
+  const labelled = labelX === undefined ? [] : lines.filter((line) => line.label)
+  return [
+    ruleY(lines, {
+      y: "value",
+      stroke: "currentColor",
+      strokeDasharray: "4 2",
+      strokeOpacity: 0.6,
+    }),
+    ...(labelled.length === 0
+      ? []
+      : [
+          text(labelled, {
+            x: () => labelX as never,
+            y: "value",
+            text: (line) => line.label ?? "",
+            anchor: "end",
+            dy: -6,
+            fill: "currentColor",
+          }),
+        ]),
+  ]
+}
+
+export const chartTooltip = { use: tooltip, portal }

@@ -1,5 +1,5 @@
 {
-  "id": "4322d51a-c478-4dad-a1c0-7bbb3b469214",
+  "id": "af53272b-1496-4757-95b6-de263447e64b",
   "definition": {
     "name": "paid_share",
     "numerator": {
@@ -28,6 +28,6 @@
       "timeGrain": null
     }
   },
-  "createdAt": "2026-11-04T16:20:15Z",
-  "updatedAt": "2026-11-04T16:20:15Z"
+  "createdAt": "2026-11-04T16:48:11Z",
+  "updatedAt": "2026-11-04T16:48:11Z"
 }

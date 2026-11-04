@@ -2,7 +2,7 @@
   "edges": [
     {
       "node": {
-        "id": "31370862-a596-4cab-a37b-f32e4e1f2529",
+        "id": "253c1585-ab00-432e-9fa4-fed3b32b12e6",
         "definition": {
           "name": "power_users",
           "kind": "behavioural",
@@ -32,28 +32,28 @@
             }
           ]
         },
-        "createdAt": "2026-11-04T16:20:15Z",
-        "updatedAt": "2026-11-04T16:20:15Z"
+        "createdAt": "2026-11-04T16:48:11Z",
+        "updatedAt": "2026-11-04T16:48:11Z"
       },
-      "cursor": "YzozMTM3MDg2Mi1hNTk2LTRjYWItYTM3Yi1mMzJlNGUxZjI1Mjk"
+      "cursor": "YzoyNTNjMTU4NS1hYjAwLTQzMmUtOWZhNC1mZWQzYjMyYjEyZTY"
     },
     {
       "node": {
-        "id": "82ca579c-e0c7-469a-ac8c-6aff86a98e28",
+        "id": "9b6acacc-088e-42a7-b63d-03ff9a8ff50d",
         "definition": {
           "name": "q3_beta",
           "kind": "static"
         },
-        "createdAt": "2026-11-04T16:20:15Z",
-        "updatedAt": "2026-11-04T16:20:15Z"
+        "createdAt": "2026-11-04T16:48:11Z",
+        "updatedAt": "2026-11-04T16:48:11Z"
       },
-      "cursor": "Yzo4MmNhNTc5Yy1lMGM3LTQ2OWEtYWM4Yy02YWZmODZhOThlMjg"
+      "cursor": "Yzo5YjZhY2FjYy0wODhlLTQyYTctYjYzZC0wM2ZmOWE4ZmY1MGQ"
     }
   ],
   "pageInfo": {
     "hasNextPage": false,
     "hasPreviousPage": false,
-    "startCursor": "YzozMTM3MDg2Mi1hNTk2LTRjYWItYTM3Yi1mMzJlNGUxZjI1Mjk",
-    "endCursor": "Yzo4MmNhNTc5Yy1lMGM3LTQ2OWEtYWM4Yy02YWZmODZhOThlMjg"
+    "startCursor": "YzoyNTNjMTU4NS1hYjAwLTQzMmUtOWZhNC1mZWQzYjMyYjEyZTY",
+    "endCursor": "Yzo5YjZhY2FjYy0wODhlLTQyYTctYjYzZC0wM2ZmOWE4ZmY1MGQ"
   }
 }

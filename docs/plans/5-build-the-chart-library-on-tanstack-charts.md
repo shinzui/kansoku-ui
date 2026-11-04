@@ -11,6 +11,12 @@ provenance:
     model: "claude-fable-5-1"
     harness: "claude-code"
     at: 2026-11-04T14:37:41Z
+  revisions:
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-04T16:51:21Z
+      mode: "implement"
+      note: "EP-5 implemented: MetricChart, all chart kinds, transforms, export, gallery"
 ---
 
 # Build the chart library on TanStack Charts
@@ -55,31 +61,48 @@ package.
 
 ## Progress
 
-- [ ] M1 — Package, theme bridge, `toSeries`, and the first kinds: `@kansoku-ui/charts`
+- [x] M1 — Package, theme bridge, `toSeries`, and the first kinds: `@kansoku-ui/charts`
   builds; `packages/charts/src/theme.css` maps TanStack Charts' palette variables to the
   shadcn tokens and `packages/ui/src/styles/globals.css` carries eight categorical chart
   tokens for light and dark that pass the contrast test; `line`, `area`, `column`, `stat`,
   and `table` render over the events and page-views fixtures in vitest with the expected
   number of marks.
-- [ ] M2 — Grouped kinds and interactions: multi-series line and area, `area-stacked`,
+  (2026-11-04: `theme.test.ts` passes both themes; `line`, `area`, `column`, `stat`, and `table` render over the fixtures with the expected marks.)
+- [x] M2 — Grouped kinds and interactions: multi-series line and area, `area-stacked`,
   `area-normalized`, `column-stacked`, `column-normalized`, `heatmap`, `bar`, `donut`, and
   facets render over grouped fixtures; the legend toggles series, a brush reports a snapped
   date range through `onBrush`, and a click reports a point through `onPointSelect`, all
   proven by vitest and keyboard-driven assertions.
-- [ ] M3 — Analysis kinds: `funnel`, `retention-matrix`, `retention-curves`, `flow`, and
+  (2026-11-04: legend toggle, keyboard brush with half-open bucket-aligned output, and point selection pass in `metric-chart.test.tsx`; every grouped kind and facets render.)
+- [x] M3 — Analysis kinds: `funnel`, `retention-matrix`, `retention-curves`, `flow`, and
   `variants` render over the funnel, retention, paths, and experiment fixtures, preserving
   immature retention cells as absent (not zero) and keeping `(other)` and `(end)` as
   terminal flow nodes.
-- [ ] M4 — Export, states, gallery, and the result-to-chart contract check: `toCsv`, `toSvg`,
+  (2026-11-04: analysis kinds render; blank matrix cells equal absent offsets, flow nodes equal distinct (step, name) pairs, variants equal distinct `variant` values.)
+- [x] M4 — Export, states, gallery, and the result-to-chart contract check: `toCsv`, `toSvg`,
   and `toPng` produce files with the expected dimensions; the empty and error states render,
   including the `metric_result_too_large` hint; `http://localhost:3000/dev/charts` renders
   every `ChartKind` over every EP-3 fixture without console errors, is absent from the
   production build, and its Playwright screenshots are recorded in light and dark.
+  (2026-11-04: `/dev/charts` renders every kind with no console errors; 24 screenshots recorded; the build holds no fixture data and answers `/dev/charts` with 404.)
 
 
 ## Surprises & Discoveries
 
-(None yet.)
+- `@tanstack/charts` is pinned at 1.1.0 (1.2.1 clears the gate on 2026-11-09). The corpus docs follow `main`, and the local
+  checkout has no release tags, so API details were checked against the installed `dist/*.d.ts`. In this release a mark's class
+  is on a wrapping `<g>` (`g.ts-chart__line`, `.ts-chart__bar rect`), not on the path, a text's alignment is `anchor`, and a mark's
+  `fill` is static, so intensity paint is an ordinal `color` scale of ten `color-mix` levels.
+- A bare `y` on an area stacks by default; overlapping areas use `y1: () => 0, y2: "value"`.
+- A separate `z` makes `interactiveColorLegend` paint-only: `filterMark` hides a series only when the mark's series come from `color`.
+- `@tanstack/react-table` 9.3.1 takes `features: tableFeatures({rowSortingFeature, sortedRowModel: createSortedRowModel()})`, not the
+  `_features`/`_rowModels` the corpus docs describe.
+- The shadcn aria `Table` is a React Aria collection: `TableHeader` holds columns directly, with no header row. Rendering a 10,000-point
+  answer through it stalls the page, so `ResultTable` shows the first 500 rows and says so.
+- Under jsdom `new URL(relative, import.meta.url)` is jsdom's `URL`, which `fileURLToPath` rejects, so `packages/testing` builds paths with
+  `dirname(fileURLToPath(import.meta.url))`.
+- The fake's `(end)` could rank out of `top` on the last step; it now always keeps one slot. The gallery found this.
+- Interactive legend buttons use `Canvas`/`CanvasText`, so `.dark` must set `color-scheme: dark`; both themes now set it.
 
 
 ## Decision Log
@@ -132,10 +155,17 @@ package.
   2026-11-02) clears it on 2026-11-09.
   Date: 2026-11-04
 
+- Decision: Fixtures reach the gallery through `import.meta.glob` under a static `import.meta.env.DEV` guard, and production exclusion is
+  verified by grepping the build for a fixture-only string rather than a `$comment` marker in every fixture.
+  Rationale: The fixtures are raw kansoku bodies validated by strict-enough wire schemas, and recording from a real kansoku would lose any marker.
+  Date: 2026-11-04
+
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+Complete on 2026-11-04. `MetricChart` renders all seventeen kinds over every fixture, with 119 tests and 24 screenshots; the result-to-chart contract
+check is `apps/web/e2e/charts/gallery.spec.ts`. No friction entries were recorded under this plan. Durable decisions are in
+[ADR-3](../adr/0003-metricchart-is-the-single-chart-boundary.md).
 
 
 ## Context and Orientation

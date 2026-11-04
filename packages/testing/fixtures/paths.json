@@ -170,7 +170,7 @@
         "from": "(other)",
         "to": "(other)"
       },
-      "value": 295
+      "value": 285
     },
     {
       "bucket": null,
@@ -179,7 +179,7 @@
         "from": "onboarding_started",
         "to": "feature_used"
       },
-      "value": 48
+      "value": 50
     },
     {
       "bucket": null,
@@ -188,7 +188,7 @@
         "from": "onboarding_started",
         "to": "payment_completed"
       },
-      "value": 45
+      "value": 47
     },
     {
       "bucket": null,
@@ -197,7 +197,7 @@
         "from": "page_leave",
         "to": "onboarding_started"
       },
-      "value": 41
+      "value": 43
     },
     {
       "bucket": null,
@@ -206,16 +206,16 @@
         "from": "feature_used",
         "to": "onboarding_started"
       },
-      "value": 40
+      "value": 42
     },
     {
       "bucket": null,
       "group": {
         "step": "4",
         "from": "page_leave",
-        "to": "payment_completed"
+        "to": "(end)"
       },
-      "value": 39
+      "value": 41
     }
   ]
 }

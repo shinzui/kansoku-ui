@@ -2,7 +2,7 @@
   "edges": [
     {
       "node": {
-        "id": "4322d51a-c478-4dad-a1c0-7bbb3b469214",
+        "id": "af53272b-1496-4757-95b6-de263447e64b",
         "definition": {
           "name": "paid_share",
           "numerator": {
@@ -31,14 +31,14 @@
             "timeGrain": null
           }
         },
-        "createdAt": "2026-11-04T16:20:15Z",
-        "updatedAt": "2026-11-04T16:20:15Z"
+        "createdAt": "2026-11-04T16:48:11Z",
+        "updatedAt": "2026-11-04T16:48:11Z"
       },
-      "cursor": "ZDo0MzIyZDUxYS1jNDc4LTRkYWQtYTFjMC03YmJiM2I0NjkyMTQ"
+      "cursor": "ZDphZjUzMjcyYi0xNDk2LTQ3NTctOTViNi1kZTI2MzQ0N2U2NGI"
     },
     {
       "node": {
-        "id": "60c717ba-e6c9-45b8-8072-e66d34586246",
+        "id": "e9493c18-b290-46df-90ff-cc5b7e543625",
         "definition": {
           "name": "paid_revenue",
           "description": "Revenue from paid plans",
@@ -55,16 +55,16 @@
           ],
           "timeGrain": "day"
         },
-        "createdAt": "2026-11-04T16:20:15Z",
-        "updatedAt": "2026-11-04T16:20:15Z"
+        "createdAt": "2026-11-04T16:48:11Z",
+        "updatedAt": "2026-11-04T16:48:11Z"
       },
-      "cursor": "ZDo2MGM3MTdiYS1lNmM5LTQ1YjgtODA3Mi1lNjZkMzQ1ODYyNDY"
+      "cursor": "ZDplOTQ5M2MxOC1iMjkwLTQ2ZGYtOTBmZi1jYzViN2U1NDM2MjU"
     }
   ],
   "pageInfo": {
     "hasNextPage": false,
     "hasPreviousPage": false,
-    "startCursor": "ZDo0MzIyZDUxYS1jNDc4LTRkYWQtYTFjMC03YmJiM2I0NjkyMTQ",
-    "endCursor": "ZDo2MGM3MTdiYS1lNmM5LTQ1YjgtODA3Mi1lNjZkMzQ1ODYyNDY"
+    "startCursor": "ZDphZjUzMjcyYi0xNDk2LTQ3NTctOTViNi1kZTI2MzQ0N2U2NGI",
+    "endCursor": "ZDplOTQ5M2MxOC1iMjkwLTQ2ZGYtOTBmZi1jYzViN2U1NDM2MjU"
   }
 }

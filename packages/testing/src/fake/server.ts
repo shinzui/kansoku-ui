@@ -265,6 +265,15 @@ export interface StartFakeOptions {
   unready?: boolean
 }
 
+/** What this needs of `Bun.serve`, so consumers of the package need no Bun type definitions. */
+interface BunServe {
+  serve: (options: {
+    hostname: string
+    port: number
+    fetch: (request: Request) => Promise<Response>
+  }) => { port?: number; stop: (force: boolean) => unknown }
+}
+
 function describeAuth(request: Request): string {
   if (request.headers.has("authorization")) return "bearer"
   return request.headers.has("x-api-key") ? "api-key" : "none"
@@ -286,11 +295,14 @@ export async function startFake({
     return handler.fetch(request)
   }
 
-  if (typeof Bun !== "undefined") {
-    const server = Bun.serve({ hostname, port, fetch: fetchLogged })
+  const { Bun: bun } = globalThis as unknown as { Bun?: BunServe }
+  if (bun) {
+    const server = bun.serve({ hostname, port, fetch: fetchLogged })
     return {
       url: `http://${hostname}:${server.port}`,
-      stop: () => server.stop(true),
+      stop: () => {
+        server.stop(true)
+      },
       requests: handler.requests,
     }
   }

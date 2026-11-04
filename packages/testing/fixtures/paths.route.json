@@ -107,7 +107,7 @@
         "from": "(other)",
         "to": "(other)"
       },
-      "value": 454
+      "value": 436
     },
     {
       "bucket": null,
@@ -116,7 +116,7 @@
         "from": "/signup",
         "to": "/docs"
       },
-      "value": 76
+      "value": 80
     },
     {
       "bucket": null,
@@ -125,7 +125,7 @@
         "from": "/signup",
         "to": "/"
       },
-      "value": 75
+      "value": 79
     },
     {
       "bucket": null,
@@ -134,7 +134,7 @@
         "from": "/checkout",
         "to": "/pricing"
       },
-      "value": 72
+      "value": 76
     },
     {
       "bucket": null,
@@ -143,16 +143,16 @@
         "from": "/checkout",
         "to": "/docs"
       },
-      "value": 71
+      "value": 75
     },
     {
       "bucket": null,
       "group": {
         "step": "3",
         "from": "/docs",
-        "to": "/blog"
+        "to": "(end)"
       },
-      "value": 69
+      "value": 73
     }
   ]
 }

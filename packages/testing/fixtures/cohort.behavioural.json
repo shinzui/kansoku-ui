@@ -1,5 +1,5 @@
 {
-  "id": "31370862-a596-4cab-a37b-f32e4e1f2529",
+  "id": "253c1585-ab00-432e-9fa4-fed3b32b12e6",
   "definition": {
     "name": "power_users",
     "kind": "behavioural",
@@ -29,6 +29,6 @@
       }
     ]
   },
-  "createdAt": "2026-11-04T16:20:15Z",
-  "updatedAt": "2026-11-04T16:20:15Z"
+  "createdAt": "2026-11-04T16:48:11Z",
+  "updatedAt": "2026-11-04T16:48:11Z"
 }
