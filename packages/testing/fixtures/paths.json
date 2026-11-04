@@ -1,0 +1,221 @@
+{
+  "metric": "paths",
+  "points": [
+    {
+      "bucket": null,
+      "group": {
+        "step": "1",
+        "from": "signup_completed",
+        "to": "page_leave"
+      },
+      "value": 444
+    },
+    {
+      "bucket": null,
+      "group": {
+        "step": "1",
+        "from": "signup_completed",
+        "to": "subscription_started"
+      },
+      "value": 374
+    },
+    {
+      "bucket": null,
+      "group": {
+        "step": "1",
+        "from": "signup_completed",
+        "to": "page_view"
+      },
+      "value": 346
+    },
+    {
+      "bucket": null,
+      "group": {
+        "step": "1",
+        "from": "signup_completed",
+        "to": "onboarding_started"
+      },
+      "value": 336
+    },
+    {
+      "bucket": null,
+      "group": {
+        "step": "1",
+        "from": "signup_completed",
+        "to": "feature_used"
+      },
+      "value": 76
+    },
+    {
+      "bucket": null,
+      "group": {
+        "step": "1",
+        "from": "(other)",
+        "to": "(other)"
+      },
+      "value": 70
+    },
+    {
+      "bucket": null,
+      "group": {
+        "step": "2",
+        "from": "(other)",
+        "to": "(other)"
+      },
+      "value": 612
+    },
+    {
+      "bucket": null,
+      "group": {
+        "step": "2",
+        "from": "page_view",
+        "to": "page_leave"
+      },
+      "value": 101
+    },
+    {
+      "bucket": null,
+      "group": {
+        "step": "2",
+        "from": "subscription_started",
+        "to": "payment_completed"
+      },
+      "value": 101
+    },
+    {
+      "bucket": null,
+      "group": {
+        "step": "2",
+        "from": "page_leave",
+        "to": "payment_completed"
+      },
+      "value": 91
+    },
+    {
+      "bucket": null,
+      "group": {
+        "step": "2",
+        "from": "page_view",
+        "to": "onboarding_started"
+      },
+      "value": 88
+    },
+    {
+      "bucket": null,
+      "group": {
+        "step": "2",
+        "from": "subscription_started",
+        "to": "feature_used"
+      },
+      "value": 84
+    },
+    {
+      "bucket": null,
+      "group": {
+        "step": "3",
+        "from": "(other)",
+        "to": "(other)"
+      },
+      "value": 444
+    },
+    {
+      "bucket": null,
+      "group": {
+        "step": "3",
+        "from": "payment_completed",
+        "to": "onboarding_started"
+      },
+      "value": 96
+    },
+    {
+      "bucket": null,
+      "group": {
+        "step": "3",
+        "from": "onboarding_started",
+        "to": "onboarding_started"
+      },
+      "value": 86
+    },
+    {
+      "bucket": null,
+      "group": {
+        "step": "3",
+        "from": "page_leave",
+        "to": "page_leave"
+      },
+      "value": 81
+    },
+    {
+      "bucket": null,
+      "group": {
+        "step": "3",
+        "from": "payment_completed",
+        "to": "feature_used"
+      },
+      "value": 81
+    },
+    {
+      "bucket": null,
+      "group": {
+        "step": "3",
+        "from": "page_leave",
+        "to": "feature_used"
+      },
+      "value": 63
+    },
+    {
+      "bucket": null,
+      "group": {
+        "step": "4",
+        "from": "(other)",
+        "to": "(other)"
+      },
+      "value": 295
+    },
+    {
+      "bucket": null,
+      "group": {
+        "step": "4",
+        "from": "onboarding_started",
+        "to": "feature_used"
+      },
+      "value": 48
+    },
+    {
+      "bucket": null,
+      "group": {
+        "step": "4",
+        "from": "onboarding_started",
+        "to": "payment_completed"
+      },
+      "value": 45
+    },
+    {
+      "bucket": null,
+      "group": {
+        "step": "4",
+        "from": "page_leave",
+        "to": "onboarding_started"
+      },
+      "value": 41
+    },
+    {
+      "bucket": null,
+      "group": {
+        "step": "4",
+        "from": "feature_used",
+        "to": "onboarding_started"
+      },
+      "value": 40
+    },
+    {
+      "bucket": null,
+      "group": {
+        "step": "4",
+        "from": "page_leave",
+        "to": "payment_completed"
+      },
+      "value": 39
+    }
+  ]
+}

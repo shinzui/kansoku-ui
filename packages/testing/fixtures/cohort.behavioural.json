@@ -1,0 +1,34 @@
+{
+  "id": "31370862-a596-4cab-a37b-f32e4e1f2529",
+  "definition": {
+    "name": "power_users",
+    "kind": "behavioural",
+    "conditions": [
+      {
+        "did": "feature_used",
+        "withinDays": 30,
+        "atLeast": 3,
+        "filters": [
+          {
+            "dimension": "prop:feature",
+            "op": "eq",
+            "value": "export"
+          }
+        ]
+      },
+      {
+        "didNot": "subscription_cancelled",
+        "withinDays": 90
+      }
+    ],
+    "traits": [
+      {
+        "dimension": "user:plan",
+        "op": "eq",
+        "value": "pro"
+      }
+    ]
+  },
+  "createdAt": "2026-11-04T16:20:15Z",
+  "updatedAt": "2026-11-04T16:20:15Z"
+}

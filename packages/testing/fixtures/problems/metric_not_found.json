@@ -1,0 +1,8 @@
+{
+  "type": "about:blank",
+  "title": "Not Found",
+  "status": 404,
+  "detail": "no saved metric named missing",
+  "code": "metric_not_found",
+  "retryable": false
+}

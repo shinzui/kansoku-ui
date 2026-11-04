@@ -26,6 +26,9 @@
     ".nitro",
     ".tanstack",
     "bun.lock",
-    "nix/tooling-sources.json"
+    "nix/tooling-sources.json",
+    "packages/testing/fixtures/**",
+    "packages/testing/contracts/**",
+    "packages/api/src/wire/__fixtures__/schema-catalog.json"
   ]
 }

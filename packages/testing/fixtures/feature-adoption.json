@@ -1,0 +1,782 @@
+{
+  "metric": "feature_adoption",
+  "points": [
+    {
+      "bucket": "2026-07-01",
+      "group": {
+        "prop:feature": "export"
+      },
+      "value": 21
+    },
+    {
+      "bucket": "2026-07-01",
+      "group": {
+        "prop:feature": "share"
+      },
+      "value": 21
+    },
+    {
+      "bucket": "2026-07-01",
+      "group": {
+        "prop:feature": "alerts"
+      },
+      "value": 27
+    },
+    {
+      "bucket": "2026-07-01",
+      "group": {
+        "prop:feature": "dashboards"
+      },
+      "value": 19
+    },
+    {
+      "bucket": "2026-07-02",
+      "group": {
+        "prop:feature": "export"
+      },
+      "value": 23
+    },
+    {
+      "bucket": "2026-07-02",
+      "group": {
+        "prop:feature": "share"
+      },
+      "value": 23
+    },
+    {
+      "bucket": "2026-07-02",
+      "group": {
+        "prop:feature": "alerts"
+      },
+      "value": 29
+    },
+    {
+      "bucket": "2026-07-02",
+      "group": {
+        "prop:feature": "dashboards"
+      },
+      "value": 22
+    },
+    {
+      "bucket": "2026-07-03",
+      "group": {
+        "prop:feature": "export"
+      },
+      "value": 21
+    },
+    {
+      "bucket": "2026-07-03",
+      "group": {
+        "prop:feature": "share"
+      },
+      "value": 20
+    },
+    {
+      "bucket": "2026-07-03",
+      "group": {
+        "prop:feature": "alerts"
+      },
+      "value": 25
+    },
+    {
+      "bucket": "2026-07-04",
+      "group": {
+        "prop:feature": "export"
+      },
+      "value": 12
+    },
+    {
+      "bucket": "2026-07-04",
+      "group": {
+        "prop:feature": "share"
+      },
+      "value": 11
+    },
+    {
+      "bucket": "2026-07-05",
+      "group": {
+        "prop:feature": "export"
+      },
+      "value": 12
+    },
+    {
+      "bucket": "2026-07-05",
+      "group": {
+        "prop:feature": "share"
+      },
+      "value": 12
+    },
+    {
+      "bucket": "2026-07-05",
+      "group": {
+        "prop:feature": "alerts"
+      },
+      "value": 16
+    },
+    {
+      "bucket": "2026-07-05",
+      "group": {
+        "prop:feature": "dashboards"
+      },
+      "value": 12
+    },
+    {
+      "bucket": "2026-07-06",
+      "group": {
+        "prop:feature": "export"
+      },
+      "value": 21
+    },
+    {
+      "bucket": "2026-07-06",
+      "group": {
+        "prop:feature": "share"
+      },
+      "value": 21
+    },
+    {
+      "bucket": "2026-07-06",
+      "group": {
+        "prop:feature": "alerts"
+      },
+      "value": 24
+    },
+    {
+      "bucket": "2026-07-06",
+      "group": {
+        "prop:feature": "dashboards"
+      },
+      "value": 22
+    },
+    {
+      "bucket": "2026-07-07",
+      "group": {
+        "prop:feature": "export"
+      },
+      "value": 22
+    },
+    {
+      "bucket": "2026-07-07",
+      "group": {
+        "prop:feature": "share"
+      },
+      "value": 22
+    },
+    {
+      "bucket": "2026-07-07",
+      "group": {
+        "prop:feature": "alerts"
+      },
+      "value": 23
+    },
+    {
+      "bucket": "2026-07-07",
+      "group": {
+        "prop:feature": "dashboards"
+      },
+      "value": 23
+    },
+    {
+      "bucket": "2026-07-08",
+      "group": {
+        "prop:feature": "export"
+      },
+      "value": 26
+    },
+    {
+      "bucket": "2026-07-08",
+      "group": {
+        "prop:feature": "share"
+      },
+      "value": 19
+    },
+    {
+      "bucket": "2026-07-08",
+      "group": {
+        "prop:feature": "alerts"
+      },
+      "value": 24
+    },
+    {
+      "bucket": "2026-07-08",
+      "group": {
+        "prop:feature": "dashboards"
+      },
+      "value": 20
+    },
+    {
+      "bucket": "2026-07-09",
+      "group": {
+        "prop:feature": "export"
+      },
+      "value": 23
+    },
+    {
+      "bucket": "2026-07-09",
+      "group": {
+        "prop:feature": "share"
+      },
+      "value": 22
+    },
+    {
+      "bucket": "2026-07-09",
+      "group": {
+        "prop:feature": "alerts"
+      },
+      "value": 23
+    },
+    {
+      "bucket": "2026-07-09",
+      "group": {
+        "prop:feature": "dashboards"
+      },
+      "value": 24
+    },
+    {
+      "bucket": "2026-07-10",
+      "group": {
+        "prop:feature": "share"
+      },
+      "value": 22
+    },
+    {
+      "bucket": "2026-07-10",
+      "group": {
+        "prop:feature": "alerts"
+      },
+      "value": 28
+    },
+    {
+      "bucket": "2026-07-10",
+      "group": {
+        "prop:feature": "dashboards"
+      },
+      "value": 24
+    },
+    {
+      "bucket": "2026-07-11",
+      "group": {
+        "prop:feature": "export"
+      },
+      "value": 14
+    },
+    {
+      "bucket": "2026-07-11",
+      "group": {
+        "prop:feature": "share"
+      },
+      "value": 12
+    },
+    {
+      "bucket": "2026-07-11",
+      "group": {
+        "prop:feature": "alerts"
+      },
+      "value": 15
+    },
+    {
+      "bucket": "2026-07-11",
+      "group": {
+        "prop:feature": "dashboards"
+      },
+      "value": 15
+    },
+    {
+      "bucket": "2026-07-12",
+      "group": {
+        "prop:feature": "export"
+      },
+      "value": 14
+    },
+    {
+      "bucket": "2026-07-12",
+      "group": {
+        "prop:feature": "alerts"
+      },
+      "value": 16
+    },
+    {
+      "bucket": "2026-07-12",
+      "group": {
+        "prop:feature": "dashboards"
+      },
+      "value": 12
+    },
+    {
+      "bucket": "2026-07-13",
+      "group": {
+        "prop:feature": "export"
+      },
+      "value": 23
+    },
+    {
+      "bucket": "2026-07-13",
+      "group": {
+        "prop:feature": "share"
+      },
+      "value": 23
+    },
+    {
+      "bucket": "2026-07-13",
+      "group": {
+        "prop:feature": "alerts"
+      },
+      "value": 27
+    },
+    {
+      "bucket": "2026-07-13",
+      "group": {
+        "prop:feature": "dashboards"
+      },
+      "value": 22
+    },
+    {
+      "bucket": "2026-07-14",
+      "group": {
+        "prop:feature": "export"
+      },
+      "value": 22
+    },
+    {
+      "bucket": "2026-07-14",
+      "group": {
+        "prop:feature": "share"
+      },
+      "value": 23
+    },
+    {
+      "bucket": "2026-07-14",
+      "group": {
+        "prop:feature": "alerts"
+      },
+      "value": 24
+    },
+    {
+      "bucket": "2026-07-14",
+      "group": {
+        "prop:feature": "dashboards"
+      },
+      "value": 22
+    },
+    {
+      "bucket": "2026-07-15",
+      "group": {
+        "prop:feature": "export"
+      },
+      "value": 27
+    },
+    {
+      "bucket": "2026-07-15",
+      "group": {
+        "prop:feature": "share"
+      },
+      "value": 18
+    },
+    {
+      "bucket": "2026-07-15",
+      "group": {
+        "prop:feature": "alerts"
+      },
+      "value": 24
+    },
+    {
+      "bucket": "2026-07-15",
+      "group": {
+        "prop:feature": "dashboards"
+      },
+      "value": 24
+    },
+    {
+      "bucket": "2026-07-16",
+      "group": {
+        "prop:feature": "export"
+      },
+      "value": 23
+    },
+    {
+      "bucket": "2026-07-16",
+      "group": {
+        "prop:feature": "share"
+      },
+      "value": 22
+    },
+    {
+      "bucket": "2026-07-16",
+      "group": {
+        "prop:feature": "alerts"
+      },
+      "value": 29
+    },
+    {
+      "bucket": "2026-07-17",
+      "group": {
+        "prop:feature": "export"
+      },
+      "value": 21
+    },
+    {
+      "bucket": "2026-07-17",
+      "group": {
+        "prop:feature": "share"
+      },
+      "value": 22
+    },
+    {
+      "bucket": "2026-07-17",
+      "group": {
+        "prop:feature": "alerts"
+      },
+      "value": 24
+    },
+    {
+      "bucket": "2026-07-17",
+      "group": {
+        "prop:feature": "dashboards"
+      },
+      "value": 19
+    },
+    {
+      "bucket": "2026-07-18",
+      "group": {
+        "prop:feature": "export"
+      },
+      "value": 12
+    },
+    {
+      "bucket": "2026-07-18",
+      "group": {
+        "prop:feature": "share"
+      },
+      "value": 14
+    },
+    {
+      "bucket": "2026-07-18",
+      "group": {
+        "prop:feature": "alerts"
+      },
+      "value": 16
+    },
+    {
+      "bucket": "2026-07-19",
+      "group": {
+        "prop:feature": "export"
+      },
+      "value": 14
+    },
+    {
+      "bucket": "2026-07-19",
+      "group": {
+        "prop:feature": "share"
+      },
+      "value": 13
+    },
+    {
+      "bucket": "2026-07-19",
+      "group": {
+        "prop:feature": "alerts"
+      },
+      "value": 16
+    },
+    {
+      "bucket": "2026-07-19",
+      "group": {
+        "prop:feature": "dashboards"
+      },
+      "value": 15
+    },
+    {
+      "bucket": "2026-07-20",
+      "group": {
+        "prop:feature": "export"
+      },
+      "value": 27
+    },
+    {
+      "bucket": "2026-07-20",
+      "group": {
+        "prop:feature": "share"
+      },
+      "value": 23
+    },
+    {
+      "bucket": "2026-07-20",
+      "group": {
+        "prop:feature": "alerts"
+      },
+      "value": 28
+    },
+    {
+      "bucket": "2026-07-20",
+      "group": {
+        "prop:feature": "dashboards"
+      },
+      "value": 21
+    },
+    {
+      "bucket": "2026-07-21",
+      "group": {
+        "prop:feature": "share"
+      },
+      "value": 22
+    },
+    {
+      "bucket": "2026-07-21",
+      "group": {
+        "prop:feature": "alerts"
+      },
+      "value": 27
+    },
+    {
+      "bucket": "2026-07-21",
+      "group": {
+        "prop:feature": "dashboards"
+      },
+      "value": 22
+    },
+    {
+      "bucket": "2026-07-22",
+      "group": {
+        "prop:feature": "export"
+      },
+      "value": 22
+    },
+    {
+      "bucket": "2026-07-22",
+      "group": {
+        "prop:feature": "share"
+      },
+      "value": 19
+    },
+    {
+      "bucket": "2026-07-22",
+      "group": {
+        "prop:feature": "alerts"
+      },
+      "value": 29
+    },
+    {
+      "bucket": "2026-07-23",
+      "group": {
+        "prop:feature": "export"
+      },
+      "value": 20
+    },
+    {
+      "bucket": "2026-07-23",
+      "group": {
+        "prop:feature": "share"
+      },
+      "value": 19
+    },
+    {
+      "bucket": "2026-07-23",
+      "group": {
+        "prop:feature": "alerts"
+      },
+      "value": 30
+    },
+    {
+      "bucket": "2026-07-23",
+      "group": {
+        "prop:feature": "dashboards"
+      },
+      "value": 20
+    },
+    {
+      "bucket": "2026-07-24",
+      "group": {
+        "prop:feature": "export"
+      },
+      "value": 26
+    },
+    {
+      "bucket": "2026-07-24",
+      "group": {
+        "prop:feature": "share"
+      },
+      "value": 22
+    },
+    {
+      "bucket": "2026-07-24",
+      "group": {
+        "prop:feature": "alerts"
+      },
+      "value": 30
+    },
+    {
+      "bucket": "2026-07-24",
+      "group": {
+        "prop:feature": "dashboards"
+      },
+      "value": 22
+    },
+    {
+      "bucket": "2026-07-25",
+      "group": {
+        "prop:feature": "export"
+      },
+      "value": 15
+    },
+    {
+      "bucket": "2026-07-25",
+      "group": {
+        "prop:feature": "share"
+      },
+      "value": 11
+    },
+    {
+      "bucket": "2026-07-25",
+      "group": {
+        "prop:feature": "alerts"
+      },
+      "value": 18
+    },
+    {
+      "bucket": "2026-07-25",
+      "group": {
+        "prop:feature": "dashboards"
+      },
+      "value": 15
+    },
+    {
+      "bucket": "2026-07-26",
+      "group": {
+        "prop:feature": "export"
+      },
+      "value": 15
+    },
+    {
+      "bucket": "2026-07-26",
+      "group": {
+        "prop:feature": "share"
+      },
+      "value": 13
+    },
+    {
+      "bucket": "2026-07-26",
+      "group": {
+        "prop:feature": "alerts"
+      },
+      "value": 18
+    },
+    {
+      "bucket": "2026-07-26",
+      "group": {
+        "prop:feature": "dashboards"
+      },
+      "value": 15
+    },
+    {
+      "bucket": "2026-07-27",
+      "group": {
+        "prop:feature": "export"
+      },
+      "value": 26
+    },
+    {
+      "bucket": "2026-07-27",
+      "group": {
+        "prop:feature": "share"
+      },
+      "value": 23
+    },
+    {
+      "bucket": "2026-07-27",
+      "group": {
+        "prop:feature": "alerts"
+      },
+      "value": 26
+    },
+    {
+      "bucket": "2026-07-27",
+      "group": {
+        "prop:feature": "dashboards"
+      },
+      "value": 24
+    },
+    {
+      "bucket": "2026-07-28",
+      "group": {
+        "prop:feature": "export"
+      },
+      "value": 24
+    },
+    {
+      "bucket": "2026-07-28",
+      "group": {
+        "prop:feature": "share"
+      },
+      "value": 19
+    },
+    {
+      "bucket": "2026-07-28",
+      "group": {
+        "prop:feature": "alerts"
+      },
+      "value": 29
+    },
+    {
+      "bucket": "2026-07-28",
+      "group": {
+        "prop:feature": "dashboards"
+      },
+      "value": 24
+    },
+    {
+      "bucket": "2026-07-29",
+      "group": {
+        "prop:feature": "export"
+      },
+      "value": 25
+    },
+    {
+      "bucket": "2026-07-29",
+      "group": {
+        "prop:feature": "share"
+      },
+      "value": 20
+    },
+    {
+      "bucket": "2026-07-29",
+      "group": {
+        "prop:feature": "alerts"
+      },
+      "value": 25
+    },
+    {
+      "bucket": "2026-07-29",
+      "group": {
+        "prop:feature": "dashboards"
+      },
+      "value": 21
+    },
+    {
+      "bucket": "2026-07-30",
+      "group": {
+        "prop:feature": "export"
+      },
+      "value": 26
+    },
+    {
+      "bucket": "2026-07-30",
+      "group": {
+        "prop:feature": "share"
+      },
+      "value": 23
+    },
+    {
+      "bucket": "2026-07-30",
+      "group": {
+        "prop:feature": "alerts"
+      },
+      "value": 28
+    },
+    {
+      "bucket": "2026-07-30",
+      "group": {
+        "prop:feature": "dashboards"
+      },
+      "value": 21
+    }
+  ]
+}

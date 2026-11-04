@@ -4,14 +4,24 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./fixtures/*": "./fixtures/*"
   },
   "scripts": {
+    "fake": "bun src/fake/main.ts",
+    "fixtures": "bun src/scripts/fixtures.ts",
+    "record": "bun src/scripts/record.ts",
+    "refresh-contracts": "bun src/scripts/refresh-contracts.ts",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "fake": "echo \"fake kansoku arrives with EP-3\""
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@internationalized/date": "3.12.4",
+    "@kansoku-ui/api": "workspace:*",
+    "zod": "4.6.7"
   },
   "devDependencies": {
+    "@types/bun": "1.4.2",
     "@types/node": "22.20.5",
     "typescript": "7.0.2",
     "vitest": "5.0.5"

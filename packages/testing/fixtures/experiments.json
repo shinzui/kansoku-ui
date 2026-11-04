@@ -1,0 +1,469 @@
+{
+  "metric": "experiment_exposures",
+  "points": [
+    {
+      "bucket": "2026-07-01",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "control"
+      },
+      "value": 293
+    },
+    {
+      "bucket": "2026-07-01",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "treatment"
+      },
+      "value": 284
+    },
+    {
+      "bucket": "2026-07-02",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "control"
+      },
+      "value": 282
+    },
+    {
+      "bucket": "2026-07-02",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "treatment"
+      },
+      "value": 355
+    },
+    {
+      "bucket": "2026-07-03",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "control"
+      },
+      "value": 337
+    },
+    {
+      "bucket": "2026-07-03",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "treatment"
+      },
+      "value": 371
+    },
+    {
+      "bucket": "2026-07-04",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "control"
+      },
+      "value": 176
+    },
+    {
+      "bucket": "2026-07-04",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "treatment"
+      },
+      "value": 196
+    },
+    {
+      "bucket": "2026-07-05",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "control"
+      },
+      "value": 164
+    },
+    {
+      "bucket": "2026-07-05",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "treatment"
+      },
+      "value": 202
+    },
+    {
+      "bucket": "2026-07-06",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "control"
+      },
+      "value": 307
+    },
+    {
+      "bucket": "2026-07-06",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "treatment"
+      },
+      "value": 359
+    },
+    {
+      "bucket": "2026-07-07",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "control"
+      },
+      "value": 324
+    },
+    {
+      "bucket": "2026-07-07",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "treatment"
+      },
+      "value": 287
+    },
+    {
+      "bucket": "2026-07-08",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "control"
+      },
+      "value": 265
+    },
+    {
+      "bucket": "2026-07-08",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "treatment"
+      },
+      "value": 365
+    },
+    {
+      "bucket": "2026-07-09",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "control"
+      },
+      "value": 277
+    },
+    {
+      "bucket": "2026-07-09",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "treatment"
+      },
+      "value": 374
+    },
+    {
+      "bucket": "2026-07-10",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "control"
+      },
+      "value": 336
+    },
+    {
+      "bucket": "2026-07-10",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "treatment"
+      },
+      "value": 375
+    },
+    {
+      "bucket": "2026-07-11",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "control"
+      },
+      "value": 154
+    },
+    {
+      "bucket": "2026-07-11",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "treatment"
+      },
+      "value": 177
+    },
+    {
+      "bucket": "2026-07-12",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "control"
+      },
+      "value": 168
+    },
+    {
+      "bucket": "2026-07-12",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "treatment"
+      },
+      "value": 191
+    },
+    {
+      "bucket": "2026-07-13",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "control"
+      },
+      "value": 277
+    },
+    {
+      "bucket": "2026-07-13",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "treatment"
+      },
+      "value": 323
+    },
+    {
+      "bucket": "2026-07-14",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "control"
+      },
+      "value": 340
+    },
+    {
+      "bucket": "2026-07-15",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "control"
+      },
+      "value": 311
+    },
+    {
+      "bucket": "2026-07-15",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "treatment"
+      },
+      "value": 312
+    },
+    {
+      "bucket": "2026-07-16",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "control"
+      },
+      "value": 309
+    },
+    {
+      "bucket": "2026-07-16",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "treatment"
+      },
+      "value": 321
+    },
+    {
+      "bucket": "2026-07-17",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "control"
+      },
+      "value": 323
+    },
+    {
+      "bucket": "2026-07-17",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "treatment"
+      },
+      "value": 382
+    },
+    {
+      "bucket": "2026-07-18",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "control"
+      },
+      "value": 196
+    },
+    {
+      "bucket": "2026-07-18",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "treatment"
+      },
+      "value": 209
+    },
+    {
+      "bucket": "2026-07-19",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "control"
+      },
+      "value": 184
+    },
+    {
+      "bucket": "2026-07-19",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "treatment"
+      },
+      "value": 200
+    },
+    {
+      "bucket": "2026-07-20",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "control"
+      },
+      "value": 332
+    },
+    {
+      "bucket": "2026-07-20",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "treatment"
+      },
+      "value": 352
+    },
+    {
+      "bucket": "2026-07-21",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "treatment"
+      },
+      "value": 382
+    },
+    {
+      "bucket": "2026-07-22",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "control"
+      },
+      "value": 320
+    },
+    {
+      "bucket": "2026-07-22",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "treatment"
+      },
+      "value": 285
+    },
+    {
+      "bucket": "2026-07-23",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "control"
+      },
+      "value": 258
+    },
+    {
+      "bucket": "2026-07-23",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "treatment"
+      },
+      "value": 376
+    },
+    {
+      "bucket": "2026-07-24",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "control"
+      },
+      "value": 266
+    },
+    {
+      "bucket": "2026-07-24",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "treatment"
+      },
+      "value": 308
+    },
+    {
+      "bucket": "2026-07-25",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "control"
+      },
+      "value": 153
+    },
+    {
+      "bucket": "2026-07-25",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "treatment"
+      },
+      "value": 213
+    },
+    {
+      "bucket": "2026-07-26",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "control"
+      },
+      "value": 156
+    },
+    {
+      "bucket": "2026-07-26",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "treatment"
+      },
+      "value": 181
+    },
+    {
+      "bucket": "2026-07-27",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "control"
+      },
+      "value": 310
+    },
+    {
+      "bucket": "2026-07-27",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "treatment"
+      },
+      "value": 294
+    },
+    {
+      "bucket": "2026-07-28",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "control"
+      },
+      "value": 267
+    },
+    {
+      "bucket": "2026-07-28",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "treatment"
+      },
+      "value": 285
+    },
+    {
+      "bucket": "2026-07-29",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "control"
+      },
+      "value": 304
+    },
+    {
+      "bucket": "2026-07-29",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "treatment"
+      },
+      "value": 284
+    },
+    {
+      "bucket": "2026-07-30",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "control"
+      },
+      "value": 341
+    },
+    {
+      "bucket": "2026-07-30",
+      "group": {
+        "experiment": "checkout_copy",
+        "variant": "treatment"
+      },
+      "value": 293
+    }
+  ]
+}

@@ -1,0 +1,224 @@
+import { MAX_POINTS, type TimeGrain } from "@kansoku-ui/api"
+
+import { badRequest } from "../problems"
+import type { ParsedQuery } from "../query"
+import { rng } from "../seed"
+
+export interface Point {
+  bucket: string | null
+  group: Record<string, string | null>
+  value: number
+}
+
+export interface Answer {
+  metric: string
+  points: Point[]
+}
+
+export type GroupValue = string | null
+export type Group = Record<string, GroupValue>
+
+const DAY_MS = 86_400_000
+const HOUR_MS = 3_600_000
+
+const day = (date: Date) => date.toISOString().slice(0, 10)
+const hour = (date: Date) => `${day(date)} ${date.toISOString().slice(11, 13)}:00:00`
+
+function monday(date: Date): Date {
+  const weekday = (date.getUTCDay() + 6) % 7
+  return new Date(date.getTime() - weekday * DAY_MS)
+}
+
+/** The buckets kansoku would emit: UTC, Monday weeks and first-of-month months included. */
+export function bucketsOf(from: Date, to: Date, grain: TimeGrain): string[] {
+  const buckets: string[] = []
+  if (grain === "hour") {
+    for (let at = from.getTime(); at < to.getTime(); at += HOUR_MS) {
+      buckets.push(hour(new Date(at)))
+    }
+    return buckets
+  }
+  const seen = new Set<string>()
+  for (let at = from.getTime(); at < to.getTime(); at += DAY_MS) {
+    const date = new Date(at)
+    const bucket =
+      grain === "day"
+        ? day(date)
+        : grain === "week"
+          ? day(monday(date))
+          : `${day(date).slice(0, 7)}-01`
+    if (!seen.has(bucket)) {
+      seen.add(bucket)
+      buckets.push(bucket)
+    }
+  }
+  return buckets
+}
+
+export function daysOf(from: Date, to: Date): string[] {
+  return bucketsOf(from, to, "day")
+}
+
+const VOCABULARY: Record<string, readonly GroupValue[]> = {
+  event_name: [
+    "page_view",
+    "session_start",
+    "feature_used",
+    "payment_completed",
+    "user_registered",
+  ],
+  source: ["web", "app", "service", "worker"],
+  source_service: ["storefront", "api", "billing", "worker"],
+  host: ["www.example.com", "app.example.com", "docs.example.com", null],
+  route: ["/", "/pricing", "/docs", "/signup", "/blog"],
+  entry_page: ["/", "/pricing", "/docs", "/signup", "/blog"],
+  exit_page: ["/", "/pricing", "/docs", "/signup", "/checkout"],
+  organization: ["org_acme", "org_globex", "org_initech", "org_umbrella", null],
+  channel: ["direct", "organic_search", "paid_search", "referral", "organic_social", "email"],
+  browser_family: ["chrome", "safari", "firefox", "edge", "unknown"],
+  os_family: ["macos", "windows", "ios", "android", "linux"],
+  device_class: ["desktop", "mobile", "tablet", "unknown"],
+  country_code: ["US", "JP", "DE", "GB", "FR", null],
+  is_bot: ["false", "true"],
+  utm_source: ["google", "newsletter", "twitter", "partner", null],
+  utm_medium: ["cpc", "email", "social", "referral", null],
+  utm_campaign: ["launch", "spring", "retargeting", "brand", null],
+  utm_content: ["hero", "footer", "sidebar", "banner", null],
+  utm_term: ["analytics", "dashboard", "metrics", "events", null],
+  referrer_host: ["google.com", "twitter.com", "news.ycombinator.com", "github.com", null],
+  "prop:plan": ["free", "pro", "enterprise", "", null],
+  "prop:feature": ["export", "share", "alerts", "dashboards"],
+  "user:plan": ["free", "pro", "enterprise", null],
+  "org:plan": ["team", "business", "enterprise", null],
+}
+
+const GENERIC_PROPERTY: readonly GroupValue[] = ["alpha", "beta", "gamma", "delta", "", null]
+const GENERIC_TRAIT: readonly GroupValue[] = ["alpha", "beta", "gamma", null]
+
+/** Four to six deterministic values per dimension; `""` and null stay distinct on purpose. */
+export function vocabularyOf(dimension: string): readonly GroupValue[] {
+  const known = VOCABULARY[dimension]
+  if (known) return known
+  if (dimension.startsWith("cohort:")) return ["in", "out"]
+  if (dimension.startsWith("user:") || dimension.startsWith("org:")) return GENERIC_TRAIT
+  return GENERIC_PROPERTY
+}
+
+function satisfies(value: GroupValue, op: string, operand: unknown): boolean {
+  if (op === "set") return value !== null
+  if (op === "unset") return value === null
+  if (value === null) return false // Every comparison, including neq, is false for unset values.
+  if (op === "eq") return value === String(operand)
+  if (op === "neq") return value !== String(operand)
+  if (op === "in") return Array.isArray(operand) && operand.map(String).includes(value)
+  if (op === "contains") return value.includes(String(operand))
+  return true
+}
+
+/** A filter on a grouped dimension narrows its values, so "add as filter" behaves as it should. */
+function narrowed(dimension: string, query: ParsedQuery): readonly GroupValue[] {
+  let values = vocabularyOf(dimension)
+  for (const group of query.filters) {
+    if (group.terms.every((term) => term.dimension === dimension)) {
+      values = values.filter((value) =>
+        group.terms.some((term) => satisfies(value, term.op, term.value)),
+      )
+    }
+  }
+  return values
+}
+
+/** The cartesian product of the requested dimensions' values, `[{}]` when ungrouped. */
+export function groupsOf(query: ParsedQuery, groupBy: readonly string[] = query.groupBy): Group[] {
+  let groups: Group[] = [{}]
+  for (const dimension of groupBy) {
+    groups = groups.flatMap((group) =>
+      narrowed(dimension, query).map((value) => ({ ...group, [dimension]: value })),
+    )
+  }
+  return groups
+}
+
+/** Answers the documented overflow before any point is built. */
+export function assertWithinPoints(count: number): void {
+  if (count > MAX_POINTS) {
+    throw badRequest(
+      "metric_result_too_large",
+      `narrow the query range or grouping to at most ${MAX_POINTS} metric points`,
+    )
+  }
+}
+
+const WEEKEND_FACTOR = 0.6
+
+/** Weekly seasonality: weekends run at sixty per cent. */
+export function seasonOf(bucket: string): number {
+  const weekday = new Date(`${bucket.slice(0, 10)}T00:00:00Z`).getUTCDay()
+  return weekday === 0 || weekday === 6 ? WEEKEND_FACTOR : 1
+}
+
+/** Stable group shares that sum to one. */
+export function sharesOf(seed: bigint, groups: readonly Group[]): number[] {
+  const weights = groups.map((_, index) => 0.2 + rng(seed, "share", index))
+  const total = weights.reduce((sum, weight) => sum + weight, 0)
+  return weights.map((weight) => weight / total)
+}
+
+const round2 = (value: number) => Math.round(value * 100) / 100
+export const round4 = (value: number) => Math.round(value * 10_000) / 10_000
+
+export interface SeriesOptions {
+  /** The base level per bucket before seasonality, noise, and group shares. */
+  level: number
+  /** Round to integers (counts) or two decimals (sums). */
+  integer?: boolean
+  /** Fix a measure's value instead of scaling a level: ratios and durations. */
+  shape?: (index: number, bucket: string) => number
+  /** Rendered in every point's group, after the dimensions. */
+  extraGroup?: Group
+  salt?: string
+}
+
+/**
+ * A bucketed series per group. Grouped series omit about one point in twenty, as kansoku omits
+ * nonexistent groups, so charts meet real gaps; ungrouped series fill every bucket.
+ */
+export function seriesPoints(
+  query: ParsedQuery,
+  options: SeriesOptions,
+  groups: readonly Group[] = groupsOf(query),
+): Point[] {
+  const grain = query.timeGrain ?? "day"
+  const buckets = bucketsOf(query.from, query.to, grain)
+  assertWithinPoints(buckets.length * groups.length)
+  const salt = options.salt ?? "series"
+  const shares = sharesOf(query.seed, groups)
+  const scale = grain === "hour" ? 1 / 24 : grain === "week" ? 7 : grain === "month" ? 30 : 1
+  const grouped = groups.some((group) => Object.keys(group).length > 0)
+  const points: Point[] = []
+  for (const [bucketIndex, bucket] of buckets.entries()) {
+    for (const [groupIndex, group] of groups.entries()) {
+      if (grouped && rng(query.seed, salt, "gap", bucketIndex, groupIndex) < 0.05) continue
+      const noise = 0.85 + 0.3 * rng(query.seed, salt, "noise", bucketIndex, groupIndex)
+      const value = options.shape
+        ? options.shape(bucketIndex, bucket)
+        : options.level * scale * seasonOf(bucket) * noise * (shares[groupIndex] ?? 1)
+      points.push({
+        bucket,
+        group: { ...group, ...options.extraGroup },
+        value: options.integer === false ? round2(value) : Math.round(value),
+      })
+    }
+  }
+  return points
+}
+
+/** Unbucketed values per group: conversion ratios, retention sizes, and the like. */
+export function perGroupValue(
+  query: ParsedQuery,
+  value: (group: Group, index: number) => number,
+): Point[] {
+  const groups = groupsOf(query)
+  assertWithinPoints(groups.length)
+  return groups.map((group, index) => ({ bucket: null, group, value: value(group, index) }))
+}

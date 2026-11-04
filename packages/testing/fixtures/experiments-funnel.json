@@ -1,0 +1,45 @@
+{
+  "metric": "experiment_funnel",
+  "points": [
+    {
+      "bucket": null,
+      "group": {
+        "variant": "control",
+        "step": "checkout_started",
+        "index": "1",
+        "measure": "count"
+      },
+      "value": 1050
+    },
+    {
+      "bucket": null,
+      "group": {
+        "variant": "control",
+        "step": "payment_completed",
+        "index": "2",
+        "measure": "count"
+      },
+      "value": 449
+    },
+    {
+      "bucket": null,
+      "group": {
+        "variant": "treatment",
+        "step": "checkout_started",
+        "index": "1",
+        "measure": "count"
+      },
+      "value": 1171
+    },
+    {
+      "bucket": null,
+      "group": {
+        "variant": "treatment",
+        "step": "payment_completed",
+        "index": "2",
+        "measure": "count"
+      },
+      "value": 670
+    }
+  ]
+}

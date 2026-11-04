@@ -1,0 +1,125 @@
+{
+  "metric": "funnel",
+  "points": [
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "step": "signup_started",
+        "index": "1",
+        "measure": "count"
+      },
+      "value": 1280
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "step": "signup_completed",
+        "index": "2",
+        "measure": "count"
+      },
+      "value": 749
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "step": "payment_completed",
+        "index": "3",
+        "measure": "count"
+      },
+      "value": 428
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "step": "signup_started",
+        "index": "1",
+        "measure": "count"
+      },
+      "value": 1531
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "step": "signup_completed",
+        "index": "2",
+        "measure": "count"
+      },
+      "value": 708
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "step": "payment_completed",
+        "index": "3",
+        "measure": "count"
+      },
+      "value": 397
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "step": "signup_started",
+        "index": "1",
+        "measure": "count"
+      },
+      "value": 741
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "step": "signup_completed",
+        "index": "2",
+        "measure": "count"
+      },
+      "value": 313
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "step": "payment_completed",
+        "index": "3",
+        "measure": "count"
+      },
+      "value": 164
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "step": "signup_started",
+        "index": "1",
+        "measure": "count"
+      },
+      "value": 1447
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "step": "signup_completed",
+        "index": "2",
+        "measure": "count"
+      },
+      "value": 694
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "step": "payment_completed",
+        "index": "3",
+        "measure": "count"
+      },
+      "value": 405
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "type": "about:blank",
+  "title": "Bad Request",
+  "status": 400,
+  "detail": "to must be later than from",
+  "code": "invalid_date_range",
+  "retryable": false
+}

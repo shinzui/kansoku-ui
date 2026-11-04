@@ -1,0 +1,8 @@
+{
+  "type": "about:blank",
+  "title": "Bad Request",
+  "status": 400,
+  "detail": "unknown timeGrain minute",
+  "code": "invalid_query_parameter",
+  "retryable": false
+}

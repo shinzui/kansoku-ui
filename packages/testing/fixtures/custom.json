@@ -1,0 +1,155 @@
+{
+  "metric": "custom",
+  "points": [
+    {
+      "bucket": "2026-07-01",
+      "group": {},
+      "value": 3765
+    },
+    {
+      "bucket": "2026-07-02",
+      "group": {},
+      "value": 3940
+    },
+    {
+      "bucket": "2026-07-03",
+      "group": {},
+      "value": 4031
+    },
+    {
+      "bucket": "2026-07-04",
+      "group": {},
+      "value": 2076
+    },
+    {
+      "bucket": "2026-07-05",
+      "group": {},
+      "value": 2103
+    },
+    {
+      "bucket": "2026-07-06",
+      "group": {},
+      "value": 3464
+    },
+    {
+      "bucket": "2026-07-07",
+      "group": {},
+      "value": 4033
+    },
+    {
+      "bucket": "2026-07-08",
+      "group": {},
+      "value": 3618
+    },
+    {
+      "bucket": "2026-07-09",
+      "group": {},
+      "value": 3201
+    },
+    {
+      "bucket": "2026-07-10",
+      "group": {},
+      "value": 3249
+    },
+    {
+      "bucket": "2026-07-11",
+      "group": {},
+      "value": 2486
+    },
+    {
+      "bucket": "2026-07-12",
+      "group": {},
+      "value": 2414
+    },
+    {
+      "bucket": "2026-07-13",
+      "group": {},
+      "value": 3637
+    },
+    {
+      "bucket": "2026-07-14",
+      "group": {},
+      "value": 3785
+    },
+    {
+      "bucket": "2026-07-15",
+      "group": {},
+      "value": 3865
+    },
+    {
+      "bucket": "2026-07-16",
+      "group": {},
+      "value": 3755
+    },
+    {
+      "bucket": "2026-07-17",
+      "group": {},
+      "value": 4215
+    },
+    {
+      "bucket": "2026-07-18",
+      "group": {},
+      "value": 2485
+    },
+    {
+      "bucket": "2026-07-19",
+      "group": {},
+      "value": 2432
+    },
+    {
+      "bucket": "2026-07-20",
+      "group": {},
+      "value": 3807
+    },
+    {
+      "bucket": "2026-07-21",
+      "group": {},
+      "value": 3318
+    },
+    {
+      "bucket": "2026-07-22",
+      "group": {},
+      "value": 4216
+    },
+    {
+      "bucket": "2026-07-23",
+      "group": {},
+      "value": 3164
+    },
+    {
+      "bucket": "2026-07-24",
+      "group": {},
+      "value": 3235
+    },
+    {
+      "bucket": "2026-07-25",
+      "group": {},
+      "value": 2439
+    },
+    {
+      "bucket": "2026-07-26",
+      "group": {},
+      "value": 2471
+    },
+    {
+      "bucket": "2026-07-27",
+      "group": {},
+      "value": 4014
+    },
+    {
+      "bucket": "2026-07-28",
+      "group": {},
+      "value": 3207
+    },
+    {
+      "bucket": "2026-07-29",
+      "group": {},
+      "value": 3579
+    },
+    {
+      "bucket": "2026-07-30",
+      "group": {},
+      "value": 4243
+    }
+  ]
+}

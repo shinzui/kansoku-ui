@@ -1,0 +1,53 @@
+{
+  "metric": "experiment_conversion",
+  "points": [
+    {
+      "bucket": null,
+      "group": {
+        "measure": "exposed",
+        "variant": "control"
+      },
+      "value": 292
+    },
+    {
+      "bucket": null,
+      "group": {
+        "measure": "converted",
+        "variant": "control"
+      },
+      "value": 43
+    },
+    {
+      "bucket": null,
+      "group": {
+        "measure": "rate",
+        "variant": "control"
+      },
+      "value": 0.1473
+    },
+    {
+      "bucket": null,
+      "group": {
+        "measure": "exposed",
+        "variant": "treatment"
+      },
+      "value": 314
+    },
+    {
+      "bucket": null,
+      "group": {
+        "measure": "converted",
+        "variant": "treatment"
+      },
+      "value": 29
+    },
+    {
+      "bucket": null,
+      "group": {
+        "measure": "rate",
+        "variant": "treatment"
+      },
+      "value": 0.0924
+    }
+  ]
+}

@@ -1,0 +1,158 @@
+{
+  "metric": "paths",
+  "points": [
+    {
+      "bucket": null,
+      "group": {
+        "step": "1",
+        "from": "/pricing",
+        "to": "/blog"
+      },
+      "value": 591
+    },
+    {
+      "bucket": null,
+      "group": {
+        "step": "1",
+        "from": "/pricing",
+        "to": "/"
+      },
+      "value": 467
+    },
+    {
+      "bucket": null,
+      "group": {
+        "step": "1",
+        "from": "/pricing",
+        "to": "/checkout"
+      },
+      "value": 405
+    },
+    {
+      "bucket": null,
+      "group": {
+        "step": "1",
+        "from": "/pricing",
+        "to": "/signup"
+      },
+      "value": 266
+    },
+    {
+      "bucket": null,
+      "group": {
+        "step": "1",
+        "from": "/pricing",
+        "to": "/docs"
+      },
+      "value": 234
+    },
+    {
+      "bucket": null,
+      "group": {
+        "step": "2",
+        "from": "(other)",
+        "to": "(other)"
+      },
+      "value": 573
+    },
+    {
+      "bucket": null,
+      "group": {
+        "step": "2",
+        "from": "/blog",
+        "to": "/docs"
+      },
+      "value": 116
+    },
+    {
+      "bucket": null,
+      "group": {
+        "step": "2",
+        "from": "/",
+        "to": "/checkout"
+      },
+      "value": 110
+    },
+    {
+      "bucket": null,
+      "group": {
+        "step": "2",
+        "from": "/",
+        "to": "/signup"
+      },
+      "value": 101
+    },
+    {
+      "bucket": null,
+      "group": {
+        "step": "2",
+        "from": "/",
+        "to": "/blog"
+      },
+      "value": 100
+    },
+    {
+      "bucket": null,
+      "group": {
+        "step": "2",
+        "from": "/checkout",
+        "to": "/signup"
+      },
+      "value": 94
+    },
+    {
+      "bucket": null,
+      "group": {
+        "step": "3",
+        "from": "(other)",
+        "to": "(other)"
+      },
+      "value": 454
+    },
+    {
+      "bucket": null,
+      "group": {
+        "step": "3",
+        "from": "/signup",
+        "to": "/docs"
+      },
+      "value": 76
+    },
+    {
+      "bucket": null,
+      "group": {
+        "step": "3",
+        "from": "/signup",
+        "to": "/"
+      },
+      "value": 75
+    },
+    {
+      "bucket": null,
+      "group": {
+        "step": "3",
+        "from": "/checkout",
+        "to": "/pricing"
+      },
+      "value": 72
+    },
+    {
+      "bucket": null,
+      "group": {
+        "step": "3",
+        "from": "/checkout",
+        "to": "/docs"
+      },
+      "value": 71
+    },
+    {
+      "bucket": null,
+      "group": {
+        "step": "3",
+        "from": "/docs",
+        "to": "/blog"
+      },
+      "value": 69
+    }
+  ]
+}

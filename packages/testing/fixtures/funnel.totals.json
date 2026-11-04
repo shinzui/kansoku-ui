@@ -1,0 +1,32 @@
+{
+  "metric": "funnel",
+  "points": [
+    {
+      "bucket": null,
+      "group": {
+        "step": "signup_started",
+        "index": "1",
+        "measure": "count"
+      },
+      "value": 1251
+    },
+    {
+      "bucket": null,
+      "group": {
+        "step": "signup_completed",
+        "index": "2",
+        "measure": "count"
+      },
+      "value": 778
+    },
+    {
+      "bucket": null,
+      "group": {
+        "step": null,
+        "index": null,
+        "measure": "entries"
+      },
+      "value": 1486
+    }
+  ]
+}

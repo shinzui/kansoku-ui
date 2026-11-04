@@ -1,0 +1,8 @@
+{
+  "type": "about:blank",
+  "title": "Bad Request",
+  "status": 400,
+  "detail": "events does not accept nope",
+  "code": "unsupported_query_parameter",
+  "retryable": false
+}

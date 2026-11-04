@@ -1,0 +1,155 @@
+{
+  "metric": "sessions",
+  "points": [
+    {
+      "bucket": "2026-07-01",
+      "group": {},
+      "value": 0.56
+    },
+    {
+      "bucket": "2026-07-02",
+      "group": {},
+      "value": 0.27
+    },
+    {
+      "bucket": "2026-07-03",
+      "group": {},
+      "value": 0.39
+    },
+    {
+      "bucket": "2026-07-04",
+      "group": {},
+      "value": 0.51
+    },
+    {
+      "bucket": "2026-07-05",
+      "group": {},
+      "value": 0.2
+    },
+    {
+      "bucket": "2026-07-06",
+      "group": {},
+      "value": 0.22
+    },
+    {
+      "bucket": "2026-07-07",
+      "group": {},
+      "value": 0.26
+    },
+    {
+      "bucket": "2026-07-08",
+      "group": {},
+      "value": 0.59
+    },
+    {
+      "bucket": "2026-07-09",
+      "group": {},
+      "value": 0.46
+    },
+    {
+      "bucket": "2026-07-10",
+      "group": {},
+      "value": 0.5
+    },
+    {
+      "bucket": "2026-07-11",
+      "group": {},
+      "value": 0.32
+    },
+    {
+      "bucket": "2026-07-12",
+      "group": {},
+      "value": 0.45
+    },
+    {
+      "bucket": "2026-07-13",
+      "group": {},
+      "value": 0.43
+    },
+    {
+      "bucket": "2026-07-14",
+      "group": {},
+      "value": 0.43
+    },
+    {
+      "bucket": "2026-07-15",
+      "group": {},
+      "value": 0.35
+    },
+    {
+      "bucket": "2026-07-16",
+      "group": {},
+      "value": 0.43
+    },
+    {
+      "bucket": "2026-07-17",
+      "group": {},
+      "value": 0.32
+    },
+    {
+      "bucket": "2026-07-18",
+      "group": {},
+      "value": 0.51
+    },
+    {
+      "bucket": "2026-07-19",
+      "group": {},
+      "value": 0.46
+    },
+    {
+      "bucket": "2026-07-20",
+      "group": {},
+      "value": 0.32
+    },
+    {
+      "bucket": "2026-07-21",
+      "group": {},
+      "value": 0.33
+    },
+    {
+      "bucket": "2026-07-22",
+      "group": {},
+      "value": 0.29
+    },
+    {
+      "bucket": "2026-07-23",
+      "group": {},
+      "value": 0.54
+    },
+    {
+      "bucket": "2026-07-24",
+      "group": {},
+      "value": 0.39
+    },
+    {
+      "bucket": "2026-07-25",
+      "group": {},
+      "value": 0.26
+    },
+    {
+      "bucket": "2026-07-26",
+      "group": {},
+      "value": 0.31
+    },
+    {
+      "bucket": "2026-07-27",
+      "group": {},
+      "value": 0.49
+    },
+    {
+      "bucket": "2026-07-28",
+      "group": {},
+      "value": 0.29
+    },
+    {
+      "bucket": "2026-07-29",
+      "group": {},
+      "value": 0.28
+    },
+    {
+      "bucket": "2026-07-30",
+      "group": {},
+      "value": 0.26
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "id": "4322d51a-c478-4dad-a1c0-7bbb3b469214",
+  "definition": {
+    "name": "paid_share",
+    "numerator": {
+      "name": "paid",
+      "description": "Revenue from paid plans",
+      "eventNames": [
+        "payment_completed"
+      ],
+      "aggregation": "sum",
+      "aggregationProperty": "amount",
+      "filters": [
+        "prop:plan:eq:pro|prop:plan:eq:enterprise"
+      ],
+      "groupBy": [],
+      "timeGrain": null
+    },
+    "denominator": {
+      "name": "all",
+      "eventNames": [
+        "payment_completed"
+      ],
+      "aggregation": "sum",
+      "aggregationProperty": "amount",
+      "filters": [],
+      "groupBy": [],
+      "timeGrain": null
+    }
+  },
+  "createdAt": "2026-11-04T16:20:15Z",
+  "updatedAt": "2026-11-04T16:20:15Z"
+}

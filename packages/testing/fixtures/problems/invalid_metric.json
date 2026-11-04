@@ -1,0 +1,8 @@
+{
+  "type": "about:blank",
+  "title": "Bad Request",
+  "status": 400,
+  "detail": "sum requires a numeric property",
+  "code": "invalid_metric",
+  "retryable": false
+}

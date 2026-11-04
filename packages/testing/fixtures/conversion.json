@@ -1,0 +1,10 @@
+{
+  "metric": "conversion",
+  "points": [
+    {
+      "bucket": null,
+      "group": {},
+      "value": 0.1331
+    }
+  ]
+}

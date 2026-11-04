@@ -1,0 +1,8 @@
+{
+  "type": "about:blank",
+  "title": "Bad Request",
+  "status": 400,
+  "detail": "expected dimension:op:value in filter \"notjson\"",
+  "code": "invalid_filter",
+  "retryable": false
+}

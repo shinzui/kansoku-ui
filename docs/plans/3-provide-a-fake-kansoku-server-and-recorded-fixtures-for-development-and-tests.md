@@ -11,6 +11,12 @@ provenance:
     model: "claude-fable-5-1"
     harness: "claude-code"
     at: 2026-11-04T14:37:41Z
+  revisions:
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-04T16:22:27Z
+      mode: "implement"
+      note: "Implemented through EP-3: API layer, fake kansoku, credential boundary check"
 ---
 
 # Provide a fake kansoku server and recorded fixtures for development and tests
@@ -61,30 +67,46 @@ application automatically.
 
 ## Progress
 
-- [ ] M1 — Server skeleton, authentication, problems, health: `bun run fake` listens on
+- [x] M1 — Server skeleton, authentication, problems, health: `bun run fake` listens on
   `127.0.0.1:8090`, answers `/health/live` and `/health/ready`, rejects a missing or
   unknown token with 401 and a `ksk_w_` token with 403 as `application/problem+json`, logs
   every request to stdout and `GET /__fake/requests` without the token value, and
   `POST /__fake/reset` clears state.
-- [ ] M2 — Deterministic metric routes: all eighteen `GET /metrics/*` operations return
+  (2026-11-04: authentication, problems, health, the request log, and reset are covered by `server.test.ts`; the token appears in no log.)
+- [x] M2 — Deterministic metric routes: all eighteen `GET /metrics/*` operations return
   `MetricResult` documents shaped per route from a request-seeded generator; repeating a
   request returns byte-identical JSON; every documented bound produces its documented
   problem code.
-- [ ] M3 — Cohorts, definitions, and the schema catalog: in-memory CRUD with validation,
+  (2026-11-04: all eighteen routes answer, byte-identically on repeat; every documented bound produces its code.)
+- [x] M3 — Cohorts, definitions, and the schema catalog: in-memory CRUD with validation,
   Relay pagination with opaque cursors, `/cohorts/{id}/members` and `/size`, and
   `GET /v1/schemas` serving the vendored kansoku event contract with a refresh script.
-- [ ] M4 — Fixtures and contract tests: `bun run --filter @kansoku-ui/testing fixtures`
+  (2026-11-04: CRUD, Relay paging, members, size, and the vendored catalog (version 4) pass.)
+- [x] M4 — Fixtures and contract tests: `bun run --filter @kansoku-ui/testing fixtures`
   writes one JSON fixture per route under `packages/testing/fixtures/`, `record` can refresh
   them from a real kansoku, and the vitest suite validates every fake response against the
   wire schemas.
-- [ ] M5 — Playwright wiring: `apps/web/playwright.config.ts` starts the fake and the
+  (2026-11-04: `fixtures` wrote 55 files; 81 tests validate each response with `@kansoku-ui/api`'s wire schemas, so `wire-local.ts` was never needed.)
+- [x] M5 — Playwright wiring: `apps/web/playwright.config.ts` starts the fake and the
   application with `KANSOKU_BASE_URL=http://127.0.0.1:8090`, and a smoke spec reaches the
   application's placeholder page while the fake's request log shows the health probe.
+  (2026-11-04: `bun run test:e2e` starts both servers unattended; `smoke` and `fake` projects pass.)
 
 
 ## Surprises & Discoveries
 
-(None yet.)
+- vitest executes on Node, where `Bun.serve` does not exist, so the fake is a pure handler
+  (`createFakeHandler`) that the suite calls directly; `startFake` wraps it in `Bun.serve` under bun and
+  `node:http` under Node.
+- kansoku's codes for the two authentication failures are `unauthorized` (401) and `forbidden` (403); its
+  metric names for experiments are `experiment_exposures`, `experiment_conversion`, `experiment_funnel`,
+  and `experiment_diagnostics`; its failing health status is `failed` (the plan said `fail`).
+- With `measure=time_to_convert`, kansoku emits timing rows only (plus `entries` under totals), not counts
+  and timings together; the fake follows the guide.
+- Fidelity gap: real kansoku rejects a `prop:` dimension on `/metrics/events` without a finite event-name
+  scope; the fake does not, because M2's acceptance groups by `source,prop:plan` on that route to reach the
+  point cap. Screens must not rely on the fake for that rule; EP-6's dimension picker owns offering `prop:`
+  only when events are selected.
 
 
 ## Decision Log
@@ -117,7 +139,10 @@ application automatically.
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+Complete on 2026-11-04. Every later plan has a deterministic backend, 55 fixtures under
+`packages/testing/fixtures/`, and a Playwright configuration that starts both servers. The filter grammar
+parser is shared with `@kansoku-ui/api` rather than reimplemented, so the fake would not catch a bug in it;
+the guide's examples are tested on the api side. No friction entries were recorded under this plan.
 
 
 ## Context and Orientation

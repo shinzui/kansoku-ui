@@ -1,0 +1,41 @@
+{
+  "metric": "funnel",
+  "points": [
+    {
+      "bucket": null,
+      "group": {
+        "step": "signup_completed",
+        "index": "2",
+        "measure": "p50_seconds"
+      },
+      "value": 91
+    },
+    {
+      "bucket": null,
+      "group": {
+        "step": "signup_completed",
+        "index": "2",
+        "measure": "p90_seconds"
+      },
+      "value": 431
+    },
+    {
+      "bucket": null,
+      "group": {
+        "step": "payment_completed",
+        "index": "3",
+        "measure": "p50_seconds"
+      },
+      "value": 561
+    },
+    {
+      "bucket": null,
+      "group": {
+        "step": "payment_completed",
+        "index": "3",
+        "measure": "p90_seconds"
+      },
+      "value": 2506
+    }
+  ]
+}

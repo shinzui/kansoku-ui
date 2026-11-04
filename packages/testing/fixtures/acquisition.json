@@ -1,0 +1,1202 @@
+{
+  "metric": "acquisition",
+  "points": [
+    {
+      "bucket": "2026-07-01",
+      "group": {
+        "channel": "direct"
+      },
+      "value": 142
+    },
+    {
+      "bucket": "2026-07-01",
+      "group": {
+        "channel": "organic_search"
+      },
+      "value": 51
+    },
+    {
+      "bucket": "2026-07-01",
+      "group": {
+        "channel": "paid_search"
+      },
+      "value": 74
+    },
+    {
+      "bucket": "2026-07-01",
+      "group": {
+        "channel": "referral"
+      },
+      "value": 73
+    },
+    {
+      "bucket": "2026-07-01",
+      "group": {
+        "channel": "organic_social"
+      },
+      "value": 53
+    },
+    {
+      "bucket": "2026-07-01",
+      "group": {
+        "channel": "email"
+      },
+      "value": 104
+    },
+    {
+      "bucket": "2026-07-02",
+      "group": {
+        "channel": "direct"
+      },
+      "value": 147
+    },
+    {
+      "bucket": "2026-07-02",
+      "group": {
+        "channel": "organic_search"
+      },
+      "value": 47
+    },
+    {
+      "bucket": "2026-07-02",
+      "group": {
+        "channel": "paid_search"
+      },
+      "value": 73
+    },
+    {
+      "bucket": "2026-07-02",
+      "group": {
+        "channel": "referral"
+      },
+      "value": 67
+    },
+    {
+      "bucket": "2026-07-02",
+      "group": {
+        "channel": "organic_social"
+      },
+      "value": 47
+    },
+    {
+      "bucket": "2026-07-02",
+      "group": {
+        "channel": "email"
+      },
+      "value": 97
+    },
+    {
+      "bucket": "2026-07-03",
+      "group": {
+        "channel": "direct"
+      },
+      "value": 126
+    },
+    {
+      "bucket": "2026-07-03",
+      "group": {
+        "channel": "organic_search"
+      },
+      "value": 51
+    },
+    {
+      "bucket": "2026-07-03",
+      "group": {
+        "channel": "paid_search"
+      },
+      "value": 78
+    },
+    {
+      "bucket": "2026-07-03",
+      "group": {
+        "channel": "referral"
+      },
+      "value": 77
+    },
+    {
+      "bucket": "2026-07-03",
+      "group": {
+        "channel": "organic_social"
+      },
+      "value": 42
+    },
+    {
+      "bucket": "2026-07-03",
+      "group": {
+        "channel": "email"
+      },
+      "value": 106
+    },
+    {
+      "bucket": "2026-07-04",
+      "group": {
+        "channel": "direct"
+      },
+      "value": 86
+    },
+    {
+      "bucket": "2026-07-04",
+      "group": {
+        "channel": "organic_search"
+      },
+      "value": 30
+    },
+    {
+      "bucket": "2026-07-04",
+      "group": {
+        "channel": "referral"
+      },
+      "value": 50
+    },
+    {
+      "bucket": "2026-07-04",
+      "group": {
+        "channel": "organic_social"
+      },
+      "value": 24
+    },
+    {
+      "bucket": "2026-07-04",
+      "group": {
+        "channel": "email"
+      },
+      "value": 60
+    },
+    {
+      "bucket": "2026-07-05",
+      "group": {
+        "channel": "direct"
+      },
+      "value": 77
+    },
+    {
+      "bucket": "2026-07-05",
+      "group": {
+        "channel": "organic_search"
+      },
+      "value": 27
+    },
+    {
+      "bucket": "2026-07-05",
+      "group": {
+        "channel": "paid_search"
+      },
+      "value": 41
+    },
+    {
+      "bucket": "2026-07-05",
+      "group": {
+        "channel": "referral"
+      },
+      "value": 41
+    },
+    {
+      "bucket": "2026-07-05",
+      "group": {
+        "channel": "organic_social"
+      },
+      "value": 29
+    },
+    {
+      "bucket": "2026-07-06",
+      "group": {
+        "channel": "direct"
+      },
+      "value": 127
+    },
+    {
+      "bucket": "2026-07-06",
+      "group": {
+        "channel": "organic_search"
+      },
+      "value": 53
+    },
+    {
+      "bucket": "2026-07-06",
+      "group": {
+        "channel": "paid_search"
+      },
+      "value": 80
+    },
+    {
+      "bucket": "2026-07-06",
+      "group": {
+        "channel": "referral"
+      },
+      "value": 78
+    },
+    {
+      "bucket": "2026-07-06",
+      "group": {
+        "channel": "organic_social"
+      },
+      "value": 51
+    },
+    {
+      "bucket": "2026-07-06",
+      "group": {
+        "channel": "email"
+      },
+      "value": 105
+    },
+    {
+      "bucket": "2026-07-07",
+      "group": {
+        "channel": "direct"
+      },
+      "value": 144
+    },
+    {
+      "bucket": "2026-07-07",
+      "group": {
+        "channel": "organic_search"
+      },
+      "value": 42
+    },
+    {
+      "bucket": "2026-07-07",
+      "group": {
+        "channel": "paid_search"
+      },
+      "value": 72
+    },
+    {
+      "bucket": "2026-07-07",
+      "group": {
+        "channel": "referral"
+      },
+      "value": 78
+    },
+    {
+      "bucket": "2026-07-07",
+      "group": {
+        "channel": "organic_social"
+      },
+      "value": 49
+    },
+    {
+      "bucket": "2026-07-07",
+      "group": {
+        "channel": "email"
+      },
+      "value": 89
+    },
+    {
+      "bucket": "2026-07-08",
+      "group": {
+        "channel": "direct"
+      },
+      "value": 131
+    },
+    {
+      "bucket": "2026-07-08",
+      "group": {
+        "channel": "organic_search"
+      },
+      "value": 47
+    },
+    {
+      "bucket": "2026-07-08",
+      "group": {
+        "channel": "paid_search"
+      },
+      "value": 70
+    },
+    {
+      "bucket": "2026-07-08",
+      "group": {
+        "channel": "referral"
+      },
+      "value": 81
+    },
+    {
+      "bucket": "2026-07-08",
+      "group": {
+        "channel": "organic_social"
+      },
+      "value": 53
+    },
+    {
+      "bucket": "2026-07-08",
+      "group": {
+        "channel": "email"
+      },
+      "value": 94
+    },
+    {
+      "bucket": "2026-07-09",
+      "group": {
+        "channel": "direct"
+      },
+      "value": 147
+    },
+    {
+      "bucket": "2026-07-09",
+      "group": {
+        "channel": "organic_search"
+      },
+      "value": 49
+    },
+    {
+      "bucket": "2026-07-09",
+      "group": {
+        "channel": "paid_search"
+      },
+      "value": 81
+    },
+    {
+      "bucket": "2026-07-09",
+      "group": {
+        "channel": "referral"
+      },
+      "value": 78
+    },
+    {
+      "bucket": "2026-07-09",
+      "group": {
+        "channel": "organic_social"
+      },
+      "value": 47
+    },
+    {
+      "bucket": "2026-07-09",
+      "group": {
+        "channel": "email"
+      },
+      "value": 107
+    },
+    {
+      "bucket": "2026-07-10",
+      "group": {
+        "channel": "direct"
+      },
+      "value": 143
+    },
+    {
+      "bucket": "2026-07-10",
+      "group": {
+        "channel": "organic_search"
+      },
+      "value": 49
+    },
+    {
+      "bucket": "2026-07-10",
+      "group": {
+        "channel": "referral"
+      },
+      "value": 78
+    },
+    {
+      "bucket": "2026-07-10",
+      "group": {
+        "channel": "organic_social"
+      },
+      "value": 49
+    },
+    {
+      "bucket": "2026-07-10",
+      "group": {
+        "channel": "email"
+      },
+      "value": 88
+    },
+    {
+      "bucket": "2026-07-11",
+      "group": {
+        "channel": "direct"
+      },
+      "value": 78
+    },
+    {
+      "bucket": "2026-07-11",
+      "group": {
+        "channel": "organic_search"
+      },
+      "value": 32
+    },
+    {
+      "bucket": "2026-07-11",
+      "group": {
+        "channel": "paid_search"
+      },
+      "value": 53
+    },
+    {
+      "bucket": "2026-07-11",
+      "group": {
+        "channel": "referral"
+      },
+      "value": 48
+    },
+    {
+      "bucket": "2026-07-11",
+      "group": {
+        "channel": "organic_social"
+      },
+      "value": 32
+    },
+    {
+      "bucket": "2026-07-11",
+      "group": {
+        "channel": "email"
+      },
+      "value": 60
+    },
+    {
+      "bucket": "2026-07-12",
+      "group": {
+        "channel": "direct"
+      },
+      "value": 80
+    },
+    {
+      "bucket": "2026-07-12",
+      "group": {
+        "channel": "paid_search"
+      },
+      "value": 40
+    },
+    {
+      "bucket": "2026-07-12",
+      "group": {
+        "channel": "referral"
+      },
+      "value": 41
+    },
+    {
+      "bucket": "2026-07-12",
+      "group": {
+        "channel": "organic_social"
+      },
+      "value": 26
+    },
+    {
+      "bucket": "2026-07-12",
+      "group": {
+        "channel": "email"
+      },
+      "value": 57
+    },
+    {
+      "bucket": "2026-07-13",
+      "group": {
+        "channel": "direct"
+      },
+      "value": 131
+    },
+    {
+      "bucket": "2026-07-13",
+      "group": {
+        "channel": "paid_search"
+      },
+      "value": 69
+    },
+    {
+      "bucket": "2026-07-13",
+      "group": {
+        "channel": "referral"
+      },
+      "value": 71
+    },
+    {
+      "bucket": "2026-07-13",
+      "group": {
+        "channel": "organic_social"
+      },
+      "value": 49
+    },
+    {
+      "bucket": "2026-07-13",
+      "group": {
+        "channel": "email"
+      },
+      "value": 99
+    },
+    {
+      "bucket": "2026-07-14",
+      "group": {
+        "channel": "direct"
+      },
+      "value": 141
+    },
+    {
+      "bucket": "2026-07-14",
+      "group": {
+        "channel": "organic_search"
+      },
+      "value": 43
+    },
+    {
+      "bucket": "2026-07-14",
+      "group": {
+        "channel": "paid_search"
+      },
+      "value": 79
+    },
+    {
+      "bucket": "2026-07-14",
+      "group": {
+        "channel": "referral"
+      },
+      "value": 69
+    },
+    {
+      "bucket": "2026-07-14",
+      "group": {
+        "channel": "organic_social"
+      },
+      "value": 46
+    },
+    {
+      "bucket": "2026-07-14",
+      "group": {
+        "channel": "email"
+      },
+      "value": 98
+    },
+    {
+      "bucket": "2026-07-15",
+      "group": {
+        "channel": "direct"
+      },
+      "value": 119
+    },
+    {
+      "bucket": "2026-07-15",
+      "group": {
+        "channel": "organic_search"
+      },
+      "value": 53
+    },
+    {
+      "bucket": "2026-07-15",
+      "group": {
+        "channel": "paid_search"
+      },
+      "value": 85
+    },
+    {
+      "bucket": "2026-07-15",
+      "group": {
+        "channel": "referral"
+      },
+      "value": 70
+    },
+    {
+      "bucket": "2026-07-15",
+      "group": {
+        "channel": "organic_social"
+      },
+      "value": 46
+    },
+    {
+      "bucket": "2026-07-15",
+      "group": {
+        "channel": "email"
+      },
+      "value": 93
+    },
+    {
+      "bucket": "2026-07-16",
+      "group": {
+        "channel": "direct"
+      },
+      "value": 123
+    },
+    {
+      "bucket": "2026-07-16",
+      "group": {
+        "channel": "organic_search"
+      },
+      "value": 55
+    },
+    {
+      "bucket": "2026-07-16",
+      "group": {
+        "channel": "referral"
+      },
+      "value": 73
+    },
+    {
+      "bucket": "2026-07-16",
+      "group": {
+        "channel": "email"
+      },
+      "value": 111
+    },
+    {
+      "bucket": "2026-07-17",
+      "group": {
+        "channel": "direct"
+      },
+      "value": 138
+    },
+    {
+      "bucket": "2026-07-17",
+      "group": {
+        "channel": "paid_search"
+      },
+      "value": 88
+    },
+    {
+      "bucket": "2026-07-17",
+      "group": {
+        "channel": "referral"
+      },
+      "value": 77
+    },
+    {
+      "bucket": "2026-07-17",
+      "group": {
+        "channel": "organic_social"
+      },
+      "value": 41
+    },
+    {
+      "bucket": "2026-07-17",
+      "group": {
+        "channel": "email"
+      },
+      "value": 116
+    },
+    {
+      "bucket": "2026-07-18",
+      "group": {
+        "channel": "direct"
+      },
+      "value": 66
+    },
+    {
+      "bucket": "2026-07-18",
+      "group": {
+        "channel": "organic_search"
+      },
+      "value": 30
+    },
+    {
+      "bucket": "2026-07-18",
+      "group": {
+        "channel": "paid_search"
+      },
+      "value": 47
+    },
+    {
+      "bucket": "2026-07-18",
+      "group": {
+        "channel": "referral"
+      },
+      "value": 43
+    },
+    {
+      "bucket": "2026-07-18",
+      "group": {
+        "channel": "organic_social"
+      },
+      "value": 26
+    },
+    {
+      "bucket": "2026-07-18",
+      "group": {
+        "channel": "email"
+      },
+      "value": 62
+    },
+    {
+      "bucket": "2026-07-19",
+      "group": {
+        "channel": "direct"
+      },
+      "value": 71
+    },
+    {
+      "bucket": "2026-07-19",
+      "group": {
+        "channel": "organic_search"
+      },
+      "value": 33
+    },
+    {
+      "bucket": "2026-07-19",
+      "group": {
+        "channel": "paid_search"
+      },
+      "value": 52
+    },
+    {
+      "bucket": "2026-07-19",
+      "group": {
+        "channel": "referral"
+      },
+      "value": 46
+    },
+    {
+      "bucket": "2026-07-19",
+      "group": {
+        "channel": "organic_social"
+      },
+      "value": 29
+    },
+    {
+      "bucket": "2026-07-19",
+      "group": {
+        "channel": "email"
+      },
+      "value": 70
+    },
+    {
+      "bucket": "2026-07-20",
+      "group": {
+        "channel": "direct"
+      },
+      "value": 141
+    },
+    {
+      "bucket": "2026-07-20",
+      "group": {
+        "channel": "organic_search"
+      },
+      "value": 55
+    },
+    {
+      "bucket": "2026-07-20",
+      "group": {
+        "channel": "paid_search"
+      },
+      "value": 78
+    },
+    {
+      "bucket": "2026-07-20",
+      "group": {
+        "channel": "referral"
+      },
+      "value": 69
+    },
+    {
+      "bucket": "2026-07-20",
+      "group": {
+        "channel": "organic_social"
+      },
+      "value": 51
+    },
+    {
+      "bucket": "2026-07-20",
+      "group": {
+        "channel": "email"
+      },
+      "value": 115
+    },
+    {
+      "bucket": "2026-07-21",
+      "group": {
+        "channel": "direct"
+      },
+      "value": 134
+    },
+    {
+      "bucket": "2026-07-21",
+      "group": {
+        "channel": "organic_search"
+      },
+      "value": 52
+    },
+    {
+      "bucket": "2026-07-21",
+      "group": {
+        "channel": "paid_search"
+      },
+      "value": 86
+    },
+    {
+      "bucket": "2026-07-21",
+      "group": {
+        "channel": "referral"
+      },
+      "value": 81
+    },
+    {
+      "bucket": "2026-07-21",
+      "group": {
+        "channel": "organic_social"
+      },
+      "value": 47
+    },
+    {
+      "bucket": "2026-07-21",
+      "group": {
+        "channel": "email"
+      },
+      "value": 90
+    },
+    {
+      "bucket": "2026-07-22",
+      "group": {
+        "channel": "direct"
+      },
+      "value": 115
+    },
+    {
+      "bucket": "2026-07-22",
+      "group": {
+        "channel": "organic_search"
+      },
+      "value": 48
+    },
+    {
+      "bucket": "2026-07-22",
+      "group": {
+        "channel": "paid_search"
+      },
+      "value": 67
+    },
+    {
+      "bucket": "2026-07-22",
+      "group": {
+        "channel": "referral"
+      },
+      "value": 77
+    },
+    {
+      "bucket": "2026-07-22",
+      "group": {
+        "channel": "organic_social"
+      },
+      "value": 44
+    },
+    {
+      "bucket": "2026-07-22",
+      "group": {
+        "channel": "email"
+      },
+      "value": 106
+    },
+    {
+      "bucket": "2026-07-23",
+      "group": {
+        "channel": "direct"
+      },
+      "value": 116
+    },
+    {
+      "bucket": "2026-07-23",
+      "group": {
+        "channel": "organic_search"
+      },
+      "value": 55
+    },
+    {
+      "bucket": "2026-07-23",
+      "group": {
+        "channel": "paid_search"
+      },
+      "value": 78
+    },
+    {
+      "bucket": "2026-07-23",
+      "group": {
+        "channel": "referral"
+      },
+      "value": 86
+    },
+    {
+      "bucket": "2026-07-23",
+      "group": {
+        "channel": "organic_social"
+      },
+      "value": 45
+    },
+    {
+      "bucket": "2026-07-23",
+      "group": {
+        "channel": "email"
+      },
+      "value": 99
+    },
+    {
+      "bucket": "2026-07-24",
+      "group": {
+        "channel": "direct"
+      },
+      "value": 146
+    },
+    {
+      "bucket": "2026-07-24",
+      "group": {
+        "channel": "organic_search"
+      },
+      "value": 49
+    },
+    {
+      "bucket": "2026-07-24",
+      "group": {
+        "channel": "paid_search"
+      },
+      "value": 71
+    },
+    {
+      "bucket": "2026-07-24",
+      "group": {
+        "channel": "referral"
+      },
+      "value": 67
+    },
+    {
+      "bucket": "2026-07-24",
+      "group": {
+        "channel": "organic_social"
+      },
+      "value": 50
+    },
+    {
+      "bucket": "2026-07-24",
+      "group": {
+        "channel": "email"
+      },
+      "value": 117
+    },
+    {
+      "bucket": "2026-07-25",
+      "group": {
+        "channel": "direct"
+      },
+      "value": 68
+    },
+    {
+      "bucket": "2026-07-25",
+      "group": {
+        "channel": "organic_search"
+      },
+      "value": 26
+    },
+    {
+      "bucket": "2026-07-25",
+      "group": {
+        "channel": "paid_search"
+      },
+      "value": 42
+    },
+    {
+      "bucket": "2026-07-25",
+      "group": {
+        "channel": "referral"
+      },
+      "value": 45
+    },
+    {
+      "bucket": "2026-07-25",
+      "group": {
+        "channel": "organic_social"
+      },
+      "value": 32
+    },
+    {
+      "bucket": "2026-07-25",
+      "group": {
+        "channel": "email"
+      },
+      "value": 53
+    },
+    {
+      "bucket": "2026-07-26",
+      "group": {
+        "channel": "direct"
+      },
+      "value": 67
+    },
+    {
+      "bucket": "2026-07-26",
+      "group": {
+        "channel": "organic_search"
+      },
+      "value": 33
+    },
+    {
+      "bucket": "2026-07-26",
+      "group": {
+        "channel": "paid_search"
+      },
+      "value": 44
+    },
+    {
+      "bucket": "2026-07-26",
+      "group": {
+        "channel": "referral"
+      },
+      "value": 47
+    },
+    {
+      "bucket": "2026-07-26",
+      "group": {
+        "channel": "email"
+      },
+      "value": 58
+    },
+    {
+      "bucket": "2026-07-27",
+      "group": {
+        "channel": "direct"
+      },
+      "value": 124
+    },
+    {
+      "bucket": "2026-07-27",
+      "group": {
+        "channel": "organic_search"
+      },
+      "value": 46
+    },
+    {
+      "bucket": "2026-07-27",
+      "group": {
+        "channel": "paid_search"
+      },
+      "value": 69
+    },
+    {
+      "bucket": "2026-07-27",
+      "group": {
+        "channel": "referral"
+      },
+      "value": 72
+    },
+    {
+      "bucket": "2026-07-27",
+      "group": {
+        "channel": "organic_social"
+      },
+      "value": 43
+    },
+    {
+      "bucket": "2026-07-27",
+      "group": {
+        "channel": "email"
+      },
+      "value": 108
+    },
+    {
+      "bucket": "2026-07-28",
+      "group": {
+        "channel": "direct"
+      },
+      "value": 123
+    },
+    {
+      "bucket": "2026-07-28",
+      "group": {
+        "channel": "organic_search"
+      },
+      "value": 53
+    },
+    {
+      "bucket": "2026-07-28",
+      "group": {
+        "channel": "paid_search"
+      },
+      "value": 68
+    },
+    {
+      "bucket": "2026-07-28",
+      "group": {
+        "channel": "referral"
+      },
+      "value": 71
+    },
+    {
+      "bucket": "2026-07-28",
+      "group": {
+        "channel": "organic_social"
+      },
+      "value": 45
+    },
+    {
+      "bucket": "2026-07-28",
+      "group": {
+        "channel": "email"
+      },
+      "value": 118
+    },
+    {
+      "bucket": "2026-07-29",
+      "group": {
+        "channel": "direct"
+      },
+      "value": 126
+    },
+    {
+      "bucket": "2026-07-29",
+      "group": {
+        "channel": "organic_search"
+      },
+      "value": 49
+    },
+    {
+      "bucket": "2026-07-29",
+      "group": {
+        "channel": "paid_search"
+      },
+      "value": 78
+    },
+    {
+      "bucket": "2026-07-29",
+      "group": {
+        "channel": "referral"
+      },
+      "value": 74
+    },
+    {
+      "bucket": "2026-07-29",
+      "group": {
+        "channel": "organic_social"
+      },
+      "value": 50
+    },
+    {
+      "bucket": "2026-07-29",
+      "group": {
+        "channel": "email"
+      },
+      "value": 114
+    },
+    {
+      "bucket": "2026-07-30",
+      "group": {
+        "channel": "direct"
+      },
+      "value": 124
+    },
+    {
+      "bucket": "2026-07-30",
+      "group": {
+        "channel": "organic_search"
+      },
+      "value": 42
+    },
+    {
+      "bucket": "2026-07-30",
+      "group": {
+        "channel": "paid_search"
+      },
+      "value": 71
+    },
+    {
+      "bucket": "2026-07-30",
+      "group": {
+        "channel": "referral"
+      },
+      "value": 86
+    },
+    {
+      "bucket": "2026-07-30",
+      "group": {
+        "channel": "organic_social"
+      },
+      "value": 49
+    },
+    {
+      "bucket": "2026-07-30",
+      "group": {
+        "channel": "email"
+      },
+      "value": 101
+    }
+  ]
+}

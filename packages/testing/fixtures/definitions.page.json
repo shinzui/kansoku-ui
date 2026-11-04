@@ -1,0 +1,70 @@
+{
+  "edges": [
+    {
+      "node": {
+        "id": "4322d51a-c478-4dad-a1c0-7bbb3b469214",
+        "definition": {
+          "name": "paid_share",
+          "numerator": {
+            "name": "paid",
+            "description": "Revenue from paid plans",
+            "eventNames": [
+              "payment_completed"
+            ],
+            "aggregation": "sum",
+            "aggregationProperty": "amount",
+            "filters": [
+              "prop:plan:eq:pro|prop:plan:eq:enterprise"
+            ],
+            "groupBy": [],
+            "timeGrain": null
+          },
+          "denominator": {
+            "name": "all",
+            "eventNames": [
+              "payment_completed"
+            ],
+            "aggregation": "sum",
+            "aggregationProperty": "amount",
+            "filters": [],
+            "groupBy": [],
+            "timeGrain": null
+          }
+        },
+        "createdAt": "2026-11-04T16:20:15Z",
+        "updatedAt": "2026-11-04T16:20:15Z"
+      },
+      "cursor": "ZDo0MzIyZDUxYS1jNDc4LTRkYWQtYTFjMC03YmJiM2I0NjkyMTQ"
+    },
+    {
+      "node": {
+        "id": "60c717ba-e6c9-45b8-8072-e66d34586246",
+        "definition": {
+          "name": "paid_revenue",
+          "description": "Revenue from paid plans",
+          "eventNames": [
+            "payment_completed"
+          ],
+          "aggregation": "sum",
+          "aggregationProperty": "amount",
+          "filters": [
+            "prop:plan:eq:pro|prop:plan:eq:enterprise"
+          ],
+          "groupBy": [
+            "prop:plan"
+          ],
+          "timeGrain": "day"
+        },
+        "createdAt": "2026-11-04T16:20:15Z",
+        "updatedAt": "2026-11-04T16:20:15Z"
+      },
+      "cursor": "ZDo2MGM3MTdiYS1lNmM5LTQ1YjgtODA3Mi1lNjZkMzQ1ODYyNDY"
+    }
+  ],
+  "pageInfo": {
+    "hasNextPage": false,
+    "hasPreviousPage": false,
+    "startCursor": "ZDo0MzIyZDUxYS1jNDc4LTRkYWQtYTFjMC03YmJiM2I0NjkyMTQ",
+    "endCursor": "ZDo2MGM3MTdiYS1lNmM5LTQ1YjgtODA3Mi1lNjZkMzQ1ODYyNDY"
+  }
+}

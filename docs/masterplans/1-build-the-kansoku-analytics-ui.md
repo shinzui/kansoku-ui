@@ -16,6 +16,11 @@ provenance:
       at: 2026-11-04T15:22:46Z
       mode: "update"
       note: "Container images built with nix2container; seihou nix.bun2nix option enabled on the scaffold"
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-04T16:22:27Z
+      mode: "implement"
+      note: "Implemented through EP-3: API layer, fake kansoku, credential boundary check"
 ---
 
 # Build the kansoku analytics UI
@@ -218,8 +223,8 @@ Relevant cross-repository decisions, cited by their canonical Mori handles:
 | # | Title | Path | Hard Deps | Soft Deps | Status |
 |---|-------|------|-----------|-----------|--------|
 | 1 | Scaffold the workspace, design system, and application skeleton | docs/plans/1-scaffold-the-workspace-design-system-and-application-skeleton.md | None | None | Complete |
-| 2 | Build the server-side kansoku connection and typed API layer | docs/plans/2-build-the-server-side-kansoku-connection-and-typed-api-layer.md | EP-1 | EP-3 | In Progress |
-| 3 | Provide a fake kansoku server and recorded fixtures for development and tests | docs/plans/3-provide-a-fake-kansoku-server-and-recorded-fixtures-for-development-and-tests.md | EP-1 | EP-2 M1 | Not Started |
+| 2 | Build the server-side kansoku connection and typed API layer | docs/plans/2-build-the-server-side-kansoku-connection-and-typed-api-layer.md | EP-1 | EP-3 | Complete |
+| 3 | Provide a fake kansoku server and recorded fixtures for development and tests | docs/plans/3-provide-a-fake-kansoku-server-and-recorded-fixtures-for-development-and-tests.md | EP-1 | EP-2 M1 | Complete |
 | 4 | Build the application shell with rail, right sidebar, footer, sheet, and tabs | docs/plans/4-build-the-application-shell-with-rail-right-sidebar-footer-sheet-and-tabs.md | EP-1 | EP-2 | Not Started |
 | 5 | Build the chart library on TanStack Charts | docs/plans/5-build-the-chart-library-on-tanstack-charts.md | EP-1, EP-2 M1 | EP-3 | Not Started |
 | 6 | Build the metric explorer for time-series and grouped metrics | docs/plans/6-build-the-metric-explorer-for-time-series-and-grouped-metrics.md | EP-2, EP-3, EP-4, EP-5 | EP-8 | Not Started |
@@ -614,10 +619,10 @@ and the observable result.
 
 ## Progress
 
-Phase 1 not started. No child plan has begun; EP-1 is next. Cross-plan gates with their own
-observable acceptance:
+Phase 1 is complete (EP-1, EP-2, EP-3). EP-4 is next. Cross-plan gates with their own observable
+acceptance:
 
-- [ ] Credential boundary check (owner EP-2, with EP-3): a browser call to `runMetric`
+- [x] Credential boundary check (owner EP-2, with EP-3; passing against the fake as `apps/web/e2e/fake/smoke.spec.ts`, real-kansoku repeat deferred to the release gate): a browser call to `runMetric`
   against the fake succeeds, the browser's network log contains no token, and the fake logs
   the Bearer header; repeated against a local kansoku when one is available.
 - [ ] Result-to-chart contract check (owner EP-5, with EP-3): `/dev/charts` renders every
@@ -631,6 +636,10 @@ observable acceptance:
 
 ## Surprises & Discoveries
 
+- 2026-11-04: kansoku's hour buckets are `YYYY-MM-DD HH:00:00` (UTC, no zone) and its week buckets are
+  Mondays that may precede `from`. Every consumer of `bucket` (EP-5, EP-6, EP-7) must accept these; the fake
+  emits them. A funnel's `exclude` repeats while paths' is a CSV, and with `measure=time_to_convert` a funnel
+  has no count rows. Recorded in EP-2 and EP-3.
 - 2026-11-04: `nix-bun-flake` 0.5.0 had no nix2container support (only `nix-haskell-flake`
   0.37.0 did); asking the seihou-modules session produced 0.6.0 the same day, which this repository
   adopted with `seihou update nix-bun-flake --json`: the input is always locked and a

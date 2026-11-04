@@ -1,0 +1,194 @@
+import {
+  type FilterGroup,
+  MAX_RANGE_DAYS,
+  type MetricRoute,
+  parseDimension,
+  parseFilterGrammar,
+  ROUTE_CAPABILITIES,
+  type TimeGrain,
+  validateFilterGroups,
+} from "@kansoku-ui/api"
+
+import { badRequest } from "./problems"
+import { canonicalQuery, fnv1a64 } from "./seed"
+
+/** A parsed request: everything a route module needs, and the seed of its synthetic answer. */
+export interface ParsedQuery {
+  route: MetricRoute
+  params: URLSearchParams
+  from: Date
+  to: Date
+  timeGrain: TimeGrain | null
+  groupBy: string[]
+  filters: FilterGroup[]
+  includeBots: boolean
+  seed: bigint
+}
+
+const COMMON = ["from", "to"]
+const STANDARD = [...COMMON, "groupBy", "timeGrain", "filter"]
+const FUNNEL = [
+  ...COMMON,
+  "steps",
+  "window",
+  "mode",
+  "measure",
+  "counting",
+  "attribution",
+  "exclude",
+  "groupBy",
+  "filter",
+]
+
+/** The parameters each route accepts, from kansoku's served API. */
+const ACCEPTED: Record<MetricRoute, readonly string[]> = {
+  events: STANDARD,
+  revenue: STANDARD,
+  "page-views": [...STANDARD, "includeBots"],
+  stickiness: [...STANDARD, "includeBots"],
+  lifecycle: [...STANDARD, "includeBots"],
+  acquisition: [...STANDARD, "measure", "includeBots"],
+  sessions: [...STANDARD, "measure", "includeBots"],
+  users: [...STANDARD, "window", "includeBots", "aggregate", "attribution"],
+  "feature-adoption": [...STANDARD, "aggregate", "attribution"],
+  conversion: [...STANDARD, "aggregate", "attribution"],
+  organizations: [...STANDARD, "aggregate", "attribution"],
+  retention: [...STANDARD, "days", "mode", "cohort", "includeBots", "aggregate", "attribution"],
+  funnel: [...FUNNEL, "aggregate"],
+  paths: [...COMMON, "start", "end", "steps", "top", "window", "events", "exclude", "by", "filter"],
+  experiments: [...COMMON, "experiment", "timeGrain", "measure", "groupBy", "filter"],
+  "experiments/conversion": [...COMMON, "experiment", "event", "groupBy", "filter"],
+  "experiments/funnel": [...FUNNEL, "experiment"],
+  custom: [
+    ...STANDARD,
+    "metric",
+    "events",
+    "aggregation",
+    "property",
+    "denominatorEvents",
+    "denominatorAggregation",
+  ],
+}
+
+function repeatable(route: MetricRoute, name: string): boolean {
+  if (name === "filter") return true
+  return name === "exclude" && (route === "funnel" || route === "experiments/funnel")
+}
+
+const DAY_MS = 86_400_000
+
+function parseUtcDate(text: string | null, name: string): Date {
+  if (text === null) throw badRequest("invalid_query_parameter", `${name} is required`)
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text)
+  const date = match ? new Date(`${text}T00:00:00Z`) : new Date(Number.NaN)
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== text) {
+    throw badRequest("invalid_date_range", `${name} must be a calendar date, YYYY-MM-DD`)
+  }
+  return date
+}
+
+function parseGrain(route: MetricRoute, text: string | null): TimeGrain | null {
+  const capabilities = ROUTE_CAPABILITIES[route]
+  if (text === null) return capabilities.defaultGrain ?? null
+  if (!(["hour", "day", "week", "month"] as const).includes(text as TimeGrain)) {
+    throw badRequest("invalid_query_parameter", `unknown timeGrain ${text}`)
+  }
+  if (!capabilities.grains.includes(text as TimeGrain)) {
+    throw badRequest("invalid_query_parameter", `${route} does not support timeGrain=${text}`)
+  }
+  return text as TimeGrain
+}
+
+function parseGroupBy(text: string | null): string[] {
+  if (text === null) return []
+  const names = text.split(",")
+  if (names.length > 2 || new Set(names).size !== names.length) {
+    throw badRequest("invalid_query_parameter", "groupBy takes one or two distinct dimensions")
+  }
+  for (const name of names) {
+    const parsed = parseDimension(name)
+    if (!parsed.ok) throw badRequest("invalid_query_parameter", parsed.error)
+  }
+  return names
+}
+
+function parseFilters(raw: readonly string[]): FilterGroup[] {
+  let filters: FilterGroup[]
+  try {
+    filters = raw.map((text) => {
+      const group = parseFilterGrammar(text)
+      for (const term of group.terms) {
+        if ("or" in term) throw new Error("nested OR groups are rejected")
+      }
+      return group
+    })
+  } catch (error) {
+    throw badRequest("invalid_filter", error instanceof Error ? error.message : String(error))
+  }
+  const [problem] = validateFilterGroups(filters)
+  if (problem) throw badRequest("invalid_filter", problem.message)
+  return filters
+}
+
+function parseBoolean(text: string | null, name: string): boolean {
+  if (text === null) return false
+  if (text === "true") return true
+  if (text === "false") return false
+  throw badRequest("invalid_query_parameter", `${name} must be true or false`)
+}
+
+/** Parses the common contract exactly as kansoku documents it. */
+export function parseQuery(route: MetricRoute, params: URLSearchParams): ParsedQuery {
+  const accepted = ACCEPTED[route]
+  for (const name of new Set(params.keys())) {
+    if (!accepted.includes(name)) {
+      throw badRequest("unsupported_query_parameter", `${route} does not accept ${name}`)
+    }
+    if (params.getAll(name).length > 1 && !repeatable(route, name)) {
+      throw badRequest("invalid_query_parameter", `${name} may not repeat`)
+    }
+  }
+  const from = parseUtcDate(params.get("from"), "from")
+  const to = parseUtcDate(params.get("to"), "to")
+  if (to.getTime() <= from.getTime()) {
+    throw badRequest("invalid_date_range", "to must be later than from")
+  }
+  if ((to.getTime() - from.getTime()) / DAY_MS > MAX_RANGE_DAYS) {
+    throw badRequest("query_range_too_large", `the range is at most ${MAX_RANGE_DAYS} days`)
+  }
+  if (ROUTE_CAPABILITIES[route].closedDay) {
+    const today = new Date(new Date().toISOString().slice(0, 10))
+    if (to.getTime() > today.getTime()) {
+      throw badRequest(
+        "unclosed_observation_window",
+        "the exclusive to must be no later than the current UTC date",
+      )
+    }
+  }
+  return {
+    route,
+    params,
+    from,
+    to,
+    timeGrain: parseGrain(route, params.get("timeGrain")),
+    groupBy: parseGroupBy(params.get("groupBy")),
+    filters: parseFilters(params.getAll("filter")),
+    includeBots: parseBoolean(params.get("includeBots"), "includeBots"),
+    seed: fnv1a64(canonicalQuery(route, params)),
+  }
+}
+
+/** The enum values a route option accepts; anything else is a permanent 400. */
+export function enumParam<Value extends string>(
+  query: ParsedQuery,
+  name: string,
+  values: readonly Value[],
+  fallback: Value,
+): Value {
+  const text = query.params.get(name)
+  if (text === null) return fallback
+  if (!values.includes(text as Value)) {
+    throw badRequest("invalid_query_parameter", `unknown ${name} ${text}`)
+  }
+  return text as Value
+}

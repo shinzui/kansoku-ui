@@ -1,0 +1,845 @@
+{
+  "metric": "lifecycle",
+  "points": [
+    {
+      "bucket": "2026-07-01",
+      "group": {
+        "status": "new"
+      },
+      "value": 35
+    },
+    {
+      "bucket": "2026-07-01",
+      "group": {
+        "status": "returning"
+      },
+      "value": 146
+    },
+    {
+      "bucket": "2026-07-01",
+      "group": {
+        "status": "resurrecting"
+      },
+      "value": 25
+    },
+    {
+      "bucket": "2026-07-01",
+      "group": {
+        "status": "dormant"
+      },
+      "value": 55
+    },
+    {
+      "bucket": "2026-07-02",
+      "group": {
+        "status": "new"
+      },
+      "value": 36
+    },
+    {
+      "bucket": "2026-07-02",
+      "group": {
+        "status": "returning"
+      },
+      "value": 133
+    },
+    {
+      "bucket": "2026-07-02",
+      "group": {
+        "status": "resurrecting"
+      },
+      "value": 25
+    },
+    {
+      "bucket": "2026-07-02",
+      "group": {
+        "status": "dormant"
+      },
+      "value": 59
+    },
+    {
+      "bucket": "2026-07-03",
+      "group": {
+        "status": "new"
+      },
+      "value": 45
+    },
+    {
+      "bucket": "2026-07-03",
+      "group": {
+        "status": "returning"
+      },
+      "value": 106
+    },
+    {
+      "bucket": "2026-07-03",
+      "group": {
+        "status": "resurrecting"
+      },
+      "value": 20
+    },
+    {
+      "bucket": "2026-07-03",
+      "group": {
+        "status": "dormant"
+      },
+      "value": 47
+    },
+    {
+      "bucket": "2026-07-04",
+      "group": {
+        "status": "new"
+      },
+      "value": 48
+    },
+    {
+      "bucket": "2026-07-04",
+      "group": {
+        "status": "returning"
+      },
+      "value": 103
+    },
+    {
+      "bucket": "2026-07-04",
+      "group": {
+        "status": "resurrecting"
+      },
+      "value": 17
+    },
+    {
+      "bucket": "2026-07-04",
+      "group": {
+        "status": "dormant"
+      },
+      "value": 47
+    },
+    {
+      "bucket": "2026-07-05",
+      "group": {
+        "status": "new"
+      },
+      "value": 43
+    },
+    {
+      "bucket": "2026-07-05",
+      "group": {
+        "status": "returning"
+      },
+      "value": 109
+    },
+    {
+      "bucket": "2026-07-05",
+      "group": {
+        "status": "resurrecting"
+      },
+      "value": 17
+    },
+    {
+      "bucket": "2026-07-05",
+      "group": {
+        "status": "dormant"
+      },
+      "value": 58
+    },
+    {
+      "bucket": "2026-07-06",
+      "group": {
+        "status": "new"
+      },
+      "value": 38
+    },
+    {
+      "bucket": "2026-07-06",
+      "group": {
+        "status": "returning"
+      },
+      "value": 114
+    },
+    {
+      "bucket": "2026-07-06",
+      "group": {
+        "status": "resurrecting"
+      },
+      "value": 22
+    },
+    {
+      "bucket": "2026-07-06",
+      "group": {
+        "status": "dormant"
+      },
+      "value": 51
+    },
+    {
+      "bucket": "2026-07-07",
+      "group": {
+        "status": "new"
+      },
+      "value": 34
+    },
+    {
+      "bucket": "2026-07-07",
+      "group": {
+        "status": "returning"
+      },
+      "value": 115
+    },
+    {
+      "bucket": "2026-07-07",
+      "group": {
+        "status": "resurrecting"
+      },
+      "value": 25
+    },
+    {
+      "bucket": "2026-07-07",
+      "group": {
+        "status": "dormant"
+      },
+      "value": 42
+    },
+    {
+      "bucket": "2026-07-08",
+      "group": {
+        "status": "new"
+      },
+      "value": 49
+    },
+    {
+      "bucket": "2026-07-08",
+      "group": {
+        "status": "returning"
+      },
+      "value": 101
+    },
+    {
+      "bucket": "2026-07-08",
+      "group": {
+        "status": "resurrecting"
+      },
+      "value": 20
+    },
+    {
+      "bucket": "2026-07-08",
+      "group": {
+        "status": "dormant"
+      },
+      "value": 59
+    },
+    {
+      "bucket": "2026-07-09",
+      "group": {
+        "status": "new"
+      },
+      "value": 48
+    },
+    {
+      "bucket": "2026-07-09",
+      "group": {
+        "status": "returning"
+      },
+      "value": 106
+    },
+    {
+      "bucket": "2026-07-09",
+      "group": {
+        "status": "resurrecting"
+      },
+      "value": 22
+    },
+    {
+      "bucket": "2026-07-09",
+      "group": {
+        "status": "dormant"
+      },
+      "value": 54
+    },
+    {
+      "bucket": "2026-07-10",
+      "group": {
+        "status": "new"
+      },
+      "value": 40
+    },
+    {
+      "bucket": "2026-07-10",
+      "group": {
+        "status": "returning"
+      },
+      "value": 127
+    },
+    {
+      "bucket": "2026-07-10",
+      "group": {
+        "status": "resurrecting"
+      },
+      "value": 20
+    },
+    {
+      "bucket": "2026-07-10",
+      "group": {
+        "status": "dormant"
+      },
+      "value": 54
+    },
+    {
+      "bucket": "2026-07-11",
+      "group": {
+        "status": "new"
+      },
+      "value": 36
+    },
+    {
+      "bucket": "2026-07-11",
+      "group": {
+        "status": "returning"
+      },
+      "value": 119
+    },
+    {
+      "bucket": "2026-07-11",
+      "group": {
+        "status": "resurrecting"
+      },
+      "value": 24
+    },
+    {
+      "bucket": "2026-07-11",
+      "group": {
+        "status": "dormant"
+      },
+      "value": 48
+    },
+    {
+      "bucket": "2026-07-12",
+      "group": {
+        "status": "new"
+      },
+      "value": 46
+    },
+    {
+      "bucket": "2026-07-12",
+      "group": {
+        "status": "returning"
+      },
+      "value": 109
+    },
+    {
+      "bucket": "2026-07-12",
+      "group": {
+        "status": "resurrecting"
+      },
+      "value": 21
+    },
+    {
+      "bucket": "2026-07-12",
+      "group": {
+        "status": "dormant"
+      },
+      "value": 60
+    },
+    {
+      "bucket": "2026-07-13",
+      "group": {
+        "status": "new"
+      },
+      "value": 40
+    },
+    {
+      "bucket": "2026-07-13",
+      "group": {
+        "status": "returning"
+      },
+      "value": 136
+    },
+    {
+      "bucket": "2026-07-13",
+      "group": {
+        "status": "resurrecting"
+      },
+      "value": 20
+    },
+    {
+      "bucket": "2026-07-13",
+      "group": {
+        "status": "dormant"
+      },
+      "value": 46
+    },
+    {
+      "bucket": "2026-07-14",
+      "group": {
+        "status": "new"
+      },
+      "value": 50
+    },
+    {
+      "bucket": "2026-07-14",
+      "group": {
+        "status": "returning"
+      },
+      "value": 146
+    },
+    {
+      "bucket": "2026-07-14",
+      "group": {
+        "status": "resurrecting"
+      },
+      "value": 24
+    },
+    {
+      "bucket": "2026-07-14",
+      "group": {
+        "status": "dormant"
+      },
+      "value": 54
+    },
+    {
+      "bucket": "2026-07-15",
+      "group": {
+        "status": "new"
+      },
+      "value": 46
+    },
+    {
+      "bucket": "2026-07-15",
+      "group": {
+        "status": "returning"
+      },
+      "value": 132
+    },
+    {
+      "bucket": "2026-07-15",
+      "group": {
+        "status": "resurrecting"
+      },
+      "value": 20
+    },
+    {
+      "bucket": "2026-07-15",
+      "group": {
+        "status": "dormant"
+      },
+      "value": 53
+    },
+    {
+      "bucket": "2026-07-16",
+      "group": {
+        "status": "new"
+      },
+      "value": 40
+    },
+    {
+      "bucket": "2026-07-16",
+      "group": {
+        "status": "returning"
+      },
+      "value": 121
+    },
+    {
+      "bucket": "2026-07-16",
+      "group": {
+        "status": "resurrecting"
+      },
+      "value": 21
+    },
+    {
+      "bucket": "2026-07-16",
+      "group": {
+        "status": "dormant"
+      },
+      "value": 46
+    },
+    {
+      "bucket": "2026-07-17",
+      "group": {
+        "status": "new"
+      },
+      "value": 37
+    },
+    {
+      "bucket": "2026-07-17",
+      "group": {
+        "status": "returning"
+      },
+      "value": 123
+    },
+    {
+      "bucket": "2026-07-17",
+      "group": {
+        "status": "resurrecting"
+      },
+      "value": 17
+    },
+    {
+      "bucket": "2026-07-17",
+      "group": {
+        "status": "dormant"
+      },
+      "value": 42
+    },
+    {
+      "bucket": "2026-07-18",
+      "group": {
+        "status": "new"
+      },
+      "value": 48
+    },
+    {
+      "bucket": "2026-07-18",
+      "group": {
+        "status": "returning"
+      },
+      "value": 127
+    },
+    {
+      "bucket": "2026-07-18",
+      "group": {
+        "status": "resurrecting"
+      },
+      "value": 19
+    },
+    {
+      "bucket": "2026-07-18",
+      "group": {
+        "status": "dormant"
+      },
+      "value": 62
+    },
+    {
+      "bucket": "2026-07-19",
+      "group": {
+        "status": "new"
+      },
+      "value": 49
+    },
+    {
+      "bucket": "2026-07-19",
+      "group": {
+        "status": "returning"
+      },
+      "value": 112
+    },
+    {
+      "bucket": "2026-07-19",
+      "group": {
+        "status": "resurrecting"
+      },
+      "value": 20
+    },
+    {
+      "bucket": "2026-07-19",
+      "group": {
+        "status": "dormant"
+      },
+      "value": 59
+    },
+    {
+      "bucket": "2026-07-20",
+      "group": {
+        "status": "new"
+      },
+      "value": 42
+    },
+    {
+      "bucket": "2026-07-20",
+      "group": {
+        "status": "returning"
+      },
+      "value": 128
+    },
+    {
+      "bucket": "2026-07-20",
+      "group": {
+        "status": "resurrecting"
+      },
+      "value": 20
+    },
+    {
+      "bucket": "2026-07-20",
+      "group": {
+        "status": "dormant"
+      },
+      "value": 55
+    },
+    {
+      "bucket": "2026-07-21",
+      "group": {
+        "status": "new"
+      },
+      "value": 39
+    },
+    {
+      "bucket": "2026-07-21",
+      "group": {
+        "status": "returning"
+      },
+      "value": 129
+    },
+    {
+      "bucket": "2026-07-21",
+      "group": {
+        "status": "resurrecting"
+      },
+      "value": 20
+    },
+    {
+      "bucket": "2026-07-21",
+      "group": {
+        "status": "dormant"
+      },
+      "value": 51
+    },
+    {
+      "bucket": "2026-07-22",
+      "group": {
+        "status": "new"
+      },
+      "value": 39
+    },
+    {
+      "bucket": "2026-07-22",
+      "group": {
+        "status": "returning"
+      },
+      "value": 125
+    },
+    {
+      "bucket": "2026-07-22",
+      "group": {
+        "status": "resurrecting"
+      },
+      "value": 18
+    },
+    {
+      "bucket": "2026-07-22",
+      "group": {
+        "status": "dormant"
+      },
+      "value": 43
+    },
+    {
+      "bucket": "2026-07-23",
+      "group": {
+        "status": "new"
+      },
+      "value": 49
+    },
+    {
+      "bucket": "2026-07-23",
+      "group": {
+        "status": "returning"
+      },
+      "value": 137
+    },
+    {
+      "bucket": "2026-07-23",
+      "group": {
+        "status": "resurrecting"
+      },
+      "value": 21
+    },
+    {
+      "bucket": "2026-07-23",
+      "group": {
+        "status": "dormant"
+      },
+      "value": 60
+    },
+    {
+      "bucket": "2026-07-24",
+      "group": {
+        "status": "new"
+      },
+      "value": 36
+    },
+    {
+      "bucket": "2026-07-24",
+      "group": {
+        "status": "returning"
+      },
+      "value": 134
+    },
+    {
+      "bucket": "2026-07-24",
+      "group": {
+        "status": "resurrecting"
+      },
+      "value": 23
+    },
+    {
+      "bucket": "2026-07-24",
+      "group": {
+        "status": "dormant"
+      },
+      "value": 50
+    },
+    {
+      "bucket": "2026-07-25",
+      "group": {
+        "status": "new"
+      },
+      "value": 35
+    },
+    {
+      "bucket": "2026-07-25",
+      "group": {
+        "status": "returning"
+      },
+      "value": 104
+    },
+    {
+      "bucket": "2026-07-25",
+      "group": {
+        "status": "resurrecting"
+      },
+      "value": 21
+    },
+    {
+      "bucket": "2026-07-25",
+      "group": {
+        "status": "dormant"
+      },
+      "value": 42
+    },
+    {
+      "bucket": "2026-07-26",
+      "group": {
+        "status": "new"
+      },
+      "value": 36
+    },
+    {
+      "bucket": "2026-07-26",
+      "group": {
+        "status": "returning"
+      },
+      "value": 147
+    },
+    {
+      "bucket": "2026-07-26",
+      "group": {
+        "status": "resurrecting"
+      },
+      "value": 23
+    },
+    {
+      "bucket": "2026-07-26",
+      "group": {
+        "status": "dormant"
+      },
+      "value": 47
+    },
+    {
+      "bucket": "2026-07-27",
+      "group": {
+        "status": "new"
+      },
+      "value": 40
+    },
+    {
+      "bucket": "2026-07-27",
+      "group": {
+        "status": "returning"
+      },
+      "value": 119
+    },
+    {
+      "bucket": "2026-07-27",
+      "group": {
+        "status": "resurrecting"
+      },
+      "value": 23
+    },
+    {
+      "bucket": "2026-07-27",
+      "group": {
+        "status": "dormant"
+      },
+      "value": 45
+    },
+    {
+      "bucket": "2026-07-28",
+      "group": {
+        "status": "new"
+      },
+      "value": 47
+    },
+    {
+      "bucket": "2026-07-28",
+      "group": {
+        "status": "returning"
+      },
+      "value": 119
+    },
+    {
+      "bucket": "2026-07-28",
+      "group": {
+        "status": "resurrecting"
+      },
+      "value": 23
+    },
+    {
+      "bucket": "2026-07-28",
+      "group": {
+        "status": "dormant"
+      },
+      "value": 42
+    },
+    {
+      "bucket": "2026-07-29",
+      "group": {
+        "status": "new"
+      },
+      "value": 41
+    },
+    {
+      "bucket": "2026-07-29",
+      "group": {
+        "status": "returning"
+      },
+      "value": 113
+    },
+    {
+      "bucket": "2026-07-29",
+      "group": {
+        "status": "resurrecting"
+      },
+      "value": 20
+    },
+    {
+      "bucket": "2026-07-29",
+      "group": {
+        "status": "dormant"
+      },
+      "value": 48
+    },
+    {
+      "bucket": "2026-07-30",
+      "group": {
+        "status": "new"
+      },
+      "value": 45
+    },
+    {
+      "bucket": "2026-07-30",
+      "group": {
+        "status": "returning"
+      },
+      "value": 140
+    },
+    {
+      "bucket": "2026-07-30",
+      "group": {
+        "status": "resurrecting"
+      },
+      "value": 17
+    },
+    {
+      "bucket": "2026-07-30",
+      "group": {
+        "status": "dormant"
+      },
+      "value": 47
+    }
+  ]
+}

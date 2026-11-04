@@ -1,0 +1,8 @@
+{
+  "type": "about:blank",
+  "title": "Bad Request",
+  "status": 400,
+  "detail": "offsets are positive and at most 365",
+  "code": "invalid_retention_days",
+  "retryable": false
+}

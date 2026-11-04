@@ -1,0 +1,8 @@
+{
+  "type": "about:blank",
+  "title": "Bad Request",
+  "status": 400,
+  "detail": "top is 1..20",
+  "code": "invalid_path_options",
+  "retryable": false
+}

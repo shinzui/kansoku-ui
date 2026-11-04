@@ -1,0 +1,21 @@
+{
+  "id": "60c717ba-e6c9-45b8-8072-e66d34586246",
+  "definition": {
+    "name": "paid_revenue",
+    "description": "Revenue from paid plans",
+    "eventNames": [
+      "payment_completed"
+    ],
+    "aggregation": "sum",
+    "aggregationProperty": "amount",
+    "filters": [
+      "prop:plan:eq:pro|prop:plan:eq:enterprise"
+    ],
+    "groupBy": [
+      "prop:plan"
+    ],
+    "timeGrain": "day"
+  },
+  "createdAt": "2026-11-04T16:20:15Z",
+  "updatedAt": "2026-11-04T16:20:15Z"
+}

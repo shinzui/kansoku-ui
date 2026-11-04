@@ -1,0 +1,33 @@
+{
+  "metric": "conversion",
+  "points": [
+    {
+      "bucket": null,
+      "group": {
+        "source": "web"
+      },
+      "value": 0.1822
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app"
+      },
+      "value": 0.217
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service"
+      },
+      "value": 0.1526
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker"
+      },
+      "value": 0.3624
+    }
+  ]
+}

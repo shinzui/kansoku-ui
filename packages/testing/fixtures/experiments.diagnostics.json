@@ -1,0 +1,113 @@
+{
+  "metric": "experiment_diagnostics",
+  "points": [
+    {
+      "bucket": null,
+      "group": {
+        "experiment": "checkout_copy",
+        "measure": "exposed_users",
+        "variant": null
+      },
+      "value": 502
+    },
+    {
+      "bucket": null,
+      "group": {
+        "experiment": "checkout_copy",
+        "measure": "multiple_exposure",
+        "variant": null
+      },
+      "value": 8
+    },
+    {
+      "bucket": null,
+      "group": {
+        "experiment": "checkout_copy",
+        "measure": "assigned_users",
+        "variant": "control"
+      },
+      "value": 274
+    },
+    {
+      "bucket": null,
+      "group": {
+        "experiment": "checkout_copy",
+        "measure": "variant_share",
+        "variant": "control"
+      },
+      "value": 0.5449
+    },
+    {
+      "bucket": null,
+      "group": {
+        "experiment": "checkout_copy",
+        "measure": "assigned_users",
+        "variant": "treatment"
+      },
+      "value": 228
+    },
+    {
+      "bucket": null,
+      "group": {
+        "experiment": "checkout_copy",
+        "measure": "variant_share",
+        "variant": "treatment"
+      },
+      "value": 0.4551
+    },
+    {
+      "bucket": null,
+      "group": {
+        "experiment": "pricing_page",
+        "measure": "exposed_users",
+        "variant": null
+      },
+      "value": 590
+    },
+    {
+      "bucket": null,
+      "group": {
+        "experiment": "pricing_page",
+        "measure": "multiple_exposure",
+        "variant": null
+      },
+      "value": 11
+    },
+    {
+      "bucket": null,
+      "group": {
+        "experiment": "pricing_page",
+        "measure": "assigned_users",
+        "variant": "control"
+      },
+      "value": 308
+    },
+    {
+      "bucket": null,
+      "group": {
+        "experiment": "pricing_page",
+        "measure": "variant_share",
+        "variant": "control"
+      },
+      "value": 0.5228
+    },
+    {
+      "bucket": null,
+      "group": {
+        "experiment": "pricing_page",
+        "measure": "assigned_users",
+        "variant": "treatment"
+      },
+      "value": 282
+    },
+    {
+      "bucket": null,
+      "group": {
+        "experiment": "pricing_page",
+        "measure": "variant_share",
+        "variant": "treatment"
+      },
+      "value": 0.4772
+    }
+  ]
+}

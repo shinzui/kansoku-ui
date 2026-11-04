@@ -1,0 +1,59 @@
+{
+  "edges": [
+    {
+      "node": {
+        "id": "31370862-a596-4cab-a37b-f32e4e1f2529",
+        "definition": {
+          "name": "power_users",
+          "kind": "behavioural",
+          "conditions": [
+            {
+              "did": "feature_used",
+              "withinDays": 30,
+              "atLeast": 3,
+              "filters": [
+                {
+                  "dimension": "prop:feature",
+                  "op": "eq",
+                  "value": "export"
+                }
+              ]
+            },
+            {
+              "didNot": "subscription_cancelled",
+              "withinDays": 90
+            }
+          ],
+          "traits": [
+            {
+              "dimension": "user:plan",
+              "op": "eq",
+              "value": "pro"
+            }
+          ]
+        },
+        "createdAt": "2026-11-04T16:20:15Z",
+        "updatedAt": "2026-11-04T16:20:15Z"
+      },
+      "cursor": "YzozMTM3MDg2Mi1hNTk2LTRjYWItYTM3Yi1mMzJlNGUxZjI1Mjk"
+    },
+    {
+      "node": {
+        "id": "82ca579c-e0c7-469a-ac8c-6aff86a98e28",
+        "definition": {
+          "name": "q3_beta",
+          "kind": "static"
+        },
+        "createdAt": "2026-11-04T16:20:15Z",
+        "updatedAt": "2026-11-04T16:20:15Z"
+      },
+      "cursor": "Yzo4MmNhNTc5Yy1lMGM3LTQ2OWEtYWM4Yy02YWZmODZhOThlMjg"
+    }
+  ],
+  "pageInfo": {
+    "hasNextPage": false,
+    "hasPreviousPage": false,
+    "startCursor": "YzozMTM3MDg2Mi1hNTk2LTRjYWItYTM3Yi1mMzJlNGUxZjI1Mjk",
+    "endCursor": "Yzo4MmNhNTc5Yy1lMGM3LTQ2OWEtYWM4Yy02YWZmODZhOThlMjg"
+  }
+}

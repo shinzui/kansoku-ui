@@ -1,0 +1,8 @@
+{
+  "type": "about:blank",
+  "title": "Bad Request",
+  "status": 400,
+  "detail": "the range is at most 366 days",
+  "code": "query_range_too_large",
+  "retryable": false
+}

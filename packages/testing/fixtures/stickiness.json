@@ -1,0 +1,635 @@
+{
+  "metric": "stickiness",
+  "points": [
+    {
+      "bucket": "2026-07-01",
+      "group": {
+        "measure": "daily_active"
+      },
+      "value": 190
+    },
+    {
+      "bucket": "2026-07-01",
+      "group": {
+        "measure": "rolling30_active"
+      },
+      "value": 742
+    },
+    {
+      "bucket": "2026-07-01",
+      "group": {
+        "measure": "ratio"
+      },
+      "value": 0.2561
+    },
+    {
+      "bucket": "2026-07-02",
+      "group": {
+        "measure": "daily_active"
+      },
+      "value": 274
+    },
+    {
+      "bucket": "2026-07-02",
+      "group": {
+        "measure": "rolling30_active"
+      },
+      "value": 1071
+    },
+    {
+      "bucket": "2026-07-02",
+      "group": {
+        "measure": "ratio"
+      },
+      "value": 0.2558
+    },
+    {
+      "bucket": "2026-07-03",
+      "group": {
+        "measure": "daily_active"
+      },
+      "value": 270
+    },
+    {
+      "bucket": "2026-07-03",
+      "group": {
+        "measure": "rolling30_active"
+      },
+      "value": 1055
+    },
+    {
+      "bucket": "2026-07-03",
+      "group": {
+        "measure": "ratio"
+      },
+      "value": 0.2559
+    },
+    {
+      "bucket": "2026-07-04",
+      "group": {
+        "measure": "daily_active"
+      },
+      "value": 179
+    },
+    {
+      "bucket": "2026-07-04",
+      "group": {
+        "measure": "rolling30_active"
+      },
+      "value": 699
+    },
+    {
+      "bucket": "2026-07-04",
+      "group": {
+        "measure": "ratio"
+      },
+      "value": 0.2561
+    },
+    {
+      "bucket": "2026-07-05",
+      "group": {
+        "measure": "daily_active"
+      },
+      "value": 261
+    },
+    {
+      "bucket": "2026-07-05",
+      "group": {
+        "measure": "rolling30_active"
+      },
+      "value": 1020
+    },
+    {
+      "bucket": "2026-07-05",
+      "group": {
+        "measure": "ratio"
+      },
+      "value": 0.2559
+    },
+    {
+      "bucket": "2026-07-06",
+      "group": {
+        "measure": "daily_active"
+      },
+      "value": 273
+    },
+    {
+      "bucket": "2026-07-06",
+      "group": {
+        "measure": "rolling30_active"
+      },
+      "value": 1067
+    },
+    {
+      "bucket": "2026-07-06",
+      "group": {
+        "measure": "ratio"
+      },
+      "value": 0.2559
+    },
+    {
+      "bucket": "2026-07-07",
+      "group": {
+        "measure": "daily_active"
+      },
+      "value": 164
+    },
+    {
+      "bucket": "2026-07-07",
+      "group": {
+        "measure": "rolling30_active"
+      },
+      "value": 641
+    },
+    {
+      "bucket": "2026-07-07",
+      "group": {
+        "measure": "ratio"
+      },
+      "value": 0.2559
+    },
+    {
+      "bucket": "2026-07-08",
+      "group": {
+        "measure": "daily_active"
+      },
+      "value": 157
+    },
+    {
+      "bucket": "2026-07-08",
+      "group": {
+        "measure": "rolling30_active"
+      },
+      "value": 613
+    },
+    {
+      "bucket": "2026-07-08",
+      "group": {
+        "measure": "ratio"
+      },
+      "value": 0.2561
+    },
+    {
+      "bucket": "2026-07-09",
+      "group": {
+        "measure": "daily_active"
+      },
+      "value": 179
+    },
+    {
+      "bucket": "2026-07-09",
+      "group": {
+        "measure": "rolling30_active"
+      },
+      "value": 699
+    },
+    {
+      "bucket": "2026-07-09",
+      "group": {
+        "measure": "ratio"
+      },
+      "value": 0.2561
+    },
+    {
+      "bucket": "2026-07-10",
+      "group": {
+        "measure": "daily_active"
+      },
+      "value": 218
+    },
+    {
+      "bucket": "2026-07-10",
+      "group": {
+        "measure": "rolling30_active"
+      },
+      "value": 852
+    },
+    {
+      "bucket": "2026-07-10",
+      "group": {
+        "measure": "ratio"
+      },
+      "value": 0.2559
+    },
+    {
+      "bucket": "2026-07-11",
+      "group": {
+        "measure": "daily_active"
+      },
+      "value": 249
+    },
+    {
+      "bucket": "2026-07-11",
+      "group": {
+        "measure": "rolling30_active"
+      },
+      "value": 973
+    },
+    {
+      "bucket": "2026-07-11",
+      "group": {
+        "measure": "ratio"
+      },
+      "value": 0.2559
+    },
+    {
+      "bucket": "2026-07-12",
+      "group": {
+        "measure": "daily_active"
+      },
+      "value": 202
+    },
+    {
+      "bucket": "2026-07-12",
+      "group": {
+        "measure": "rolling30_active"
+      },
+      "value": 789
+    },
+    {
+      "bucket": "2026-07-12",
+      "group": {
+        "measure": "ratio"
+      },
+      "value": 0.256
+    },
+    {
+      "bucket": "2026-07-13",
+      "group": {
+        "measure": "daily_active"
+      },
+      "value": 272
+    },
+    {
+      "bucket": "2026-07-13",
+      "group": {
+        "measure": "rolling30_active"
+      },
+      "value": 1063
+    },
+    {
+      "bucket": "2026-07-13",
+      "group": {
+        "measure": "ratio"
+      },
+      "value": 0.2559
+    },
+    {
+      "bucket": "2026-07-14",
+      "group": {
+        "measure": "daily_active"
+      },
+      "value": 175
+    },
+    {
+      "bucket": "2026-07-14",
+      "group": {
+        "measure": "rolling30_active"
+      },
+      "value": 684
+    },
+    {
+      "bucket": "2026-07-14",
+      "group": {
+        "measure": "ratio"
+      },
+      "value": 0.2558
+    },
+    {
+      "bucket": "2026-07-15",
+      "group": {
+        "measure": "daily_active"
+      },
+      "value": 198
+    },
+    {
+      "bucket": "2026-07-15",
+      "group": {
+        "measure": "rolling30_active"
+      },
+      "value": 774
+    },
+    {
+      "bucket": "2026-07-15",
+      "group": {
+        "measure": "ratio"
+      },
+      "value": 0.2558
+    },
+    {
+      "bucket": "2026-07-16",
+      "group": {
+        "measure": "daily_active"
+      },
+      "value": 233
+    },
+    {
+      "bucket": "2026-07-16",
+      "group": {
+        "measure": "rolling30_active"
+      },
+      "value": 910
+    },
+    {
+      "bucket": "2026-07-16",
+      "group": {
+        "measure": "ratio"
+      },
+      "value": 0.256
+    },
+    {
+      "bucket": "2026-07-17",
+      "group": {
+        "measure": "daily_active"
+      },
+      "value": 158
+    },
+    {
+      "bucket": "2026-07-17",
+      "group": {
+        "measure": "rolling30_active"
+      },
+      "value": 617
+    },
+    {
+      "bucket": "2026-07-17",
+      "group": {
+        "measure": "ratio"
+      },
+      "value": 0.2561
+    },
+    {
+      "bucket": "2026-07-18",
+      "group": {
+        "measure": "daily_active"
+      },
+      "value": 181
+    },
+    {
+      "bucket": "2026-07-18",
+      "group": {
+        "measure": "rolling30_active"
+      },
+      "value": 707
+    },
+    {
+      "bucket": "2026-07-18",
+      "group": {
+        "measure": "ratio"
+      },
+      "value": 0.256
+    },
+    {
+      "bucket": "2026-07-19",
+      "group": {
+        "measure": "daily_active"
+      },
+      "value": 208
+    },
+    {
+      "bucket": "2026-07-19",
+      "group": {
+        "measure": "rolling30_active"
+      },
+      "value": 813
+    },
+    {
+      "bucket": "2026-07-19",
+      "group": {
+        "measure": "ratio"
+      },
+      "value": 0.2558
+    },
+    {
+      "bucket": "2026-07-20",
+      "group": {
+        "measure": "daily_active"
+      },
+      "value": 231
+    },
+    {
+      "bucket": "2026-07-20",
+      "group": {
+        "measure": "rolling30_active"
+      },
+      "value": 903
+    },
+    {
+      "bucket": "2026-07-20",
+      "group": {
+        "measure": "ratio"
+      },
+      "value": 0.2558
+    },
+    {
+      "bucket": "2026-07-21",
+      "group": {
+        "measure": "daily_active"
+      },
+      "value": 169
+    },
+    {
+      "bucket": "2026-07-21",
+      "group": {
+        "measure": "rolling30_active"
+      },
+      "value": 660
+    },
+    {
+      "bucket": "2026-07-21",
+      "group": {
+        "measure": "ratio"
+      },
+      "value": 0.2561
+    },
+    {
+      "bucket": "2026-07-22",
+      "group": {
+        "measure": "daily_active"
+      },
+      "value": 157
+    },
+    {
+      "bucket": "2026-07-22",
+      "group": {
+        "measure": "rolling30_active"
+      },
+      "value": 613
+    },
+    {
+      "bucket": "2026-07-22",
+      "group": {
+        "measure": "ratio"
+      },
+      "value": 0.2561
+    },
+    {
+      "bucket": "2026-07-23",
+      "group": {
+        "measure": "daily_active"
+      },
+      "value": 163
+    },
+    {
+      "bucket": "2026-07-23",
+      "group": {
+        "measure": "rolling30_active"
+      },
+      "value": 637
+    },
+    {
+      "bucket": "2026-07-23",
+      "group": {
+        "measure": "ratio"
+      },
+      "value": 0.2559
+    },
+    {
+      "bucket": "2026-07-24",
+      "group": {
+        "measure": "daily_active"
+      },
+      "value": 280
+    },
+    {
+      "bucket": "2026-07-24",
+      "group": {
+        "measure": "rolling30_active"
+      },
+      "value": 1094
+    },
+    {
+      "bucket": "2026-07-24",
+      "group": {
+        "measure": "ratio"
+      },
+      "value": 0.2559
+    },
+    {
+      "bucket": "2026-07-25",
+      "group": {
+        "measure": "daily_active"
+      },
+      "value": 260
+    },
+    {
+      "bucket": "2026-07-25",
+      "group": {
+        "measure": "rolling30_active"
+      },
+      "value": 1016
+    },
+    {
+      "bucket": "2026-07-25",
+      "group": {
+        "measure": "ratio"
+      },
+      "value": 0.2559
+    },
+    {
+      "bucket": "2026-07-26",
+      "group": {
+        "measure": "daily_active"
+      },
+      "value": 276
+    },
+    {
+      "bucket": "2026-07-26",
+      "group": {
+        "measure": "rolling30_active"
+      },
+      "value": 1078
+    },
+    {
+      "bucket": "2026-07-26",
+      "group": {
+        "measure": "ratio"
+      },
+      "value": 0.256
+    },
+    {
+      "bucket": "2026-07-27",
+      "group": {
+        "measure": "daily_active"
+      },
+      "value": 162
+    },
+    {
+      "bucket": "2026-07-27",
+      "group": {
+        "measure": "rolling30_active"
+      },
+      "value": 633
+    },
+    {
+      "bucket": "2026-07-27",
+      "group": {
+        "measure": "ratio"
+      },
+      "value": 0.2559
+    },
+    {
+      "bucket": "2026-07-28",
+      "group": {
+        "measure": "daily_active"
+      },
+      "value": 206
+    },
+    {
+      "bucket": "2026-07-28",
+      "group": {
+        "measure": "rolling30_active"
+      },
+      "value": 805
+    },
+    {
+      "bucket": "2026-07-28",
+      "group": {
+        "measure": "ratio"
+      },
+      "value": 0.2559
+    },
+    {
+      "bucket": "2026-07-29",
+      "group": {
+        "measure": "daily_active"
+      },
+      "value": 262
+    },
+    {
+      "bucket": "2026-07-29",
+      "group": {
+        "measure": "rolling30_active"
+      },
+      "value": 1024
+    },
+    {
+      "bucket": "2026-07-29",
+      "group": {
+        "measure": "ratio"
+      },
+      "value": 0.2559
+    },
+    {
+      "bucket": "2026-07-30",
+      "group": {
+        "measure": "daily_active"
+      },
+      "value": 243
+    },
+    {
+      "bucket": "2026-07-30",
+      "group": {
+        "measure": "rolling30_active"
+      },
+      "value": 950
+    },
+    {
+      "bucket": "2026-07-30",
+      "group": {
+        "measure": "ratio"
+      },
+      "value": 0.2558
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "type": "about:blank",
+  "title": "Bad Request",
+  "status": 400,
+  "detail": "a funnel has at most 20 steps",
+  "code": "too_many_funnel_steps",
+  "retryable": false
+}
