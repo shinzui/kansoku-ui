@@ -1,0 +1,20 @@
+{
+  "$schema": "https://ui.shadcn.com/schema.json",
+  "style": "aria-nova",
+  "rsc": false,
+  "tsx": true,
+  "tailwind": {
+    "config": "",
+    "css": "src/styles/globals.css",
+    "baseColor": "neutral",
+    "cssVariables": true
+  },
+  "iconLibrary": "lucide",
+  "aliases": {
+    "components": "@kansoku-ui/ui/components",
+    "utils": "@kansoku-ui/ui/lib/utils",
+    "hooks": "@kansoku-ui/ui/hooks",
+    "lib": "@kansoku-ui/ui/lib",
+    "ui": "@kansoku-ui/ui/components"
+  }
+}

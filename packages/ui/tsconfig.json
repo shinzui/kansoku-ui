@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "paths": {
+      "@kansoku-ui/ui/*": ["./src/*"]
+    }
+  },
+  "include": ["src", "*.ts"]
+}
