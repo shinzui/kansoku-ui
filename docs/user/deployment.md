@@ -12,7 +12,7 @@ gateway, which also terminates TLS and owns the public hostname.
 
 - Node 22, or the container image, which includes it.
 - Network access from the server to each kansoku base URL. Browsers need no route to kansoku.
-- One kansoku service token per connection (`just issue-key service <env> "kansoku-ui"` in the
+- One kansoku service token per connection (`just issue-key service <account> "kansoku-ui"` in the
   kansoku repository). The server fetches on the token's behalf, so a service key is the right kind.
 
 The build needs no configuration, and neither the package nor the image contains a connection, a
