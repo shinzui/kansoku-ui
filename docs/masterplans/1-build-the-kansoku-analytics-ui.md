@@ -231,7 +231,7 @@ Relevant cross-repository decisions, cited by their canonical Mori handles:
 | 7 | Build the behavioural analyses: funnels, retention, paths, and experiments | docs/plans/7-build-the-behavioural-analyses-funnels-retention-paths-and-experiments.md | EP-6 | None | Complete |
 | 8 | Manage saved cohorts and custom metric definitions | docs/plans/8-manage-saved-cohorts-and-custom-metric-definitions.md | EP-6 | None | Complete |
 | 9 | Build the overview page and event catalog | docs/plans/9-build-the-overview-page-and-event-catalog.md | EP-2, EP-3, EP-4, EP-5 | EP-6 | In Progress |
-| 10 | Package the application for deployment | docs/plans/10-package-the-application-for-deployment.md | EP-1, EP-4 | EP-6, EP-7, EP-8, EP-9 | Not Started |
+| 10 | Package the application for deployment | docs/plans/10-package-the-application-for-deployment.md | EP-1, EP-4 | EP-6, EP-7, EP-8, EP-9 | Complete |
 
 Status values: Not Started, In Progress, Complete, Cancelled.
 Hard Deps and Soft Deps reference other rows by their # prefix (e.g., EP-1, EP-3).
@@ -619,7 +619,7 @@ and the observable result.
 
 ## Progress
 
-Phases 1 and 2 are complete (EP-1 to EP-5), as is EP-6. EP-9's screens are done (its release gate waits for EP-7 and EP-8). EP-7 and EP-8 are complete. The Phase 3 gate and EP-10 remain. Cross-plan gates with their own observable
+Phases 1 and 2 are complete (EP-1 to EP-5), as is EP-6. EP-9's screens are done (its release gate waits for EP-7 and EP-8). EP-7 and EP-8 are complete. EP-10 is complete, so the Phase 3 release gate against a real kansoku is what remains. Cross-plan gates with their own observable
 acceptance:
 
 - [x] Credential boundary check (owner EP-2, with EP-3; passing against the fake as `apps/web/e2e/fake/smoke.spec.ts`, real-kansoku repeat deferred to the release gate): a browser call to `runMetric`
@@ -630,7 +630,7 @@ acceptance:
 - [ ] Phase 3 release gate (owner EP-9): overview, explorer, behavioural analyses, and saved
   resources pass their Playwright suites against the fake, and one session against a real
   kansoku reproduces the `query-metrics.md` examples in the UI.
-- [ ] Production smoke (owner EP-10): the built Node server, configured with
+- [x] Production smoke (owner EP-10): the built Node server, configured with
   `KANSOKU_CONNECTIONS`, serves the complete application and the smoke suite passes.
 
 

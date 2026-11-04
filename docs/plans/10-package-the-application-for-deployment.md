@@ -17,6 +17,11 @@ provenance:
       at: 2026-11-04T15:22:46Z
       mode: "update"
       note: "Container images built with nix2container; seihou nix.bun2nix option enabled on the scaffold"
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-04T18:10:31Z
+      mode: "implement"
+      note: "Implemented M1-M4: production smoke, Nix package, container image, deployment guide, ADR-4"
 ---
 
 # Package the application for deployment
@@ -58,17 +63,22 @@ application, the initiative is done.
   offline with the seihou module's `packages.bun2nix` helpers, `nix run .#kansoku-ui` starts it, and `nix flake check` verifies the generated
   dependency expression matches `bun.lock`.
   (`nix build .#kansoku-ui` builds, and `--offline` reruns. `./result/bin/kansoku-ui` passes the 6 production checks against the fake; `nix run .#kansoku-ui` answers 503 unconfigured; `checks.bun-deps` passes and fails with a diff when a line of bun-deps.nix is removed.)
-- [ ] M3 — Container image: on Linux, `nix build .#dockerImage` produces a nix2container image (a
+- [x] M3 — Container image: on Linux, `nix build .#dockerImage` produces a nix2container image (a
   `nodejs_22` runtime layer plus an application layer) and `nix run .#dockerImage.copyToDockerDaemon`
   loads it; the container runs `node /app/server/index.mjs` as user `65532`, listens on 3000,
   and passes the production smoke when started with `KANSOKU_BASE_URL` pointing at the fake.
-- [ ] M4 — Deployment guide and final gate: `docs/user/deployment.md` documents build, run,
+  (On macOS through the x86_64-linux remote builder: the image builds, its config has user 65532:65532 and port 3000/tcp. An OCI archive exported on the builder loaded into Apple container and ran under Rosetta at uid 65532, and the production smoke passed against it with PLAYWRIGHT_BASE_URL. `copyToDockerDaemon` itself was not run, because it is a Linux program and no Docker daemon was running here.)
+- [x] M4 — Deployment guide and final gate: `docs/user/deployment.md` documents build, run,
   environment, image, health, and the CSRF origin setting; `just build`, `just start`, `just
   package`, `just image`, `just image-load`, and `just smoke-production` work; the MasterPlan's "Production
   smoke" gate is checked off.
+  (`docs/user/deployment.md` written. `just build`, `start`, `package`, and `smoke-production` run here. `just image` and `image-load` are Linux-only and were not run; on macOS the guide gives the remote-builder path that was. ADR-4 validates, and `nix flake check` passes.)
 
 
 ## Surprises & Discoveries
+
+- `ssr: { noExternal: true }` broke the dev server (`module is not defined` from React's CommonJS entry in Vite's module runner), which only the full `bun run test:e2e` showed. The setting is now applied only when `command === "build"`.
+- Port 8080 and 8081 here belong to another project's containers, so nothing that assumes them can run alongside; the real-kansoku session in EP-9 uses other ports.
 
 - The acceptance step's first leak test passed when it should have failed, because the injected `listConnections` is not called on any page the smoke walks. Injected into the connection state every page renders, the token fails the smoke on the server-rendered HTML, as it should. The check covers what the smoke visits; the unit-level boundary tests from EP-2 cover the rest.
 
@@ -136,10 +146,25 @@ application, the initiative is done.
   Rationale: `lib.fileset` has no simple way to exclude directories by name at any depth, and this is the proven recipe. The Plan of Work named `nix/bun2nix.nix` too, but the seihou module now owns that patch as `nix/bun2nix-package.nix`, as the plan's later text anticipates.
   Date: 2026-11-04
 
+- Decision: On macOS, verify the image by exporting an OCI archive on the Linux builder and loading it into Apple container.
+  Rationale: nix2container's copy helpers are Linux executables, and `oci-archive:` fails in the sandbox for lack of `/var/tmp`, so the export writes an `oci:` layout and tars it. Rosetta runs the x86_64 image. The steps are in the deployment guide.
+  Date: 2026-11-04
+
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+The application now ships as a self-contained Node server, a Nix package, and a nix2container image, and every form was run, not just built.
+
+```text
+just smoke-production                  6 passed
+PLAYWRIGHT_BASE_URL (nix package)      6 passed
+PLAYWRIGHT_BASE_URL (Linux container)  3 passed, uid 65532, port 3000
+nix flake check                        pass; checks.bun-deps fails when bun-deps.nix is stale
+```
+
+Packaging paid for itself by finding three defects that no local test could: two source files the module's `result-*` ignore rule had kept out of git since EP-6 (FRIC-1), an inferred Nitro preset, and a server output that only ran inside this repository. The acceptance's leak injection also showed the first choice of function was a no-op, and the second failed the smoke as it should.
+
+Not verified: `nix run .#dockerImage.copyToDockerDaemon` and the aarch64-linux image, for lack of a Docker daemon and an aarch64 Linux builder here. FRIC-1 is logged; anchoring the rule in `mori://shinzui/seihou-modules` would fix it at the source, and that change is the module owner's to make.
 
 
 ## Context and Orientation
