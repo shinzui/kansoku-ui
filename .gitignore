@@ -15,3 +15,9 @@ result-*
 bun.lock.bak
 .DS_Store
 .pre-commit-config.yaml
+.output/
+.nitro/
+.tanstack/
+playwright-report/
+test-results/
+apps/web/public/.vite/
