@@ -91,11 +91,13 @@ function rangeOnly(params: URLSearchParams): URLSearchParams {
  * `Bun.serve`, and the vitest suite (which executes on Node) calls it directly.
  */
 export function createFakeHandler(
-  options: { unready?: boolean; now?: () => Date } = {},
+  options: { unready?: boolean; now?: () => Date; failing?: readonly string[] } = {},
 ): FakeHandler {
   const store = new Store()
   const log: LoggedRequest[] = []
   let ready = !options.unready
+  /** Metric routes that answer `query_resource_limit`, to test one failing tile among many. */
+  const failing = new Set<string>(options.failing)
   let failingSince = (options.now ?? (() => new Date()))().toISOString()
 
   function health(probeReady: boolean): Response {
@@ -184,8 +186,17 @@ export function createFakeHandler(
     if (pathname === "/__fake/reset" && method === "POST") {
       log.length = 0
       store.reset()
+      failing.clear()
       ready = !options.unready
       return json({ reset: true })
+    }
+    if (pathname === "/__fake/fail" && method === "POST") {
+      const body = (await bodyOf(request)) as { routes?: unknown }
+      failing.clear()
+      if (Array.isArray(body.routes)) {
+        for (const route of body.routes) failing.add(String(route))
+      }
+      return json({ failing: [...failing] })
     }
     if (pathname === "/__fake/health" && method === "POST") {
       const body = (await bodyOf(request)) as { ready?: unknown }
@@ -207,6 +218,9 @@ export function createFakeHandler(
     if (route) {
       if (method !== "GET") throw new Problem(405, "method_not_allowed", `${method} ${pathname}`)
       assertServiceToken(request)
+      if (failing.has(route)) {
+        throw badRequest("query_resource_limit", "the query exceeded its execution budget")
+      }
       const query = parseQuery(route, url.searchParams)
       return json(answerMetric(query, (name) => store.findDefinitionByName(name)))
     }
@@ -263,6 +277,7 @@ export interface StartFakeOptions {
   /** Print one line per request; the token value is never available to it. */
   logRequests?: boolean
   unready?: boolean
+  failing?: readonly string[]
 }
 
 /** What this needs of `Bun.serve`, so consumers of the package need no Bun type definitions. */
@@ -285,8 +300,9 @@ export async function startFake({
   hostname = "127.0.0.1",
   logRequests = false,
   unready = false,
+  failing = [],
 }: StartFakeOptions = {}): Promise<RunningFake> {
-  const handler = createFakeHandler({ unready })
+  const handler = createFakeHandler({ unready, failing })
   const fetchLogged = (request: Request) => {
     if (logRequests) {
       const { pathname } = new URL(request.url)

@@ -27,7 +27,8 @@ export function headlineOf(
 }
 
 function deltaText(current: number | null, previous: number | null): string | null {
-  if (current === null || previous === null || previous === 0) return null
+  if (current === null || previous === null) return null
+  if (previous === 0) return "no prior data"
   const change = (current - previous) / Math.abs(previous)
   return `${change >= 0 ? "+" : "−"}${Math.abs(change * 100).toFixed(1)}%`
 }
@@ -67,7 +68,7 @@ export function StatTile({
         </span>
         {delta ? (
           <span className="text-xs text-muted-foreground" data-testid="stat-delta">
-            {delta} vs {options.comparison?.label}
+            {delta === "no prior data" ? delta : `${delta} vs ${options.comparison?.label}`}
           </span>
         ) : null}
         {definition ? (

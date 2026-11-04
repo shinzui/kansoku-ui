@@ -8,7 +8,7 @@ const PAGES: [path: string, heading: string, section: string][] = [
   ["/saved-metrics/new", "New metric", "Saved metrics"],
   ["/saved-metrics/abc", "Saved metric", "Saved metrics"],
   ["/events", "Events", "Events"],
-  ["/events/page_view", "Event", "Events"],
+  ["/events/page_view", "page_view", "Events"],
   ["/settings", "Settings", "Settings"],
 ]
 
@@ -43,7 +43,7 @@ test("rail links navigate client-side", async ({ page }) => {
 })
 
 test("a page without a panel explains the empty sidebar", async ({ page }) => {
-  await gotoShell(page, "/")
+  await gotoShell(page, "/settings")
   await expect(page.getByText("No options for this page")).toBeVisible()
 })
 

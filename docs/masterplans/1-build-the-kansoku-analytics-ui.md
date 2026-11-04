@@ -230,7 +230,7 @@ Relevant cross-repository decisions, cited by their canonical Mori handles:
 | 6 | Build the metric explorer for time-series and grouped metrics | docs/plans/6-build-the-metric-explorer-for-time-series-and-grouped-metrics.md | EP-2, EP-3, EP-4, EP-5 | EP-8 | Complete |
 | 7 | Build the behavioural analyses: funnels, retention, paths, and experiments | docs/plans/7-build-the-behavioural-analyses-funnels-retention-paths-and-experiments.md | EP-6 | None | Not Started |
 | 8 | Manage saved cohorts and custom metric definitions | docs/plans/8-manage-saved-cohorts-and-custom-metric-definitions.md | EP-6 | None | Not Started |
-| 9 | Build the overview page and event catalog | docs/plans/9-build-the-overview-page-and-event-catalog.md | EP-2, EP-3, EP-4, EP-5 | EP-6 | Not Started |
+| 9 | Build the overview page and event catalog | docs/plans/9-build-the-overview-page-and-event-catalog.md | EP-2, EP-3, EP-4, EP-5 | EP-6 | In Progress |
 | 10 | Package the application for deployment | docs/plans/10-package-the-application-for-deployment.md | EP-1, EP-4 | EP-6, EP-7, EP-8, EP-9 | Not Started |
 
 Status values: Not Started, In Progress, Complete, Cancelled.
@@ -619,7 +619,7 @@ and the observable result.
 
 ## Progress
 
-Phases 1 and 2 are complete (EP-1 to EP-5), as is EP-6. EP-9 is next, then EP-7 and EP-8. Cross-plan gates with their own observable
+Phases 1 and 2 are complete (EP-1 to EP-5), as is EP-6. EP-9's screens are done (its release gate waits for EP-7 and EP-8). EP-7 is next, then EP-8. Cross-plan gates with their own observable
 acceptance:
 
 - [x] Credential boundary check (owner EP-2, with EP-3; passing against the fake as `apps/web/e2e/fake/smoke.spec.ts`, real-kansoku repeat deferred to the release gate): a browser call to `runMetric`

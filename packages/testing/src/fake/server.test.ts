@@ -97,6 +97,14 @@ describe("authentication and health", () => {
     )
   })
 
+  it("fails the routes it is told to, until reset", async () => {
+    await send("/__fake/fail", "POST", { routes: ["users"] })
+    expect(await codeOf(await call(`/metrics/users?${RANGE}`))).toBe("query_resource_limit")
+    expect((await call(`/metrics/events?${RANGE}`)).status).toBe(200)
+    await call("/__fake/reset", { method: "POST" })
+    expect((await call(`/metrics/users?${RANGE}`)).status).toBe(200)
+  })
+
   it("acknowledges ingest without recording anything", async () => {
     const response = await call("/v1/batch", { method: "POST", token: null, body: "{}" })
     expect(response.status).toBe(202)

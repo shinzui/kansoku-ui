@@ -11,6 +11,12 @@ provenance:
     model: "claude-fable-5-1"
     harness: "claude-code"
     at: 2026-11-04T14:37:41Z
+  revisions:
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-04T17:17:29Z
+      mode: "implement"
+      note: "EP-9 M1-M3 implemented: overview tiles and panels, event catalog"
 ---
 
 # Build the overview page and event catalog
@@ -47,18 +53,21 @@ examples from kansoku's `query-metrics.md` guide inside the UI.
 
 ## Progress
 
-- [ ] M1 — Overview tiles with server-side prefetch: `/` renders five `stat` tiles whose
+- [x] M1 — Overview tiles with server-side prefetch: `/` renders five `stat` tiles whose
   values are present in the server-rendered HTML (`curl` shows the numbers), each with a
   sparkline and a delta versus the previous thirty days; a failing tile renders its
   `KansokuError` code in place of the number.
-- [ ] M2 — Overview panels and "Open in explorer": three panels (events by `event_name`
+  (2026-11-04: the tiles' values are in the server HTML; `overview.spec.ts` covers tiles, deltas, and one failing tile showing `query_resource_limit` while the others render.)
+- [x] M2 — Overview panels and "Open in explorer": three panels (events by `event_name`
   stacked columns, acquisition by `channel` bars, lifecycle stacked columns) render from the
   fake; every tile and panel action creates a `metric` tab with the same query and navigates
   to it.
-- [ ] M3 — Event catalog list and detail: `/events` lists the registered events with search,
+  (2026-11-04: three panels render; a tile and a panel each open a metric tab with the same query and chart kind.)
+- [x] M3 — Event catalog list and detail: `/events` lists the registered events with search,
   version count, and property count; `/events/$name` lists versions and properties, marks
   which properties are usable as `prop:` dimensions, and its two actions open filtered
   exploration tabs.
+  (2026-11-04: `catalog.spec.ts` covers search by event and property name, the detail page's versions and dimension status, both actions, and the not-found state.)
 - [ ] M4 — Phase 3 release gate: `bun run test:e2e` passes every suite against the fake; a
   recorded session against a real local kansoku reproduces the `query-metrics.md` examples in
   the UI, with evidence pasted into this plan and the MasterPlan's gate checked off.
@@ -66,7 +75,11 @@ examples from kansoku's `query-metrics.md` guide inside the UI.
 
 ## Surprises & Discoveries
 
-(None yet.)
+- The plan's prose says five tiles but lists six queries, and its gate reads an events tile, so the overview has six tiles.
+- Tiles use `useQuery` over a loader's `prefetchQuery` (with `retry: false`), not `useSuspenseQuery` over `ensureQueryData` and error boundaries: `useQuery` renders cached data on the server, a prefetch cannot
+  fail the page, and one failing tile shows its own problem with no further machinery.
+- kansoku's acquisition route always buckets, so the panel asks for month grain and `sumByGroup` makes one point per channel for the bar chart. "Open in explorer" opens the query itself, as stacked columns.
+- The fake gained `--fail <route>` and `POST /__fake/fail {routes}` so one tile can fail while the rest answer.
 
 
 ## Decision Log
