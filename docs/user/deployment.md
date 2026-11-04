@@ -42,11 +42,16 @@ export KANSOKU_CONNECTIONS='[
 
 ### The public origin
 
-Server functions reject a request whose `Origin` differs from the origin the server sees, which is
-the application's CSRF protection. If your gateway terminates TLS or rewrites `Host`, the browser's
-origin and the server's view of it differ and every server function answers 403. Set
-`KANSOKU_UI_PUBLIC_ORIGIN=https://analytics.example.com` to name the browser's origin. Once it is
-set, only that origin is accepted.
+Server functions refuse cross-site requests, which is the application's CSRF protection. A browser
+on HTTPS sends `Sec-Fetch-Site`, and that header alone decides: `same-origin` passes and anything
+else answers 403, whatever `Origin` says or this setting holds.
+
+The origin is compared only when `Sec-Fetch-Site` is absent, as with a non-browser client or some
+plain HTTP. If your gateway terminates TLS or rewrites `Host`, the server then sees a different
+origin from the browser's and refuses the request, unless
+`KANSOKU_UI_PUBLIC_ORIGIN=https://analytics.example.com` names the browser's origin. Set it behind a
+gateway. Because browsers do not exercise it, a wrong value will not show in one; to check it, send
+a server-function request with `Origin` and no `Sec-Fetch-Site`: a wrong origin answers 403.
 
 ## Build and run from source
 

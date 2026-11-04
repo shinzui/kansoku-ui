@@ -88,6 +88,8 @@ application, the initiative is done.
 
 `/healthz` also answers 503 on an unconfigured server, because the configuration check is the first request middleware for every path. That is what a readiness probe should see, so it stays and the deployment guide says so.
 
+- The CSRF evidence under M1 holds only for requests without `Sec-Fetch-Site`, which is what curl sent. The middleware checks that header first, so a same-origin browser request passes whatever `Origin` or `KANSOKU_UI_PUBLIC_ORIGIN` says. The deployment guide first claimed that a missing setting would make every server function answer 403, and that once set only that origin is accepted; it is corrected. Confirmed with simulated gateway headers after the mori://tan/tan-ng-labs/plans/15-deploy-kansoku-ui-to-the-intranet-as-a-login-protected-app review found it in the code.
+
 
 ## Decision Log
 
