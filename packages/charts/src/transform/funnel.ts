@@ -1,4 +1,4 @@
-import type { MetricResult } from "@kansoku-ui/api"
+import type { MetricPoint, MetricResult } from "@kansoku-ui/api"
 
 import { groupValueLabel } from "../format"
 import { dimensionsOf } from "../kinds"
@@ -13,6 +13,8 @@ export interface FunnelStep {
   fromFirst: number | null
   p50Seconds: number | null
   p90Seconds: number | null
+  /** The point this step's reach came from, for inspection. */
+  point: MetricPoint | null
 }
 
 export interface FunnelSeries {
@@ -37,7 +39,8 @@ export function toFunnelSteps(result: MetricResult): FunnelSeries[] {
   return [...groups].map(([group, points]) => {
     const steps = new Map<number, FunnelStep>()
     let entries: number | null = null
-    for (const { group: keys, value } of points) {
+    for (const point of points) {
+      const { group: keys, value } = point
       if (keys.measure === "entries") {
         entries = value
         continue
@@ -51,10 +54,14 @@ export function toFunnelSteps(result: MetricResult): FunnelSeries[] {
         fromFirst: null,
         p50Seconds: null,
         p90Seconds: null,
+        point: null,
       }
       if (keys.measure === "p50_seconds") step.p50Seconds = value
       else if (keys.measure === "p90_seconds") step.p90Seconds = value
-      else step.reached = value
+      else {
+        step.reached = value
+        step.point = point
+      }
       steps.set(index, step)
     }
     const ordered = [...steps.values()].toSorted((left, right) => left.index - right.index)

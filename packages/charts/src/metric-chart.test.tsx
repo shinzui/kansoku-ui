@@ -247,6 +247,32 @@ describe("interactions", () => {
     expect(point.seriesKey).toBe(point.group.source)
   })
 
+  it("does not select a bucket kansoku did not answer, nor a folded series", () => {
+    const onPointSelect = vi.fn()
+    const result: MetricResult = {
+      metric: "events",
+      points: [
+        { bucket: "2026-07-01", group: { source: "web" }, value: 3 },
+        { bucket: "2026-07-02", group: { source: "app" }, value: 2 },
+      ],
+    }
+    const { container } = render(
+      <MetricChart result={result} kind="column-stacked" onPointSelect={onPointSelect} />,
+    )
+    const surface = svgOf(container)
+    surface.focus()
+    for (let step = 0; step < 4; step += 1) {
+      fireEvent.keyDown(surface, { key: "ArrowRight" })
+      fireEvent.keyDown(surface, { key: "Enter" })
+    }
+    for (const [point] of onPointSelect.mock.calls) {
+      const answered = result.points.some(
+        (candidate) => candidate.bucket === point.bucket && candidate.value === point.value,
+      )
+      expect(answered, JSON.stringify(point)).toBe(true)
+    }
+  })
+
   it("brushes by keyboard and reports bucket-aligned, half-open dates", () => {
     const onBrush = vi.fn()
     const { container } = render(

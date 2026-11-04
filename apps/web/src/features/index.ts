@@ -2,3 +2,4 @@
 import "@/shell/about-sheet"
 import "@/shell/tabs/placeholder-kind"
 import "./explore/register"
+import "./analyses/register"

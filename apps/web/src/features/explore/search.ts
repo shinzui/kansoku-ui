@@ -25,6 +25,6 @@ export type MetricTabState = MetricQuerySearch & {
 }
 
 /** The query alone: chart options must not change a cache key or reach the server. */
-export function queryOfState(state: MetricTabState): MetricQuery {
+export function queryOfState(state: MetricQuerySearch): MetricQuery {
   return fromSearch(metricQuerySearchSchema.parse(state))
 }

@@ -18,6 +18,10 @@ export interface ChartOptions {
   statAggregate?: "sum" | "last" | "average"
   /** A second answer drawn dashed over the first, aligned by bucket position. */
   comparison?: { result: MetricResult; label: string }
+  /** What a retention matrix prints in its cells. Default "percent". */
+  retentionValues?: "percent" | "count"
+  /** A paths answer anchored on `end`: step 1 walks backward, and time still reads left to right. */
+  flowBackward?: boolean
   ariaLabel?: string
   ariaDescription?: string
 }

@@ -1,4 +1,4 @@
-import type { MetricResult, TimeGrain } from "@kansoku-ui/api"
+import type { MetricPoint, MetricResult, TimeGrain } from "@kansoku-ui/api"
 import { Badge } from "@kansoku-ui/ui/components/badge"
 import { Button } from "@kansoku-ui/ui/components/button"
 import { defineChart } from "@tanstack/charts"
@@ -10,6 +10,7 @@ import { useCallback, useMemo, useState } from "react"
 
 import {
   conversionDefinition,
+  diagnosticsDefinition,
   flowDefinition,
   funnelDefinition,
   retentionCurvesDefinition,
@@ -25,12 +26,12 @@ import {
 import { rowsOf, type SeriesRow } from "./definitions/shared"
 import { TEMPORAL_KINDS, temporalDefinition, type TemporalKind } from "./definitions/temporal"
 import { bucketEnd, formatBucket, parseBucket, type ValueKind } from "./format"
-import { type ChartKind, dimensionsOf } from "./kinds"
+import { type ChartKind, dimensionsOf, groupKeysOf } from "./kinds"
 import type { ChartOptions } from "./options"
 import { ResultTable } from "./result-table"
 import { StatTile } from "./stat-tile"
 import { EmptyState } from "./states"
-import { type Series, toSeries } from "./transform/series"
+import { type Series, seriesKeyOf, toSeries } from "./transform/series"
 import { toVariantSeries } from "./transform/variants"
 
 export interface SelectedPoint {
@@ -83,15 +84,30 @@ function defaultAriaLabel(result: MetricResult): string {
   return dimensions.length > 0 ? `${result.metric} by ${dimensions.join(" and ")}` : result.metric
 }
 
-function selectedPointOf(datum: unknown): SelectedPoint | null {
-  const row = datum as Partial<SeriesRow> & { series?: Series; key?: string }
+function selectedPointOf(datum: unknown, result: MetricResult): SelectedPoint | null {
+  const row = datum as Partial<SeriesRow> & {
+    series?: Series
+    point?: MetricPoint | null
+    data?: { point?: MetricPoint }
+  }
+  const direct = row.point ?? row.data?.point
+  if (direct) {
+    return {
+      bucket: direct.bucket,
+      group: direct.group,
+      value: direct.value,
+      seriesKey: seriesKeyOf(direct.group, groupKeysOf(result)) || "value",
+    }
+  }
   if (!row.series) return null
   const point =
     row.pointIndex === undefined ? row.series.points[0] : row.series.points[row.pointIndex]
+  // A filled bucket or a folded series has no answer behind it to inspect.
+  if (!point?.source) return null
   return {
-    bucket: point?.bucket ?? null,
+    bucket: point.bucket,
     group: row.series.group,
-    value: point?.value ?? 0,
+    value: point.value ?? 0,
     seriesKey: row.series.key,
   }
 }
@@ -170,13 +186,19 @@ export function MetricChart({
     else if (kind === "donut") built = donutDefinition(context)
     else if (kind === "funnel") built = funnelDefinition(result, context)
     else if (kind === "retention-matrix")
-      built = retentionMatrixDefinition(result, INITIAL_WIDTH, chartHeight)
+      built = retentionMatrixDefinition(
+        result,
+        INITIAL_WIDTH,
+        chartHeight,
+        options.retentionValues === "count",
+      )
     else if (kind === "retention-curves") built = retentionCurvesDefinition(result)
-    else if (kind === "flow") built = flowDefinition(result)
+    else if (kind === "flow") built = flowDefinition(result, options.flowBackward === true)
     else if (kind === "variants") {
       const shape = toVariantSeries(result)
       if (shape.shape === "funnel") built = funnelDefinition(result, context)
       else if (shape.shape === "conversion") built = conversionDefinition(shape.rows, context)
+      else if (shape.shape === "diagnostics") built = diagnosticsDefinition(shape.rows, context)
       else {
         const variantSeries = toSeries(result, { topN: null })
         built = temporalDefinition("line", {
@@ -255,16 +277,18 @@ export function MetricChart({
     options.dataLabels,
     options.points,
     options.referenceLines,
+    options.retentionValues,
+    options.flowBackward,
     chartHeight,
   ])
 
   const onSelect = useCallback(
     (point: { datum: unknown } | null) => {
       if (!point || !onPointSelect) return
-      const selection = selectedPointOf(point.datum)
+      const selection = selectedPointOf(point.datum, result)
       if (selection) onPointSelect(selection)
     },
-    [onPointSelect],
+    [onPointSelect, result],
   )
 
   if (result.points.length === 0) return <EmptyState />

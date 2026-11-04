@@ -11,6 +11,12 @@ provenance:
     model: "claude-fable-5-1"
     harness: "claude-code"
     at: 2026-11-04T14:37:41Z
+  revisions:
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-04T17:25:28Z
+      mode: "implement"
+      note: "EP-7 implemented: funnel, retention, paths, and experiment tab kinds"
 ---
 
 # Build the behavioural analyses: funnels, retention, paths, and experiments
@@ -48,29 +54,37 @@ and a retention query whose range includes today).
 
 ## Progress
 
-- [ ] M1 — Funnel tab kind: the `funnel` kind is registered, its builder edits steps,
+- [x] M1 — Funnel tab kind: the `funnel` kind is registered, its builder edits steps,
   exclusions, window, mode, counting, attribution, measure, grouping, filters, and
   aggregation, the result renders as the `funnel` chart kind with a conversion table, strict
   mode with event filters is refused before the request, and `apps/web/e2e/analyses/funnel.spec.ts`
   passes against the fake.
-- [ ] M2 — Retention tab kind: the `retention` kind is registered, its builder edits
+  (2026-11-04: `funnel.spec.ts` passes: steps, exclusions, modes, totals, timing, grouping with attribution, point inspection, and strict-mode refusal before the request.)
+- [x] M2 — Retention tab kind: the `retention` kind is registered, its builder edits
   offsets, mode, cohort basis, grouping, filters, and bots, the result renders as the
   `retention-matrix` and `retention-curves` chart kinds, a range that includes today is
   refused before the request and the server's `unclosed_observation_window` problem renders
   verbatim when it arrives anyway, and `apps/web/e2e/analyses/retention.spec.ts` passes.
-- [ ] M3 — Paths tab kind: the `paths` kind is registered, its builder edits the anchor,
+  (2026-11-04: `retention.spec.ts` passes: matrix, curves, percent and count, offsets, closed-day refusal, and `unclosed_observation_window` rendered verbatim under a browser clock ahead of the server's.)
+- [x] M3 — Paths tab kind: the `paths` kind is registered, its builder edits the anchor,
   direction, mode, steps, top, window, allowlist, denylist, and filters, the result renders
   as the `flow` chart kind with step columns, and `apps/web/e2e/analyses/paths.spec.ts`
   passes.
-- [ ] M4 — Experiment tab kind and the suite: the `experiment` kind is registered with its
+  (2026-11-04: `paths.spec.ts` passes: anchors, direction, entry pages, bounds, and the flow's `(other)` and `(end)` terminal nodes.)
+- [x] M4 — Experiment tab kind and the suite: the `experiment` kind is registered with its
   three measures (exposures or diagnostics, conversion, funnel), the result renders as the
   `variants` chart kind, and `bun run test:e2e --project analyses` passes every spec under
   `apps/web/e2e/analyses/` while `bun run check` and `bun run test` stay clean.
+  (2026-11-04: `experiment.spec.ts` passes for all four measures; `bun run test:e2e -- --project analyses` shows 28 passed, with `bun run check` and `bun run test` clean.)
 
 
 ## Surprises & Discoveries
 
-(None yet.)
+- A kind's state is flat, as the MasterPlan says, not the `{query, chartKind}` this plan sketches: `queryOfState` strips the view fields, and the shell's URL mirror keeps working unchanged. The experiment tab's view is `view`, because `measure` is the query's own field.
+- Event names in steps, exclusions, anchors, and lists are text inputs with catalog suggestions rather than `EventPicker` rows, because funnels commonly use unregistered events such as `signup_started`, and twenty multi-row lists would not fit the panel. Steps reorder with up and down buttons rather than a drag handle; steps and top are number fields rather than sliders. `EventPicker` remains for choosing several registered events.
+- Immature retention cells are blank with a caption ("Blank cells are not yet observable"), not hatched with a tooltip: a tooltip needs a mark, and a mark would break EP-5's rule and test that an absent offset draws nothing.
+- `validateBounds` gained the strict-funnel filter rule and the experiment name pattern, instead of each builder checking them, so `/explore` URLs opened directly get them too.
+- `experiment_diagnostics` now supports `variants` as well as `table` (EP-5's matrix had table only), and `toFlow` takes a `backward` option so an `end` anchor reads left to right.
 
 
 ## Decision Log
@@ -102,7 +116,7 @@ and a retention query whose range includes today).
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+Complete on 2026-11-04. Funnels, retention, paths, and experiments each have a tab kind and builder over the shared controls, and 28 browser specs pass against the fake. No friction entries were recorded under this plan.
 
 
 ## Context and Orientation

@@ -1,4 +1,4 @@
-import type { MetricResult } from "@kansoku-ui/api"
+import type { MetricPoint, MetricResult } from "@kansoku-ui/api"
 import {
   barY,
   cell,
@@ -20,7 +20,7 @@ import { seriesColorScale } from "../interactions"
 import { toFlow } from "../transform/flow"
 import { type FunnelSeries, toFunnelSteps } from "../transform/funnel"
 import { type RetentionCell, type RetentionMatrix, toRetentionMatrix } from "../transform/retention"
-import type { VariantConversion } from "../transform/variants"
+import type { VariantConversion, VariantDiagnostic } from "../transform/variants"
 import { intensityColor, intensityLevel } from "./categorical"
 import { chartTooltip, type DefinitionContext, valueTicks } from "./shared"
 
@@ -30,6 +30,7 @@ interface FunnelRow {
   group: string
   value: number
   label: string
+  point: MetricPoint | null
 }
 
 function stepLabel(index: number, step: string, timing: string | null): string {
@@ -54,6 +55,7 @@ function reachRows(funnels: readonly FunnelSeries[]): FunnelRow[] {
           group: funnel.group,
           value: step.reached,
           label: share,
+          point: step.point,
         },
       ]
     }),
@@ -79,6 +81,7 @@ function timingRows(funnels: readonly FunnelSeries[]): FunnelRow[] {
                 group: funnel.group ? `${funnel.group} · ${measure}` : measure,
                 value: seconds,
                 label: formatValue(seconds, "seconds"),
+                point: null,
               },
             ],
       ),
@@ -147,7 +150,7 @@ interface MatrixRow extends RetentionCell {
   offsetLabel: string
 }
 
-function matrixMarks(rows: readonly MatrixRow[], labels: boolean) {
+function matrixMarks(rows: readonly MatrixRow[], labels: boolean, counts: boolean) {
   return [
     cell(rows, {
       x: "offsetLabel",
@@ -160,7 +163,8 @@ function matrixMarks(rows: readonly MatrixRow[], labels: boolean) {
           text(rows, {
             x: "offsetLabel",
             y: "cohort",
-            text: (row: MatrixRow) => formatValue(row.ratio, "ratio"),
+            text: (row: MatrixRow) =>
+              counts ? formatValue(row.value, "count") : formatValue(row.ratio, "ratio"),
             anchor: "middle",
             fill: "currentColor",
             fontSize: 10,
@@ -176,7 +180,12 @@ const matrixScales = {
 }
 
 /** Immature offsets are absent from the answer, so they are drawn as nothing rather than zero. */
-export function retentionMatrixDefinition(result: MetricResult, width: number, height: number) {
+export function retentionMatrixDefinition(
+  result: MetricResult,
+  width: number,
+  height: number,
+  counts = false,
+) {
   const matrices = toRetentionMatrix(result)
   const rows = matrices.flatMap((matrix: RetentionMatrix) =>
     matrix.cells.flatMap((one): MatrixRow[] =>
@@ -210,7 +219,7 @@ export function retentionMatrixDefinition(result: MetricResult, width: number, h
         facet(rows, {
           by: "group",
           axes: "cell",
-          chart: (cells) => ({ marks: matrixMarks(cells, false), scales: matrixScales }),
+          chart: (cells) => ({ marks: matrixMarks(cells, false, counts), scales: matrixScales }),
         }),
       ],
       scales: { x: null, y: null },
@@ -220,7 +229,7 @@ export function retentionMatrixDefinition(result: MetricResult, width: number, h
     } as never)
   }
   return defineChart({
-    marks: matrixMarks(rows, labels),
+    marks: matrixMarks(rows, labels, counts),
     scales: matrixScales,
     color: intensityColor,
     tooltip,
@@ -228,6 +237,7 @@ export function retentionMatrixDefinition(result: MetricResult, width: number, h
 }
 
 interface CurveRow {
+  point: MetricPoint | null
   rowKey: string
   cohort: string
   offset: number
@@ -246,6 +256,7 @@ export function retentionCurvesDefinition(result: MetricResult) {
               cohort: matrix.group ? `${matrix.group} · ${one.cohort}` : one.cohort,
               offset: one.offset,
               ratio: one.ratio,
+              point: one.point,
             },
           ],
     ),
@@ -287,14 +298,33 @@ export function retentionCurvesDefinition(result: MetricResult) {
   } as never)
 }
 
+function foldedOf(links: never, folded: boolean): never {
+  return (links as readonly { data: { folded: boolean } }[]).filter(
+    (one) => one.data.folded === folded,
+  ) as never
+}
+
 function terminalsOf(nodes: never, terminal: boolean): never {
   return (nodes as readonly { data: { terminal: boolean } }[]).filter(
     (node) => node.data.terminal === terminal,
   ) as never
 }
 
-export function flowDefinition(result: MetricResult) {
-  const { nodes, links } = toFlow(result)
+const flowLink = (rows: never, dashed: boolean) =>
+  link(rows, {
+    x1: "x1",
+    y1: "y1",
+    x2: "x2",
+    y2: "y2",
+    key: "key",
+    strokeWidth: (flow: { width: number }) => Math.max(1, flow.width),
+    strokeOpacity: dashed ? 0.2 : 0.35,
+    stroke: dashed ? "currentColor" : "var(--chart-1)",
+    lineCap: "butt",
+  } as never)
+
+export function flowDefinition(result: MetricResult, backward = false) {
+  const { nodes, links } = toFlow(result, { backward })
   return defineChart({
     marks: [
       sankeyDiagram({
@@ -310,17 +340,8 @@ export function flowDefinition(result: MetricResult) {
         inset: 12,
         marks: ({ nodes: layoutNodes, links: layoutLinks }: { nodes: never; links: never }) =>
           [
-            link(layoutLinks, {
-              x1: "x1",
-              y1: "y1",
-              x2: "x2",
-              y2: "y2",
-              key: "key",
-              strokeWidth: (flow: { width: number }) => Math.max(1, flow.width),
-              strokeOpacity: 0.35,
-              stroke: "var(--chart-1)",
-              lineCap: "butt",
-            } as never),
+            flowLink(foldedOf(layoutLinks, false), false),
+            flowLink(foldedOf(layoutLinks, true), true),
             rect(terminalsOf(layoutNodes, false), {
               x1: "x0",
               x2: "x1",
@@ -354,6 +375,23 @@ export function flowDefinition(result: MetricResult) {
     ],
     scales: { x: null, y: null },
     guides: false,
+    focus: "nearest",
+    tooltip: {
+      ...chartTooltip,
+      format(point: { datum: unknown }) {
+        const flow = point.datum as {
+          data?: { folded?: boolean; point?: MetricPoint; name?: string }
+        }
+        const data = flow.data
+        if (data?.name) {
+          return data.name === "(end)" ? "(end): no further event" : data.name
+        }
+        if (data?.folded)
+          return `other transitions (combined): ${formatValue(data.point?.value ?? 0, "count")} users`
+        const keys = data?.point?.group
+        return `${keys?.from} → ${keys?.to}: ${formatValue(data?.point?.value ?? 0, "count")} users`
+      },
+    },
   } as never)
 }
 
@@ -410,6 +448,37 @@ export function conversionDefinition(
       format(point: { datum: unknown }) {
         const row = point.datum as ConversionRow
         return `${row.variant} ${row.measure}\n${formatValue(row.value, "count")}`
+      },
+    },
+  } as never)
+}
+
+export function diagnosticsDefinition(
+  rows: readonly VariantDiagnostic[],
+  context: DefinitionContext,
+) {
+  const variants = [...new Set(rows.map((row) => row.variant))]
+  return defineChart({
+    marks: [
+      barY(rows, {
+        x: "bucket",
+        y: "assigned",
+        color: "variant",
+        key: "rowKey",
+        layout: group(),
+      }),
+      ruleY([0]),
+    ],
+    scales: {
+      x: { scale: () => scaleBand<string>().padding(0.2) },
+      y: { scale: scaleLinear, nice: true, grid: true, axis: valueTicks("count") },
+    },
+    color: seriesColorScale(variants, context.hidden, context.setHidden),
+    tooltip: {
+      ...chartTooltip,
+      format(point: { datum: unknown }) {
+        const row = point.datum as VariantDiagnostic
+        return `${row.bucket} ${row.variant}\n${formatValue(row.assigned, "count")} assigned`
       },
     },
   } as never)

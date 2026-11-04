@@ -145,6 +145,8 @@ describe("dimensions", () => {
   })
 })
 
+const term = (dimension: string) => ({ terms: [{ dimension, op: "eq" as const, value: "x" }] })
+
 describe("validateBounds", () => {
   const base: MetricQuery = { ...july, route: "events", filters: [] }
 
@@ -200,6 +202,28 @@ describe("validateBounds", () => {
     expect(problemsOf({ ...base, route: "paths" })).toContain("start")
     expect(problemsOf({ ...base, route: "paths", by: "route" })).toEqual([])
     expect(problemsOf({ ...base, route: "paths", start: "a", steps: 11 })).toContain("steps")
+  })
+
+  it("refuses event filters on a strict funnel, and keeps user and cohort ones", () => {
+    const strict = { ...base, route: "funnel" as const, steps: ["a"], mode: "strict" as const }
+    expect(problemsOf({ ...strict, filters: [term("source")] })).toEqual(["filters"])
+    expect(problemsOf({ ...strict, filters: [term("user:plan"), term("cohort")] })).toEqual([])
+    expect(problemsOf({ ...strict, mode: "sequential", filters: [term("source")] })).toEqual([])
+  })
+
+  it("validates experiment names", () => {
+    const route = "experiments/conversion" as const
+    expect(problemsOf({ ...base, route, experiment: "", event: "a" })).toEqual(["experiment"])
+    expect(problemsOf({ ...base, route, experiment: "Bad Name", event: "a" })).toEqual([
+      "experiment",
+    ])
+    expect(problemsOf({ ...base, route, experiment: "checkout_copy", event: "" })).toEqual([
+      "event",
+    ])
+    expect(problemsOf({ ...base, route: "experiments", experiment: "Bad Name" })).toEqual([
+      "experiment",
+    ])
+    expect(problemsOf({ ...base, route: "experiments" })).toEqual([])
   })
 
   it("enforces custom definitions", () => {

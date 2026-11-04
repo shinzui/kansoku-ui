@@ -39,7 +39,7 @@ const MATRIX: [fixtureName: string, kinds: string[]][] = [
   ["paths", ["flow", "table"]],
   ["experiments", ["variants", "table"]],
   ["experiments-conversion", ["variants", "table"]],
-  ["experiments.diagnostics", ["table"]],
+  ["experiments.diagnostics", ["variants", "table"]],
 ]
 
 describe("supportedKinds", () => {

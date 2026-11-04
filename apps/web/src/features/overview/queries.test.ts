@@ -16,6 +16,9 @@ describe("overviewRange", () => {
   })
 })
 
+const params = (id: string) =>
+  toWireParams(OVERVIEW_TILES.find((tile) => tile.id === id)?.query(current) as never)
+
 describe("the overview's queries", () => {
   const queries = [
     ...OVERVIEW_TILES.map((tile) => tile.query(current)),
@@ -30,8 +33,6 @@ describe("the overview's queries", () => {
   )
 
   it("asks for what each tile shows", () => {
-    const params = (id: string) =>
-      toWireParams(OVERVIEW_TILES.find((tile) => tile.id === id)?.query(current) as never)
     expect(params("bounce-rate").get("measure")).toBe("bounce_rate")
     expect(params("users").get("window")).toBe("calendar")
     expect(params("revenue").get("timeGrain")).toBe("day")

@@ -71,7 +71,7 @@ const BY_ANALYSIS: Readonly<Record<string, readonly ChartKind[]>> = {
   paths: ["flow", "table"],
   experiment_exposures: ["variants", "table"],
   experiment_conversion: ["variants", "table"],
-  experiment_diagnostics: ["table"],
+  experiment_diagnostics: ["variants", "table"],
 }
 
 /**

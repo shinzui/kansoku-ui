@@ -1,4 +1,4 @@
-import type { MetricResult } from "@kansoku-ui/api"
+import type { MetricPoint, MetricResult } from "@kansoku-ui/api"
 
 import { groupValueLabel } from "../format"
 import { dimensionsOf } from "../kinds"
@@ -10,6 +10,7 @@ export interface RetentionCell {
   value: number | null
   /** The share of the cohort's size at offset 0. */
   ratio: number | null
+  point: MetricPoint | null
 }
 
 export interface RetentionMatrix {
@@ -30,29 +31,32 @@ export function toRetentionMatrix(result: MetricResult): RetentionMatrix[] {
     groups.set(label, [...(groups.get(label) ?? []), point])
   }
   return [...groups].map(([group, points]) => {
-    const present = new Map<string, number>()
+    const present = new Map<string, MetricPoint>()
     const sizes: Record<string, number> = {}
     const cohorts = new Set<string>()
     const offsets = new Set<number>()
-    for (const { group: keys, value } of points) {
+    for (const point of points) {
+      const { group: keys, value } = point
       const cohort = keys.cohort ?? ""
       const offset = Number(keys.offset)
       cohorts.add(cohort)
       offsets.add(offset)
-      present.set(`${cohort}|${offset}`, value)
+      present.set(`${cohort}|${offset}`, point)
       if (offset === 0) sizes[cohort] = value
     }
     const sortedCohorts = [...cohorts].toSorted()
     const sortedOffsets = [...offsets].toSorted((left, right) => left - right)
     const cells = sortedCohorts.flatMap((cohort) =>
       sortedOffsets.map((offset): RetentionCell => {
-        const value = present.get(`${cohort}|${offset}`) ?? null
+        const point = present.get(`${cohort}|${offset}`) ?? null
+        const value = point?.value ?? null
         const size = sizes[cohort]
         return {
           cohort,
           offset,
           value,
           ratio: value === null || !size ? null : value / size,
+          point,
         }
       }),
     )

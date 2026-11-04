@@ -126,7 +126,7 @@ function checkRange(query: MetricQuery, today: CalendarDate, problems: BoundsPro
   if (ROUTE_CAPABILITIES[query.route].closedDay && query.to.compare(today) > 0) {
     problems.push({
       field: "range",
-      message: "This metric observes complete UTC days: the end date cannot be after today.",
+      message: "This metric observes complete UTC days: end the range no later than today.",
     })
   }
 }
@@ -219,21 +219,54 @@ function checkFunnel(options: FunnelOptions, problems: BoundsProblem[]) {
   }
 }
 
+const EXPERIMENT_NAME = /^[a-z0-9_.:-]{1,128}$/
+
+function checkExperiment(
+  experiment: string | undefined,
+  required: boolean,
+  problems: BoundsProblem[],
+) {
+  if (!experiment) {
+    if (required) problems.push({ field: "experiment", message: "Choose an experiment." })
+  } else if (!EXPERIMENT_NAME.test(experiment)) {
+    problems.push({
+      field: "experiment",
+      message: "An experiment name is 1 to 128 of a-z, 0-9, and _ . : -",
+    })
+  }
+}
+
+/** Removing rows could hide an interruption, so a strict funnel takes no event filters. */
+function checkStrictFilters(query: MetricQuery & FunnelOptions, problems: BoundsProblem[]) {
+  if (query.mode !== "strict") return
+  const eventFilter = query.filters.some((group) =>
+    group.terms.some((term) => !term.dimension.startsWith("user:") && term.dimension !== "cohort"),
+  )
+  if (eventFilter) {
+    problems.push({
+      field: "filters",
+      message:
+        "Strict funnels accept only user-trait and cohort filters; kansoku rejects event filters so that interruptions stay visible.",
+    })
+  }
+}
+
 function checkRouteOptions(query: MetricQuery, problems: BoundsProblem[]) {
   switch (query.route) {
     case "funnel":
       checkFunnel(query, problems)
+      checkStrictFilters(query, problems)
+      return
+    case "experiments":
+      checkExperiment(query.experiment, false, problems)
       return
     case "experiments/funnel":
       checkFunnel(query, problems)
-      if (!query.experiment) {
-        problems.push({ field: "experiment", message: "Choose an experiment." })
-      }
+      checkStrictFilters(query, problems)
+      checkExperiment(query.experiment, true, problems)
       return
     case "experiments/conversion":
-      if (!query.experiment) {
-        problems.push({ field: "experiment", message: "Choose an experiment." })
-      }
+      checkExperiment(query.experiment, true, problems)
       if (!query.event) problems.push({ field: "event", message: "Choose a conversion event." })
       return
     case "retention": {
