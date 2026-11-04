@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as ShellRouteImport } from './routes/_shell'
+import { Route as HealthzRouteImport } from './routes/healthz'
 import { Route as ShellIndexRouteImport } from './routes/_shell/index'
 import { Route as ShellSettingsRouteImport } from './routes/_shell/settings'
 import { Route as DevApiRouteImport } from './routes/dev/api'
@@ -26,6 +27,11 @@ import { Route as ShellSavedMetricsNewRouteImport } from './routes/_shell/saved-
 
 const ShellRoute = ShellRouteImport.update({
   id: '/_shell',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HealthzRoute = HealthzRouteImport.update({
+  id: '/healthz',
+  path: '/healthz',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ShellIndexRoute = ShellIndexRouteImport.update({
@@ -96,6 +102,7 @@ const ShellSavedMetricsNewRoute = ShellSavedMetricsNewRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof ShellIndexRoute
+  '/healthz': typeof HealthzRoute
   '/settings': typeof ShellSettingsRoute
   '/dev/api': typeof DevApiRoute
   '/dev/charts': typeof DevChartsRoute
@@ -110,6 +117,7 @@ export interface FileRoutesByFullPath {
   '/saved-metrics/': typeof ShellSavedMetricsIndexRoute
 }
 export interface FileRoutesByTo {
+  '/healthz': typeof HealthzRoute
   '/settings': typeof ShellSettingsRoute
   '/dev/api': typeof DevApiRoute
   '/dev/charts': typeof DevChartsRoute
@@ -127,6 +135,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_shell': typeof ShellRouteWithChildren
+  '/healthz': typeof HealthzRoute
   '/_shell/settings': typeof ShellSettingsRoute
   '/dev/api': typeof DevApiRoute
   '/dev/charts': typeof DevChartsRoute
@@ -145,6 +154,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/healthz'
     | '/settings'
     | '/dev/api'
     | '/dev/charts'
@@ -159,6 +169,7 @@ export interface FileRouteTypes {
     | '/saved-metrics/'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/healthz'
     | '/settings'
     | '/dev/api'
     | '/dev/charts'
@@ -175,6 +186,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_shell'
+    | '/healthz'
     | '/_shell/settings'
     | '/dev/api'
     | '/dev/charts'
@@ -192,6 +204,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   ShellRoute: typeof ShellRouteWithChildren
+  HealthzRoute: typeof HealthzRoute
   DevApiRoute: typeof DevApiRoute
   DevChartsRoute: typeof DevChartsRoute
 }
@@ -203,6 +216,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof ShellRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/healthz': {
+      id: '/healthz'
+      path: '/healthz'
+      fullPath: '/healthz'
+      preLoaderRoute: typeof HealthzRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_shell/': {
@@ -331,6 +351,7 @@ const ShellRouteWithChildren = ShellRoute._addFileChildren(ShellRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   ShellRoute: ShellRouteWithChildren,
+  HealthzRoute: HealthzRoute,
   DevApiRoute: DevApiRoute,
   DevChartsRoute: DevChartsRoute,
 }
@@ -339,10 +360,11 @@ export const routeTree = rootRouteImport
   ._addFileTypes<FileRouteTypes>()
 
 import type { getRouter } from './router.tsx'
-import type { createStart } from '@tanstack/react-start'
+import type { startInstance } from './start.ts'
 declare module '@tanstack/react-start' {
   interface Register {
     ssr: true
     router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
   }
 }

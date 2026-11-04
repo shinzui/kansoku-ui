@@ -20,7 +20,8 @@
     "check": "bun run typecheck && bun run lint && bun run format:check",
     "test": "vitest run",
     "test:e2e": "bun run --filter @kansoku-ui/web test:e2e",
-    "fake": "bun run --filter @kansoku-ui/testing fake"
+    "fake": "bun run --filter @kansoku-ui/testing fake",
+    "test:e2e:production": "bun run --filter @kansoku-ui/web test:e2e:production"
   },
   "devDependencies": {
     "@types/bun": "1.4.2",

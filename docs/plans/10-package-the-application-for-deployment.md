@@ -48,11 +48,12 @@ application, the initiative is done.
 
 ## Progress
 
-- [ ] M1 — Production build, start, and smoke: `bun run build` emits
+- [x] M1 — Production build, start, and smoke: `bun run build` emits
   `.output/server/index.mjs` and `.output/public/`; `bun run start` serves on `PORT`; the
   footer shows the real version and commit; connections come only from the environment at
   request time; `bun run test:e2e:production` passes against the fake kansoku and proves no
   token leaks.
+  (`bun run build` then `bun run test:e2e:production`: 5 passed against `node .output/server/index.mjs` and the fake. curl: unconfigured answers 503 naming KANSOKU_CONNECTIONS; a foreign Origin on a server function gets 403 by default and with KANSOKU_UI_PUBLIC_ORIGIN, and only the configured origin is let through when it is set.)
 - [ ] M2 — Nix package: `nix build .#kansoku-ui` builds the server from the frozen lockfile
   offline with the seihou module's `packages.bun2nix` helpers, `nix run .#kansoku-ui` starts it, and `nix flake check` verifies the generated
   dependency expression matches `bun.lock`.
@@ -68,7 +69,7 @@ application, the initiative is done.
 
 ## Surprises & Discoveries
 
-(None yet.)
+`/healthz` also answers 503 on an unconfigured server, because the configuration check is the first request middleware for every path. That is what a readiness probe should see, so it stays and the deployment guide says so.
 
 
 ## Decision Log
@@ -119,6 +120,8 @@ application, the initiative is done.
   `adopt-user-documentation` blueprint in `mori://shinzui/okf-profiles`); the guide must exist
   now and must not invent frontmatter the profile would later contradict.
   Date: 2026-11-04
+
+The configuration check runs in production only. In development the root route keeps its guidance page, which is more useful than a plain 503, and in production no page is rendered that could not work.
 
 
 ## Outcomes & Retrospective
