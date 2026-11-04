@@ -5,7 +5,7 @@ const PAGES: [path: string, heading: string, section: string][] = [
   ["/cohorts", "Cohorts", "Cohorts"],
   ["/cohorts/abc", "Cohort", "Cohorts"],
   ["/saved-metrics", "Saved metrics", "Saved metrics"],
-  ["/saved-metrics/new", "New metric", "Saved metrics"],
+  ["/saved-metrics/new", "New definition", "Saved metrics"],
   ["/saved-metrics/abc", "Saved metric", "Saved metrics"],
   ["/events", "Events", "Events"],
   ["/events/page_view", "page_view", "Events"],

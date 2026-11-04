@@ -22,7 +22,7 @@ function gitCommit(): string {
   }
 }
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   server: { port: 3000, strictPort: true },
   resolve: { tsconfigPaths: true },
   define: {
@@ -31,12 +31,13 @@ export default defineConfig({
   },
   // Start's documentation requires React's plugin after Start's.
   // Bundle every dependency into the server output. Left external, a CommonJS dependency keeps a
-  // runtime require("react") that Nitro cannot see, which fails outside this repository's node_modules.
-  ssr: { noExternal: true },
+  // runtime require("react") that Nitro cannot see, which fails outside this repository's
+  // node_modules. Only for builds: the dev server's module runner cannot inline CommonJS.
+  ...(command === "build" ? { ssr: { noExternal: true } } : {}),
   plugins: [
     tailwindcss(),
     tanstackStart({ srcDirectory: "src" }),
     viteReact(),
     nitro({ preset: "node-server" }),
   ],
-})
+}))
