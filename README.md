@@ -29,6 +29,10 @@ bun run dev                        # http://localhost:3000
 | `bun run test:e2e:production` | Smoke the production build against the fake kansoku                |
 | `bun run fake`                | Start the fake kansoku on port 8090                                |
 
+`apps/web/e2e/real/session.spec.ts` walks the UI against a real kansoku (`test:e2e:real` in
+`apps/web`, with `PLAYWRIGHT_BASE_URL`, `KANSOKU_BASE_URL`, and `KANSOKU_SERVICE_TOKEN`). It creates and deletes
+a cohort and a definition, so point it only at a disposable stack.
+
 The `justfile` mirrors these. [`docs/user/deployment.md`](docs/user/deployment.md) covers
 running it in production, the Nix package, and the container image.
 

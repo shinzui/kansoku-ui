@@ -224,8 +224,8 @@ export function MetricChart({
       extensions.controls = [
         brushX({
           ariaLabel: "Time range",
-          selectionStyle: { fill: "currentColor", fillOpacity: 0.04, stroke: "none" },
-          handleStyle: { fill: "currentColor", fillOpacity: 0.35, stroke: "none" },
+          selectionStyle: { fill: "currentColor", fillOpacity: brush ? 0.06 : 0, stroke: "none" },
+          handleStyle: { fill: "currentColor", fillOpacity: brush ? 0.35 : 0, stroke: "none" },
           values: candidates as unknown as readonly never[],
           range: controlledSignal(
             (brush

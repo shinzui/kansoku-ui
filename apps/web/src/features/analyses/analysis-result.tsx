@@ -115,7 +115,9 @@ export function AnalysisResult({
           <h2 className="text-sm font-medium">{title}</h2>
           <p className="text-xs text-muted-foreground" data-testid="result-summary">
             {formatDateRange(query.from, query.to)}
-            {result ? ` · ${formatNumber(result.points.length, { compact: false })} points` : ""}
+            {result
+              ? ` · ${formatNumber(result.points.length, { compact: false })} ${result.points.length === 1 ? "point" : "points"}`
+              : ""}
             {isFetching ? " · loading" : ""}
           </p>
         </div>

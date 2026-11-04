@@ -213,7 +213,9 @@ export function ResultPanel({
           <h2 className="text-sm font-medium">{label}</h2>
           <p className="text-xs text-muted-foreground" data-testid="result-summary">
             {formatDateRange(state.from, state.to)}
-            {result ? ` · ${formatNumber(result.points.length, { compact: false })} points` : ""}
+            {result
+              ? ` · ${formatNumber(result.points.length, { compact: false })} ${result.points.length === 1 ? "point" : "points"}`
+              : ""}
             {isFetching ? " · loading" : ""}
           </p>
         </div>

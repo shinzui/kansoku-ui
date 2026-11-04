@@ -26,3 +26,27 @@
   pointer-events: all !important;
   cursor: ew-resize;
 }
+
+/* A handle shows on hover or focus; a range nobody has narrowed needs no decoration. */
+.ks-chart svg[data-chart-brush] [data-chart-brush-handle]:hover,
+.ks-chart svg[data-chart-brush] [data-chart-brush-handle]:focus-visible {
+  fill-opacity: 0.35 !important;
+}
+
+/* The library writes its legend's style inline, in a system font and sized for touch. */
+.ks-chart .ts-chart__interactive-legend {
+  display: flex !important;
+  flex-wrap: wrap;
+  gap: 4px 6px !important;
+  justify-content: flex-start;
+}
+
+.ks-chart .ts-chart__interactive-legend button {
+  background: transparent !important;
+  border-color: var(--border) !important;
+  border-radius: var(--radius-sm, 4px) !important;
+  color: var(--foreground) !important;
+  font: 400 12px/1 var(--font-mono) !important;
+  min-height: 24px !important;
+  padding: 4px 8px !important;
+}

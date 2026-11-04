@@ -196,7 +196,26 @@ function scalesOf(kind: TemporalKind, context: DefinitionContext) {
         },
         y,
       }
-    : { x: { scale: scaleUtc }, y }
+    : { x: { scale: scaleUtc, ...bucketTicks(context) }, y }
+}
+
+/**
+ * A week or month label belongs on its bucket, not on the days a time scale prefers. Past a
+ * chart's width in labels, the scale's own thinning is better.
+ */
+function bucketTicks({ grain, rows }: DefinitionContext) {
+  if (grain !== "week" && grain !== "month") return {}
+  const buckets = new Map(rows.map((row) => [row.date.getTime(), row.bucket]))
+  if (buckets.size === 0 || buckets.size > 14) return {}
+  return {
+    axis: {
+      ticks: {
+        values: [...buckets.keys()].toSorted((a, b) => a - b).map((time) => new Date(time)),
+        format: (value: unknown) =>
+          formatBucket(buckets.get((value as Date).getTime()) ?? "", grain),
+      },
+    },
+  }
 }
 
 function tooltipOf(context: DefinitionContext) {

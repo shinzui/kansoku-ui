@@ -8,7 +8,7 @@ const fakeURL = `http://127.0.0.1:${fakePort}`
 // in-memory state, so specs that touch cohorts or definitions reset it in beforeEach.
 export default defineConfig({
   testDir: "e2e",
-  testIgnore: "**/production/**",
+  testIgnore: ["**/production/**", "**/real/**"],
   timeout: 30_000,
   workers: 1,
   forbidOnly: !!process.env.CI,
