@@ -113,7 +113,14 @@ export type MetricQuery = QueryCommon &
       }
   )
 
-export type MetricQueryOf<Route extends MetricRoute> = Extract<MetricQuery, { route: Route }>
+/** The query of one route; several routes share a variant, so this narrows its `route` too. */
+export type MetricQueryOf<Route extends MetricRoute> = MetricQuery extends infer Variant
+  ? Variant extends { route: infer Routes }
+    ? Route extends Routes
+      ? Omit<Variant, "route"> & { route: Route }
+      : never
+    : never
+  : never
 
 /** What a route accepts besides its own options, from kansoku's parameter table. */
 export interface RouteCapabilities {

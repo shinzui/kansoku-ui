@@ -1,0 +1,229 @@
+import { z } from "zod"
+
+import { KansokuError } from "./errors"
+import type { MetricQuery, MetricQueryOf, MetricRoute } from "./query/model"
+import { METRIC_ROUTES, routePath } from "./query/model"
+import type { DateRange } from "./query/presets"
+import { toWireParams } from "./query/wire"
+import { schemaCatalog as schemaCatalogSchema } from "./wire/catalog"
+import type { SchemaCatalog } from "./wire/catalog"
+import {
+  type Cohort,
+  type CohortDefinition,
+  type CohortSize,
+  cohort as cohortSchema,
+  cohortSize as cohortSizeSchema,
+} from "./wire/cohort"
+import {
+  type CustomDefinition,
+  type SavedMetric,
+  savedMetric as savedMetricSchema,
+} from "./wire/definition"
+import { type Health, health as healthSchema } from "./wire/health"
+import { type MetricResult, metricResult as metricResultSchema } from "./wire/metric-result"
+import { problemDetails, relayPageError } from "./wire/problem"
+import { connectionOf, type RelayConnection } from "./wire/relay"
+
+export interface PageArgs {
+  first?: number
+  after?: string
+  last?: number
+  before?: string
+}
+
+export interface KansokuClientOptions {
+  baseUrl: string
+  token: string
+  fetch?: typeof globalThis.fetch
+}
+
+/** One probe's answer: 503 with a health body is an answer, not a failure of the call. */
+export interface HealthProbe {
+  httpStatus: number
+  health: Health
+}
+
+const cohortPage = connectionOf(cohortSchema)
+const savedMetricPage = connectionOf(savedMetricSchema)
+const memberPage = connectionOf(z.string())
+
+type WithoutRoute<Query> = Query extends unknown ? Omit<Query, "route"> : never
+
+type MetricMethods = {
+  [Route in MetricRoute as CamelRoute<Route>]: (
+    query: WithoutRoute<MetricQueryOf<Route>>,
+  ) => Promise<MetricResult>
+}
+
+type CamelRoute<Route extends string> = Route extends `${infer Head}-${infer Tail}`
+  ? `${Head}${Capitalize<CamelRoute<Tail>>}`
+  : Route extends `${infer Head}/${infer Tail}`
+    ? `${Head}${Capitalize<CamelRoute<Tail>>}`
+    : Route
+
+function camelRoute(route: string): string {
+  return route.replace(/[-/](\w)/g, (_, letter: string) => letter.toUpperCase())
+}
+
+function isJsonMedia(contentType: string): boolean {
+  const media = contentType.split(";", 1)[0]?.trim().toLowerCase()
+  return media === "application/json" || media === "application/problem+json"
+}
+
+function parseJson(text: string): { ok: true; value: unknown } | { ok: false } {
+  try {
+    return { ok: true, value: JSON.parse(text) }
+  } catch {
+    return { ok: false }
+  }
+}
+
+function failureFrom(status: number, contentType: string, text: string): KansokuError {
+  const body = isJsonMedia(contentType) ? parseJson(text) : ({ ok: false } as const)
+  if (body.ok) {
+    const problem = problemDetails.safeParse(body.value)
+    if (problem.success) return KansokuError.fromProblem(problem.data)
+    const relay = relayPageError.safeParse(body.value)
+    if (relay.success) return KansokuError.fromRelayError(status, relay.data)
+  }
+  return KansokuError.unparseable(status, text)
+}
+
+function appendPage(params: URLSearchParams, { first, after, last, before }: PageArgs = {}) {
+  if (first !== undefined) params.set("first", String(first))
+  if (after !== undefined) params.set("after", after)
+  if (last !== undefined) params.set("last", String(last))
+  if (before !== undefined) params.set("before", before)
+  return params
+}
+
+function pageParams(page?: PageArgs): URLSearchParams {
+  return appendPage(new URLSearchParams(), page)
+}
+
+function rangeParams({ from, to }: DateRange): URLSearchParams {
+  return new URLSearchParams({ from: from.toString(), to: to.toString() })
+}
+
+/**
+ * The typed kansoku client. It holds a service token, so it is only ever constructed on the
+ * server (ADR-1). Every method parses the response with the wire schema and throws `KansokuError`
+ * for anything else.
+ */
+export function createKansokuClient({
+  baseUrl,
+  token,
+  fetch: fetchImpl = globalThis.fetch,
+}: KansokuClientOptions) {
+  const base = baseUrl.replace(/\/+$/, "")
+
+  async function send(
+    method: string,
+    path: string,
+    params?: URLSearchParams,
+    body?: unknown,
+  ): Promise<{ status: number; contentType: string; text: string }> {
+    const query = params?.toString()
+    const url = `${base}${path}${query ? `?${query}` : ""}`
+    const headers: Record<string, string> = {
+      Authorization: `Bearer ${token}`,
+      Accept: "application/json, application/problem+json",
+    }
+    if (body !== undefined) headers["Content-Type"] = "application/json"
+    try {
+      const response = await fetchImpl(url, {
+        method,
+        headers,
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      })
+      return {
+        status: response.status,
+        contentType: response.headers.get("content-type") ?? "",
+        text: await response.text(),
+      }
+    } catch (cause) {
+      throw KansokuError.network(cause)
+    }
+  }
+
+  async function request<Schema extends z.ZodType>(
+    schema: Schema,
+    method: string,
+    path: string,
+    params?: URLSearchParams,
+    body?: unknown,
+  ): Promise<z.output<Schema>> {
+    const { status, contentType, text } = await send(method, path, params, body)
+    if (status < 200 || status >= 300) throw failureFrom(status, contentType, text)
+    const json = isJsonMedia(contentType) ? parseJson(text) : ({ ok: false } as const)
+    const parsed = json.ok ? schema.safeParse(json.value) : undefined
+    if (!parsed?.success) throw KansokuError.unparseable(status, text)
+    return parsed.data
+  }
+
+  /** A delete answers 200 with a boolean; only the status matters. */
+  async function deleteResource(path: string): Promise<void> {
+    const { status, contentType, text } = await send("DELETE", path)
+    if (status < 200 || status >= 300) throw failureFrom(status, contentType, text)
+  }
+
+  async function probe(path: string): Promise<HealthProbe> {
+    const { status, contentType, text } = await send("GET", path)
+    const json = parseJson(text)
+    const parsed = json.ok ? healthSchema.safeParse(json.value) : undefined
+    if (!parsed?.success) throw failureFrom(status, contentType, text)
+    return { httpStatus: status, health: parsed.data }
+  }
+
+  function run(query: MetricQuery): Promise<MetricResult> {
+    return request(metricResultSchema, "GET", routePath(query.route), toWireParams(query))
+  }
+
+  const metrics = Object.fromEntries(
+    METRIC_ROUTES.map((route) => [
+      camelRoute(route),
+      (query: Omit<MetricQuery, "route">) => run({ ...query, route } as MetricQuery),
+    ]),
+  ) as unknown as MetricMethods
+
+  return {
+    metrics: { ...metrics, run },
+    cohorts: {
+      list: (page?: PageArgs): Promise<RelayConnection<Cohort>> =>
+        request(cohortPage, "GET", "/cohorts", pageParams(page)),
+      create: (definition: CohortDefinition): Promise<Cohort> =>
+        request(cohortSchema, "POST", "/cohorts", undefined, definition),
+      get: (id: string): Promise<Cohort> => request(cohortSchema, "GET", `/cohorts/${id}`),
+      update: (id: string, definition: CohortDefinition): Promise<Cohort> =>
+        request(cohortSchema, "PUT", `/cohorts/${id}`, undefined, definition),
+      delete: (id: string): Promise<void> => deleteResource(`/cohorts/${id}`),
+      members: (id: string, args: DateRange & PageArgs): Promise<RelayConnection<string>> =>
+        request(memberPage, "GET", `/cohorts/${id}/members`, appendPage(rangeParams(args), args)),
+      /** Replaces the whole list; kansoku answers with the new size. */
+      replaceMembers: (id: string, userIds: string[]): Promise<CohortSize> =>
+        request(cohortSizeSchema, "PUT", `/cohorts/${id}/members`, undefined, { userIds }),
+      size: (id: string, range: DateRange): Promise<CohortSize> =>
+        request(cohortSizeSchema, "GET", `/cohorts/${id}/size`, rangeParams(range)),
+    },
+    definitions: {
+      list: (page?: PageArgs): Promise<RelayConnection<SavedMetric>> =>
+        request(savedMetricPage, "GET", "/metric-definitions", pageParams(page)),
+      create: (definition: CustomDefinition): Promise<SavedMetric> =>
+        request(savedMetricSchema, "POST", "/metric-definitions", undefined, definition),
+      get: (id: string): Promise<SavedMetric> =>
+        request(savedMetricSchema, "GET", `/metric-definitions/${id}`),
+      update: (id: string, definition: CustomDefinition): Promise<SavedMetric> =>
+        request(savedMetricSchema, "PUT", `/metric-definitions/${id}`, undefined, definition),
+      delete: (id: string): Promise<void> => deleteResource(`/metric-definitions/${id}`),
+    },
+    schemas: {
+      catalog: (): Promise<SchemaCatalog> => request(schemaCatalogSchema, "GET", "/v1/schemas"),
+    },
+    health: {
+      live: (): Promise<HealthProbe> => probe("/health/live"),
+      ready: (): Promise<HealthProbe> => probe("/health/ready"),
+    },
+  }
+}
+
+export type KansokuClient = ReturnType<typeof createKansokuClient>

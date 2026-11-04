@@ -28,7 +28,7 @@ export function filterGroupToJson(group: FilterGroup): MetricFilter {
 /** The inverse of `filterGroupToJson`, for wire filters such as cohort conditions. */
 export function filterGroupFromJson(filter: MetricFilter): FilterGroup {
   const terms = "or" in filter ? filter.or : [filter]
-  return { terms: terms.map((term) => ({ ...term })) }
+  return { terms: [...terms] }
 }
 
 function parsesAsJson(text: string): boolean {

@@ -178,7 +178,7 @@ describe("validateBounds", () => {
     const term = { dimension: "source", op: "eq" as const, value: "web" }
     const nine = Array.from({ length: 9 }, () => ({ terms: [term] }))
     expect(problemsOf({ ...base, filters: nine })).toContain("filters")
-    expect(problemsOf({ ...base, filters: [{ terms: Array(9).fill(term) }] })).toContain("filters")
+    expect(problemsOf({ ...base, filters: [{ terms: nine.map(() => term) }] })).toContain("filters")
     const mixedIn = { dimension: "source", op: "in" as const, value: ["a", 1] }
     expect(problemsOf({ ...base, filters: [{ terms: [mixedIn] }] })).toContain("filters")
     const huge = { dimension: "source", op: "eq" as const, value: "x".repeat(1025) }
@@ -270,11 +270,11 @@ describe("normalizeQuery", () => {
   })
 })
 
-describe("rangePresets", () => {
-  const preset = (id: string) => rangePresets.find((candidate) => candidate.id === id)
-  const text = (range: { from: CalendarDate; to: CalendarDate } | undefined) =>
-    `${range?.from.toString()}..${range?.to.toString()}`
+const preset = (id: string) => rangePresets.find((candidate) => candidate.id === id)
+const text = (range: { from: CalendarDate; to: CalendarDate } | undefined) =>
+  `${range?.from.toString()}..${range?.to.toString()}`
 
+describe("rangePresets", () => {
   it("computes the documented half-open ranges", () => {
     expect(text(preset("last-7-days")?.range(today, false))).toBe("2026-10-28..2026-11-04")
     expect(text(preset("this-month")?.range(today, false))).toBe("2026-11-01..2026-11-05")

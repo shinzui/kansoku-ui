@@ -48,10 +48,10 @@ export type DimensionParse =
   | { ok: false; error: string }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const BUILTINS: readonly string[] = [...BUILTIN_DIMENSIONS, ...ENRICHMENT_DIMENSIONS]
+const BUILTINS: ReadonlySet<string> = new Set([...BUILTIN_DIMENSIONS, ...ENRICHMENT_DIMENSIONS])
 
 export function parseDimension(text: string): DimensionParse {
-  if (BUILTINS.includes(text)) {
+  if (BUILTINS.has(text)) {
     return {
       ok: true,
       dimension: text as Dimension,
