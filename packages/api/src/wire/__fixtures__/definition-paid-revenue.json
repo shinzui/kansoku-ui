@@ -1,0 +1,10 @@
+{
+  "name": "paid_revenue",
+  "description": "Revenue from paid plans",
+  "eventNames": ["payment_completed"],
+  "aggregation": "sum",
+  "aggregationProperty": "amount",
+  "filters": ["prop:plan:eq:pro|prop:plan:eq:enterprise"],
+  "groupBy": ["prop:plan"],
+  "timeGrain": "day"
+}

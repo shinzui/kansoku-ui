@@ -1,0 +1,290 @@
+import { CalendarDate, parseDate } from "@internationalized/date"
+import { describe, expect, it } from "vitest"
+
+import { validateBounds } from "./bounds"
+import { formatDimension, parseDimension } from "./dimensions"
+import { filterGroupToGrammar, filterGroupToJson, parseFilterGrammar } from "./filters"
+import type { MetricQuery } from "./model"
+import { normalizeQuery } from "./normalize"
+import { rangePresets } from "./presets"
+import { fromSearch, metricQuerySearchSchema, toSearch } from "./search"
+import { toWireParams } from "./wire"
+
+const july = { from: parseDate("2026-07-01"), to: parseDate("2026-08-01") }
+const today = new CalendarDate(2026, 11, 4)
+
+function problemsOf(query: MetricQuery): string[] {
+  const result = validateBounds(query, today)
+  return result.ok ? [] : result.problems.map((problem) => problem.field)
+}
+
+describe("toWireParams", () => {
+  it("serializes the guide's filtered revenue example", () => {
+    const params = toWireParams({
+      ...july,
+      route: "revenue",
+      groupBy: ["source_service", "prop:plan"],
+      filters: [
+        { terms: [{ dimension: "prop:amount", op: "gt", value: 0 }] },
+        { terms: [{ dimension: "prop:plan", op: "in", value: ["pro", "enterprise"] }] },
+      ],
+    })
+    const expected = new URLSearchParams()
+    expected.set("from", "2026-07-01")
+    expected.set("to", "2026-08-01")
+    expected.set("groupBy", "source_service,prop:plan")
+    expected.append("filter", '{"dimension":"prop:amount","op":"gt","value":0}')
+    expected.append("filter", '{"dimension":"prop:plan","op":"in","value":["pro","enterprise"]}')
+    expect(params.toString()).toBe(expected.toString())
+    expect(params.toString()).toContain("groupBy=source_service%2Cprop%3Aplan&filter=")
+  })
+
+  it("serializes the guide's paths example with a CSV exclude", () => {
+    const params = toWireParams({
+      ...july,
+      route: "paths",
+      filters: [],
+      start: "signup_completed",
+      steps: 4,
+      top: 5,
+      exclude: ["page_view", "page_leave"],
+    })
+    expect(params.toString()).toBe(
+      "from=2026-07-01&to=2026-08-01&start=signup_completed&steps=4&top=5&exclude=page_view%2Cpage_leave",
+    )
+  })
+
+  it("repeats a funnel's exclude and joins its steps with commas", () => {
+    const params = toWireParams({
+      ...july,
+      route: "funnel",
+      filters: [],
+      steps: ["signup_started", "signup_completed"],
+      window: 86_400,
+      exclude: ["a", "b"],
+    })
+    expect(params.get("steps")).toBe("signup_started,signup_completed")
+    expect(params.getAll("exclude")).toEqual(["a", "b"])
+  })
+
+  it("never sends a grain the route rejects", () => {
+    const params = toWireParams({ ...july, route: "conversion", filters: [], timeGrain: "day" })
+    expect(params.has("timeGrain")).toBe(false)
+  })
+
+  it("encodes an OR group as one filter parameter", () => {
+    const params = toWireParams({
+      ...july,
+      route: "events",
+      filters: [
+        {
+          terms: [
+            { dimension: "source", op: "eq", value: "web" },
+            { dimension: "source", op: "eq", value: "app" },
+          ],
+        },
+      ],
+    })
+    expect(params.getAll("filter")).toEqual([
+      '{"or":[{"dimension":"source","op":"eq","value":"web"},{"dimension":"source","op":"eq","value":"app"}]}',
+    ])
+  })
+
+  it("omits the operand of set and unset", () => {
+    const json = filterGroupToJson({ terms: [{ dimension: "user:plan", op: "set", value: "x" }] })
+    expect(json).toEqual({ dimension: "user:plan", op: "set" })
+  })
+})
+
+describe("filter grammar", () => {
+  it.each([
+    "prop:plan:eq:pro|prop:plan:eq:enterprise",
+    "source:eq:web",
+    "cohort:eq:3fa85f64-5717-4562-b3fc-2c963f66afa6",
+    "organization:eq:workspace_123",
+    "user:company_size:gt:2",
+    "user:plan:set",
+    'prop:plan:in:["pro","enterprise"]',
+    'prop:code:eq:"123"',
+  ])("round-trips %s", (text) => {
+    expect(filterGroupToGrammar(parseFilterGrammar(text))).toBe(text)
+  })
+
+  it("reads shorthand operands as kansoku does", () => {
+    expect(parseFilterGrammar("user:company_size:gt:2").terms[0]?.value).toBe(2)
+    expect(parseFilterGrammar('prop:code:eq:"123"').terms[0]?.value).toBe("123")
+    expect(parseFilterGrammar("host:eq:a:b").terms[0]?.value).toBe("a:b")
+    expect(parseFilterGrammar("prop:paid:eq:true").terms[0]?.value).toBe(true)
+  })
+
+  it("uses the JSON form when an operand contains a pipe, and reads it back", () => {
+    const group = { terms: [{ dimension: "prop:note", op: "eq" as const, value: "a|b" }] }
+    const text = filterGroupToGrammar(group)
+    expect(text.startsWith("{")).toBe(true)
+    expect(parseFilterGrammar(text)).toEqual(group)
+  })
+
+  it("rejects text that is not a filter", () => {
+    expect(() => parseFilterGrammar("nonsense")).toThrow(/dimension:op:value/)
+  })
+})
+
+describe("dimensions", () => {
+  it("parses the five namespaces", () => {
+    for (const text of ["event_name", "channel", "prop:plan", "user:plan", "org:seats"]) {
+      const parsed = parseDimension(text)
+      expect(parsed.ok && formatDimension(parsed.parsed)).toBe(text)
+    }
+    expect(parseDimension("cohort:3fa85f64-5717-4562-b3fc-2c963f66afa6").ok).toBe(true)
+  })
+
+  it("rejects unknown names, empty names, and non-UUID cohorts", () => {
+    for (const text of ["sorce", "prop:", "cohort:not-a-uuid", "other:thing"]) {
+      expect(parseDimension(text).ok).toBe(false)
+    }
+  })
+})
+
+describe("validateBounds", () => {
+  const base: MetricQuery = { ...july, route: "events", filters: [] }
+
+  it("accepts a valid query", () => {
+    expect(validateBounds(base, today)).toEqual({ ok: true })
+  })
+
+  it("rejects a 367-day range and an empty range", () => {
+    expect(problemsOf({ ...base, to: july.from.add({ days: 367 }) })).toEqual(["range"])
+    expect(problemsOf({ ...base, to: july.from })).toEqual(["range"])
+    expect(problemsOf({ ...base, to: july.from.add({ days: 366 }) })).toEqual([])
+  })
+
+  it("applies the closed-day rule to users but not to events", () => {
+    const after = { from: today.subtract({ days: 7 }), to: today.add({ days: 1 }) }
+    expect(problemsOf({ route: "users", filters: [], ...after })).toEqual(["range"])
+    expect(problemsOf({ route: "events", filters: [], ...after })).toEqual([])
+    expect(problemsOf({ route: "users", filters: [], ...after, to: today })).toEqual([])
+  })
+
+  it("rejects grains the route does not take", () => {
+    expect(problemsOf({ ...base, route: "retention", timeGrain: "week" })).toEqual(["timeGrain"])
+    expect(problemsOf({ ...base, route: "experiments", timeGrain: "hour" })).toEqual(["timeGrain"])
+    expect(problemsOf({ ...base, route: "conversion", timeGrain: "day" })).toEqual(["timeGrain"])
+    expect(problemsOf({ ...base, route: "users", window: "rolling7", timeGrain: "week" })).toEqual([
+      "timeGrain",
+    ])
+  })
+
+  it("enforces the filter bounds", () => {
+    const term = { dimension: "source", op: "eq" as const, value: "web" }
+    const nine = Array.from({ length: 9 }, () => ({ terms: [term] }))
+    expect(problemsOf({ ...base, filters: nine })).toContain("filters")
+    expect(problemsOf({ ...base, filters: [{ terms: Array(9).fill(term) }] })).toContain("filters")
+    const mixedIn = { dimension: "source", op: "in" as const, value: ["a", 1] }
+    expect(problemsOf({ ...base, filters: [{ terms: [mixedIn] }] })).toContain("filters")
+    const huge = { dimension: "source", op: "eq" as const, value: "x".repeat(1025) }
+    expect(problemsOf({ ...base, filters: [{ terms: [huge] }] })).toContain("filters")
+    const unsetTerm = { dimension: "source", op: "unset" as const }
+    expect(problemsOf({ ...base, filters: [{ terms: [unsetTerm] }] })).toEqual([])
+    expect(problemsOf({ ...base, filters: [{ terms: [{ ...term, op: "gt" }] }] })).toContain(
+      "filters",
+    )
+  })
+
+  it("enforces funnel, retention, and path options", () => {
+    expect(problemsOf({ ...base, route: "funnel", steps: [] })).toContain("steps")
+    expect(problemsOf({ ...base, route: "funnel", steps: Array(21).fill("a") })).toContain("steps")
+    expect(problemsOf({ ...base, route: "funnel", steps: ["a"], exclude: ["a"] })).toContain(
+      "exclude",
+    )
+    expect(problemsOf({ ...base, route: "retention", days: [0] })).toContain("days")
+    expect(problemsOf({ ...base, route: "paths" })).toContain("start")
+    expect(problemsOf({ ...base, route: "paths", by: "route" })).toEqual([])
+    expect(problemsOf({ ...base, route: "paths", start: "a", steps: 11 })).toContain("steps")
+  })
+
+  it("enforces custom definitions", () => {
+    expect(problemsOf({ ...base, route: "custom" })).toEqual(
+      expect.arrayContaining(["events", "aggregation"]),
+    )
+    expect(problemsOf({ ...base, route: "custom", events: ["a"], aggregation: "sum" })).toContain(
+      "property",
+    )
+    expect(problemsOf({ ...base, route: "custom", metric: "m", events: ["a"] })).toContain("metric")
+    expect(problemsOf({ ...base, route: "custom", metric: "m" })).toEqual([])
+  })
+
+  it("rejects property grouping where it is unsupported", () => {
+    expect(problemsOf({ ...base, route: "conversion", groupBy: ["prop:plan"] })).toEqual([
+      "groupBy",
+    ])
+    expect(problemsOf({ ...base, route: "experiments", groupBy: ["source"] })).toEqual(["groupBy"])
+    expect(problemsOf({ ...base, route: "experiments", groupBy: ["user:plan"] })).toEqual([])
+  })
+})
+
+describe("search mirror", () => {
+  it("round-trips a query through JSON and the schema", () => {
+    const query: MetricQuery = {
+      ...july,
+      route: "funnel",
+      filters: [{ terms: [{ dimension: "source", op: "eq", value: "web" }] }],
+      groupBy: ["prop:plan"],
+      steps: ["a", "b"],
+      mode: "strict",
+    }
+    const parsed = metricQuerySearchSchema.parse(JSON.parse(JSON.stringify(toSearch(query))))
+    const back = fromSearch(parsed)
+    expect(back.from.toString()).toBe("2026-07-01")
+    expect(toWireParams(back).toString()).toBe(toWireParams(query).toString())
+  })
+
+  it("rejects an impossible date and an unknown route", () => {
+    const base = { from: "2026-02-31", to: "2026-03-01", route: "events" }
+    expect(metricQuerySearchSchema.safeParse(base).success).toBe(false)
+    const unknownRoute = { from: "2026-02-01", to: "2026-03-01", route: "nope" }
+    expect(metricQuerySearchSchema.safeParse(unknownRoute).success).toBe(false)
+  })
+
+  it("rejects an unknown dimension", () => {
+    const search = { from: "2026-02-01", to: "2026-03-01", route: "events", groupBy: ["sorce"] }
+    expect(metricQuerySearchSchema.safeParse(search).success).toBe(false)
+  })
+})
+
+describe("normalizeQuery", () => {
+  it("makes equal questions identical regardless of key order and spelled-out defaults", () => {
+    const plain: MetricQuery = { ...july, route: "retention", filters: [] }
+    const spelled: MetricQuery = {
+      filters: [],
+      cohort: "window",
+      mode: "on",
+      days: [1, 7, 14, 30],
+      timeGrain: "day",
+      includeBots: false,
+      route: "retention",
+      to: july.to,
+      from: july.from,
+    }
+    expect(JSON.stringify(normalizeQuery(plain))).toBe(JSON.stringify(normalizeQuery(spelled)))
+    expect(normalizeQuery({ ...plain, mode: "on_or_after" })).toHaveProperty("mode")
+  })
+})
+
+describe("rangePresets", () => {
+  const preset = (id: string) => rangePresets.find((candidate) => candidate.id === id)
+  const text = (range: { from: CalendarDate; to: CalendarDate } | undefined) =>
+    `${range?.from.toString()}..${range?.to.toString()}`
+
+  it("computes the documented half-open ranges", () => {
+    expect(text(preset("last-7-days")?.range(today, false))).toBe("2026-10-28..2026-11-04")
+    expect(text(preset("this-month")?.range(today, false))).toBe("2026-11-01..2026-11-05")
+    expect(text(preset("this-month")?.range(today, true))).toBe("2026-11-01..2026-11-04")
+    expect(text(preset("last-month")?.range(today, true))).toBe("2026-10-01..2026-11-01")
+    expect(text(preset("year-to-date")?.range(today, false))).toBe("2026-01-01..2026-11-05")
+  })
+
+  it("never produces an empty closed-day range on the first of the month", () => {
+    const first = new CalendarDate(2026, 11, 1)
+    expect(text(preset("this-month")?.range(first, true))).toBe("2026-10-31..2026-11-01")
+  })
+})

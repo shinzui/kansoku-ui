@@ -1,0 +1,4 @@
+{
+  "metric": "events",
+  "points": [{ "bucket": "2026-07-20", "group": { "source": "web" }, "value": 42 }]
+}

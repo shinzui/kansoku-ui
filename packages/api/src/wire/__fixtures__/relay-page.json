@@ -1,0 +1,14 @@
+{
+  "edges": [
+    {
+      "cursor": "Y3Vyc29yLTE",
+      "node": {
+        "id": "11111111-1111-4111-8111-111111111111",
+        "definition": { "name": "q3_beta", "kind": "static" },
+        "createdAt": "2026-07-01T00:00:00Z",
+        "updatedAt": "2026-07-01T00:00:00Z"
+      }
+    }
+  ],
+  "pageInfo": { "hasNextPage": false, "hasPreviousPage": false, "endCursor": "Y3Vyc29yLTE" }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "power_users",
+  "kind": "behavioural",
+  "conditions": [
+    {
+      "did": "feature_used",
+      "atLeast": 3,
+      "withinDays": 30,
+      "filters": [{ "dimension": "prop:feature", "op": "eq", "value": "export" }]
+    },
+    { "didNot": "subscription_cancelled", "withinDays": 90 }
+  ],
+  "traits": [{ "dimension": "user:plan", "op": "eq", "value": "pro" }]
+}

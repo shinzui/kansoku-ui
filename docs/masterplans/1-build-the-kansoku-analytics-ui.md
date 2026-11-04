@@ -217,8 +217,8 @@ Relevant cross-repository decisions, cited by their canonical Mori handles:
 
 | # | Title | Path | Hard Deps | Soft Deps | Status |
 |---|-------|------|-----------|-----------|--------|
-| 1 | Scaffold the workspace, design system, and application skeleton | docs/plans/1-scaffold-the-workspace-design-system-and-application-skeleton.md | None | None | Not Started |
-| 2 | Build the server-side kansoku connection and typed API layer | docs/plans/2-build-the-server-side-kansoku-connection-and-typed-api-layer.md | EP-1 | EP-3 | Not Started |
+| 1 | Scaffold the workspace, design system, and application skeleton | docs/plans/1-scaffold-the-workspace-design-system-and-application-skeleton.md | None | None | Complete |
+| 2 | Build the server-side kansoku connection and typed API layer | docs/plans/2-build-the-server-side-kansoku-connection-and-typed-api-layer.md | EP-1 | EP-3 | In Progress |
 | 3 | Provide a fake kansoku server and recorded fixtures for development and tests | docs/plans/3-provide-a-fake-kansoku-server-and-recorded-fixtures-for-development-and-tests.md | EP-1 | EP-2 M1 | Not Started |
 | 4 | Build the application shell with rail, right sidebar, footer, sheet, and tabs | docs/plans/4-build-the-application-shell-with-rail-right-sidebar-footer-sheet-and-tabs.md | EP-1 | EP-2 | Not Started |
 | 5 | Build the chart library on TanStack Charts | docs/plans/5-build-the-chart-library-on-tanstack-charts.md | EP-1, EP-2 M1 | EP-3 | Not Started |
