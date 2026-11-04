@@ -12,6 +12,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@internationalized/date": "3.12.4",
     "@kansoku-ui/api": "workspace:*",
     "@kansoku-ui/charts": "workspace:*",
     "@kansoku-ui/ui": "workspace:*",

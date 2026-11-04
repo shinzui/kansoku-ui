@@ -1,12 +1,6 @@
 {
   "$schema": "https://raw.githubusercontent.com/oxc-project/oxc/main/npm/oxlint/configuration_schema.json",
-  "plugins": [
-    "typescript",
-    "react",
-    "unicorn",
-    "oxc",
-    "import"
-  ],
+  "plugins": ["typescript", "react", "unicorn", "oxc", "import"],
   "categories": {
     "correctness": "error",
     "suspicious": "warn",
@@ -36,28 +30,19 @@
     "import/no-unassigned-import": [
       "warn",
       {
-        "allow": [
-          "**/*.css",
-          "@testing-library/jest-dom/vitest"
-        ]
+        "allow": ["**/*.css", "@testing-library/jest-dom/vitest"]
       }
     ],
     "eslint/no-underscore-dangle": [
       "warn",
       {
-        "allow": [
-          "__APP_VERSION__",
-          "__GIT_COMMIT__"
-        ]
+        "allow": ["__APP_VERSION__", "__GIT_COMMIT__"]
       }
     ]
   },
   "overrides": [
     {
-      "files": [
-        "packages/ui/src/components/**",
-        "packages/ui/src/hooks/**"
-      ],
+      "files": ["packages/ui/src/components/**", "packages/ui/src/hooks/**"],
       "rules": {
         "eslint/no-shadow": "off",
         "react/jsx-no-constructed-context-values": "off",
@@ -66,12 +51,7 @@
       }
     },
     {
-      "files": [
-        "**/e2e/**",
-        "**/test/**",
-        "**/*.test.ts",
-        "**/*.test.tsx"
-      ],
+      "files": ["**/e2e/**", "**/test/**", "**/*.test.ts", "**/*.test.tsx"],
       "rules": {
         "eslint/no-await-in-loop": "off"
       }

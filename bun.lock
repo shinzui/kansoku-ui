@@ -17,6 +17,7 @@
       "name": "@kansoku-ui/web",
       "version": "0.1.0",
       "dependencies": {
+        "@internationalized/date": "3.12.4",
         "@kansoku-ui/api": "workspace:*",
         "@kansoku-ui/charts": "workspace:*",
         "@kansoku-ui/ui": "workspace:*",
@@ -74,7 +75,13 @@
     "packages/testing": {
       "name": "@kansoku-ui/testing",
       "version": "0.0.0",
+      "dependencies": {
+        "@internationalized/date": "3.12.4",
+        "@kansoku-ui/api": "workspace:*",
+        "zod": "4.6.7",
+      },
       "devDependencies": {
+        "@types/bun": "1.4.2",
         "@types/node": "22.20.5",
         "typescript": "7.0.2",
         "vitest": "5.0.5",

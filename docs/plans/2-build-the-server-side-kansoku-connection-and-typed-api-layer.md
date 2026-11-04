@@ -11,6 +11,12 @@ provenance:
     model: "claude-fable-5-1"
     harness: "claude-code"
     at: 2026-11-04T14:37:41Z
+  revisions:
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-04T16:22:27Z
+      mode: "implement"
+      note: "Implemented through EP-3: API layer, fake kansoku, credential boundary check"
 ---
 
 # Build the server-side kansoku connection and typed API layer
@@ -47,33 +53,48 @@ plan depends on.
 
 ## Progress
 
-- [ ] M1 — Wire schemas and the query model: `packages/api/src/wire/*.ts` zod schemas for
+- [x] M1 — Wire schemas and the query model: `packages/api/src/wire/*.ts` zod schemas for
   every kansoku response shape, `packages/api/src/limits.ts`,
   `packages/api/src/errors.ts`, and `packages/api/src/query/*` (`MetricQuery`, dimensions,
   filters, `toWireParams`, `metricQuerySearchSchema`, `validateBounds`, presets) exist and
   `bun run test` passes parsing tests against the examples copied from kansoku's
   `query-metrics.md` and `events.json`. This is the milestone the MasterPlan names "EP-2
   M1"; EP-3 and EP-5 may start once it is accepted.
-- [ ] M2 — Typed client: `createKansokuClient` in `packages/api/src/client.ts` covers all
+  (2026-11-04: 44 wire and query tests pass, including the guide's revenue and paths examples.)
+- [x] M2 — Typed client: `createKansokuClient` in `packages/api/src/client.ts` covers all
   thirty-five operations plus the two health probes; vitest tests with a stubbed `fetch`
   prove success parsing, `application/problem+json` and Relay page errors becoming
   `KansokuError`, `;charset=utf-8` media acceptance, and 401/403 handling.
-- [ ] M3 — Connection registry: `@kansoku-ui/api/server` exports `loadConnections`,
+  (2026-11-04: `client.test.ts` passes, including `;charset=utf-8` media, problem and Relay errors, and 401/403.)
+- [x] M3 — Connection registry: `@kansoku-ui/api/server` exports `loadConnections`,
   `resolveConnection`, and `toConnectionSummary`; the three configuration forms parse, a
   malformed entry fails loudly, and a summary never contains the token (tested).
-- [ ] M4 — Server functions and query options: `apps/web/src/server/kansoku.ts`,
+  (2026-11-04: `connections.test.ts` passes; a malformed entry fails without echoing its token.)
+- [x] M4 — Server functions and query options: `apps/web/src/server/kansoku.ts`,
   `apps/web/src/lib/queries.ts`, `apps/web/src/lib/connection.tsx`, the
   `kansoku-ui.connection` cookie, and the `/dev/api` page work against a running kansoku or
   the fake; the production client bundle contains no connection-loading code.
-- [ ] M5 — Credential boundary check, first ADR, and improvement request: the `/dev/api`
+  (2026-11-04: `/dev/api` shows the connection, `live: ok, ready: ok`, and a point count; the built `.output/public` holds no `KANSOKU_CONNECTIONS`, `KANSOKU_SERVICE_TOKEN`, or `loadConnections`.)
+- [x] M5 — Credential boundary check, first ADR, and improvement request: the `/dev/api`
   page exercised in a browser against the fake server shows no token in the network log and
   the fake's request log shows the Bearer header; `docs/adr/0001-…` is written and validates;
   the `kansoku-ts-client` issue is filed and its URL recorded here.
+  (2026-11-04: `apps/web/e2e/fake/smoke.spec.ts` passes against the fake; ADR-1 validates; issue filed at https://github.com/shinzui/kansoku-ts-client/issues/1.)
 
 
 ## Surprises & Discoveries
 
-(None yet.)
+- A funnel's `exclude` repeats (`exclude=a&exclude=b`), while paths' `exclude` is a single CSV value:
+  kansoku's served API declares them differently and the guide says "only `filter` and funnel `exclude`
+  may repeat". `toWireParams` follows that, rather than this plan's "joined with commas" for both.
+- `PUT /cohorts/{id}/members` answers `CohortSize` and `DELETE` answers a JSON boolean, per the OpenAPI
+  document. `cohorts.replaceMembers` returns the new size.
+- `MetricPoint.bucket` is optional in the OpenAPI document, so `metricPoint` defaults an absent bucket to
+  null: consumers only ever see `string | null`.
+- Hour buckets from kansoku are `toString(toStartOfHour(...))`, so `2026-07-01 13:00:00` (space, no zone,
+  UTC), not ISO. Week buckets are Mondays and may precede `from`. EP-5's bucket parsing must accept these.
+- Keys of `MetricQueryOf<Route>` cannot use `Extract`, because several routes share a union variant;
+  it narrows `route` as well.
 
 
 ## Decision Log
@@ -111,10 +132,26 @@ plan depends on.
   are grammar strings by contract, so EP-8's editor needs both directions.
   Date: 2026-11-04
 
+- Decision: `Dimension` is a template-literal union (`"source" | \`prop:${string}\` | …`) rather than a
+  branded string.
+  Rationale: literals type-check as written, `"sorce"` does not, and no plan needs a cast; `parseDimension`
+  still validates text from elsewhere, including the cohort UUID the type cannot express.
+  Date: 2026-11-04
+
+- Decision: `runMetric` is a POST server function although it only reads, and the package also exports
+  `./query` and `./wire` entries beside the root and `./server`.
+  Rationale: 16 KiB of filter JSON, encoded again into a URL, exceeds a server's request-line limit; EP-7
+  imports `@kansoku-ui/api/query`. `getConnectionState` joins the planned functions so a deployment with no
+  configuration renders guidance from the root route instead of crashing it.
+  Date: 2026-11-04
+
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+Complete on 2026-11-04. The browser reaches kansoku only through typed server functions; the credential
+boundary is executable as `apps/web/e2e/fake/smoke.spec.ts`. The real-kansoku repetition of the boundary
+check is deferred to the Phase 3 release gate, where a local instance is required anyway. No friction
+entries were recorded under this plan.
 
 
 ## Context and Orientation

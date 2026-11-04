@@ -1,3 +1,4 @@
+import { Card, CardContent, CardHeader, CardTitle } from "@kansoku-ui/ui/components/card"
 /// <reference types="vite/client" />
 import { Toaster } from "@kansoku-ui/ui/components/sonner"
 import type { QueryClient } from "@tanstack/react-query"
@@ -5,6 +6,8 @@ import { createRootRouteWithContext, HeadContent, Outlet, Scripts } from "@tanst
 import { TanStackRouterDevtools } from "@tanstack/react-router-devtools"
 import { useEffect } from "react"
 
+import { ConnectionProvider } from "@/lib/connection"
+import { getConnectionState } from "@/server/kansoku"
 import { getThemePreference } from "@/server/theme"
 import { ThemeProvider, useTheme } from "@/shell/theme"
 import { resolveOnServer, type Theme } from "@/shell/theme-preference"
@@ -20,13 +23,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     links: [{ rel: "stylesheet", href: appCss }],
   }),
-  loader: async () => ({ theme: await getThemePreference() }),
+  loader: async () => {
+    const [theme, connections] = await Promise.all([getThemePreference(), getConnectionState()])
+    return { theme, connections }
+  },
+  // The cookies only change through router.invalidate(), which reloads regardless.
+  staleTime: Number.POSITIVE_INFINITY,
   component: RootComponent,
   shellComponent: RootDocument,
 })
 
 function RootDocument({ children }: { children: React.ReactNode }) {
-  const theme: Theme = Route.useLoaderData({ select: (data) => data.theme }) ?? "light"
+  const theme: Theme = Route.useLoaderData()?.theme ?? "light"
   return (
     <html lang="en" className={resolveOnServer(theme) === "dark" ? "dark" : undefined}>
       <head>
@@ -58,5 +66,28 @@ function useHydrationMarker() {
 
 function RootComponent() {
   useHydrationMarker()
-  return <Outlet />
+  const { connections } = Route.useLoaderData()
+  if (connections.activeId === null) {
+    return <ConnectionsRequired reason={connections.configurationError} />
+  }
+  return (
+    <ConnectionProvider all={connections.all} activeId={connections.activeId}>
+      <Outlet />
+    </ConnectionProvider>
+  )
+}
+
+function ConnectionsRequired({ reason }: { reason: string | null }) {
+  return (
+    <main className="mx-auto max-w-2xl p-8">
+      <Card>
+        <CardHeader>
+          <CardTitle>No kansoku connection</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-2 text-sm">
+          <p>{reason ?? "The server has no connections configured."}</p>
+        </CardContent>
+      </Card>
+    </main>
+  )
 }
