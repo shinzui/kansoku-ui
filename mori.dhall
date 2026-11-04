@@ -16,6 +16,60 @@ in  Schema.Project::{
       }
     , repos =
       [ Schema.Repo::{ name = "kansoku-ui", github = Some "shinzui/kansoku-ui" } ]
+    , packages =
+      [ Schema.Package::{
+        , name = "@kansoku-ui/web"
+        , type = Schema.PackageType.Application
+        , language = Schema.Language.TypeScript
+        , path = Some "apps/web"
+        , runtime = { deployable = True, exposesApi = False }
+        , description = Some "TanStack Start application and the only caller of the kansoku API"
+        }
+      , Schema.Package::{
+        , name = "@kansoku-ui/ui"
+        , type = Schema.PackageType.Library
+        , language = Schema.Language.TypeScript
+        , path = Some "packages/ui"
+        , description = Some "shadcn/ui components on the React Aria base, Paper Mono, and theme tokens"
+        }
+      , Schema.Package::{
+        , name = "@kansoku-ui/api"
+        , type = Schema.PackageType.Library
+        , language = Schema.Language.TypeScript
+        , path = Some "packages/api"
+        , description = Some "Kansoku wire schemas, typed client, query model, and connection registry"
+        }
+      , Schema.Package::{
+        , name = "@kansoku-ui/charts"
+        , type = Schema.PackageType.Library
+        , language = Schema.Language.TypeScript
+        , path = Some "packages/charts"
+        , description = Some "Charts from kansoku metric results on TanStack Charts"
+        }
+      , Schema.Package::{
+        , name = "@kansoku-ui/testing"
+        , type = Schema.PackageType.Library
+        , language = Schema.Language.TypeScript
+        , path = Some "packages/testing"
+        , description = Some "Fake kansoku server and recorded fixtures"
+        }
+      ]
+    , okfBundles =
+      [ Schema.OkfBundle::{
+        , name = "adrs"
+        , path = "docs/adr"
+        , okfVersion = "0.2"
+        , profile = Some "docs/adr/profile.dhall"
+        , description = Some "Durable architecture decisions for the kansoku analytics UI"
+        }
+      , Schema.OkfBundle::{
+        , name = "friction-log"
+        , path = "docs/friction-log"
+        , okfVersion = "0.2"
+        , profile = Some "docs/friction-log/profile.dhall"
+        , description = Some "Friction met while implementing plans, before triage into bug reports and requests"
+        }
+      ]
     , dependencies = [ "shinzui/kansoku" ]
     , dependencyRefs =
       [ Schema.MoriRef::{ namespace = "shinzui", name = "kansoku" } ]

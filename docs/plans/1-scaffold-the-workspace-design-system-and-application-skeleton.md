@@ -17,6 +17,11 @@ provenance:
       at: 2026-11-04T15:22:46Z
       mode: "update"
       note: "Container images built with nix2container; seihou nix.bun2nix option enabled on the scaffold"
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-04T16:04:45Z
+      mode: "implement"
+      note: "EP-1 implemented: workspace, design system, app skeleton, entry points, knowledge bundles"
 ---
 
 # Scaffold the workspace, design system, and application skeleton
@@ -58,34 +63,58 @@ chart is built here; those belong to the sibling plans listed in the MasterPlan.
 
 ## Progress
 
-- [ ] M1 — Workspace and toolchain: root `package.json` with `workspaces`, shared
+- [x] M1 — Workspace and toolchain: root `package.json` with `workspaces`, shared
   `tsconfig.base.json`, per-package `tsconfig.json`, oxlint and oxfmt configuration, the
   root vitest configuration, and the empty-but-wired `packages/api`, `packages/charts`, and
   `packages/testing` manifests exist; `bun install` and `bun run check` succeed on a tree
   with no application code yet.
-- [ ] M2 — Design system package: `packages/ui` (`@kansoku-ui/ui`) is generated from the
+  (2026-11-04: `bun install`, `bun run check`, and `bun run test` clean with no tests.)
+- [x] M2 — Design system package: `packages/ui` (`@kansoku-ui/ui`) is generated from the
   shadcn React Aria base in the `aria-nova` style, ships the initial component set, the
   vendored Paper Mono variable font with its OFL licence and checksums, the light and dark
   oklch tokens, and the hand-written `router-provider.tsx`; `bun run test` renders the
   Button through vitest and passes.
-- [ ] M3 — Application skeleton: `apps/web` (`@kansoku-ui/web`) builds with Vite 8, the
+  (2026-11-04: 35 aria-nova components generated; the Button test passes; both font checksums `OK` and equal to keiro-ui's.)
+- [x] M3 — Application skeleton: `apps/web` (`@kansoku-ui/web`) builds with Vite 8, the
   TanStack Start plugin, nitro, and Tailwind 4; `bun run dev` serves the placeholder page in
   Paper Mono, light by default, with a theme toggle backed by the `kansoku-ui.theme`
   cookie, a Button, and a Sheet; `bun run build` writes `.output/server/index.mjs` and
   `bun run start` serves the same page; the Playwright smoke test passes.
-- [ ] M4 — Developer entry points: `justfile`, `flake.module.nix` adding Node 22 to the dev
+  (2026-11-04: dev and `node .output/server/index.mjs` serve the page, with `class="dark"` in the SSR HTML for the dark cookie; Playwright `1 passed`.)
+- [x] M4 — Developer entry points: `justfile`, `flake.module.nix` adding Node 22 to the dev
   shell, `.gitignore` additions, and a README quickstart exist; `nix develop -c bun run
   check` succeeds.
-- [ ] M5 — Knowledge bundles: `docs/adr/` is bootstrapped with the shared
+  (2026-11-04: `nix develop -c node --version` prints v22.23.3; `nix develop -c bun run check` clean.)
+- [x] M5 — Knowledge bundles: `docs/adr/` is bootstrapped with the shared
   architecture-decision profile pinned to okf-profiles `v0.20.0`, `docs/friction-log/` is
   bootstrapped by the friction script, and `mori.dhall`, which already declares the project identity, repository, and
   dependency on `shinzui/kansoku`, gains the five packages and both bundles; `okf validate` on
   each bundle and `mori validate` pass.
+  (2026-11-04: both `okf validate` runs report `OK: 0 concepts`; `mori validate --check-deps` valid.)
 
 
 ## Surprises & Discoveries
 
-(None yet.)
+- `okf-profiles` `v0.23.0` is published on GitHub (the local checkout simply lags at `v0.20.0`),
+  so `record-friction.ts init` used its default registry; the friction descriptor is already a
+  hash-pinned remote import and needs no repin, and nothing was written about a repin in
+  `docs/friction-log/log.md`.
+- Pins moved under the release-age gate: `react-resizable-panels` is 4.15.0 (4.15.1 was published
+  2026-10-28T23:54Z and had not cleared the gate when EP-1 ran), and `nitro` is
+  `3.0.260903-beta`, the newest prerelease past the gate. `bun run build` emits
+  `apps/web/.output/server/index.mjs` with that pair. `bunfig.toml` sets `exact = true` so any
+  later `bun add` also pins exactly.
+- The root `tsconfig.json` includes `*.ts` only, not `agents`: the seihou-managed planning scripts
+  do not pass `noUncheckedIndexedAccess`, and their upstream owns them. The root `typecheck` script
+  also runs the root `tsc --noEmit` so `vitest.config.ts` stays checked.
+- `passWithNoTests` is only valid in the root vitest configuration; `defineProject` rejects it.
+  oxlint rejects both an empty file and `export {}`, so each placeholder `src/index.ts` exports its
+  package name until the owning plan replaces it.
+- A server-rendered page is visible before it is interactive, so a Playwright click can land before
+  hydration and be lost (the Sheet did not open). `__root.tsx` sets `html[data-hydrated]` in an
+  effect and browser tests wait for it; EP-4's `gotoShell` helper should do the same.
+- The registry's `Sheet` is itself the modal content (`SheetContent` is an alias of it), so the
+  composition is `<SheetTrigger><Button /><Sheet side="right">…</Sheet></SheetTrigger>`.
 
 
 ## Decision Log
@@ -133,7 +162,10 @@ chart is built here; those belong to the sibling plans listed in the MasterPlan.
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+Complete on 2026-11-04. A fresh clone installs, checks, tests, and builds; the placeholder page is
+server-rendered in Paper Mono with a cookie-backed theme, a Button, and a right Sheet. Every later
+plan now has its package manifest, UI import boundary, scripts, Playwright configuration, and
+knowledge bundles. No friction entries were recorded under this plan.
 
 
 ## Context and Orientation

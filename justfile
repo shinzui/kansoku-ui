@@ -1,33 +1,63 @@
-# Task runner for this Bun + TypeScript project.
-# Tools (bun, oxlint, oxfmt, tsc) are provided by the Nix dev shell.
+# Task runner for kansoku-ui. Tools (bun, node) come from the Nix dev shell.
 
 # List available recipes
 default:
     @just --list
 
-# Install dependencies with Bun
+# Install workspace dependencies
 install:
     bun install
 
-# Type-check the project without emitting output
+# Start the application on http://localhost:3000
+dev:
+    bun run dev
+
+# Build the production Node server
+build:
+    bun run build
+
+# Serve the production build
+start:
+    bun run start
+
+# Type-check every package
 typecheck:
-    tsc --noEmit
-
-# Format sources in place (strips semicolons, sorts imports)
-format:
-    oxfmt --write .
-
-# Verify formatting without writing (CI mode)
-format-check:
-    oxfmt --check .
+    bun run typecheck
 
 # Lint sources with oxlint
 lint:
-    oxlint
+    bun run lint
 
 # Lint and auto-fix where possible
 lint-fix:
-    oxlint --fix
+    bun run lint:fix
 
-# Run all checks: typecheck, lint, and formatting
-check: typecheck lint format-check
+# Format sources in place
+format:
+    bun run format
+
+# Verify formatting without writing
+format-check:
+    bun run format:check
+
+# Run typecheck, lint, and format check
+check:
+    bun run check
+
+# Run the vitest suites
+test:
+    bun run test
+
+# Run the Playwright suites
+test-e2e:
+    bun run test:e2e
+
+# Start the fake kansoku server on port 8090
+fake:
+    bun run fake
+
+# Validate the knowledge bundles and the Mori declaration
+docs-check:
+    okf validate docs/adr --strict --profile docs/adr/profile.dhall --profile-enforce --log-enforce
+    okf validate docs/friction-log --strict --profile docs/friction-log/profile.dhall --profile-enforce --log-enforce
+    mori validate
