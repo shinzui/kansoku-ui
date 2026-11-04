@@ -101,8 +101,8 @@ application, the initiative is done.
 
 - Decision: Container images are built with nix2container, pinned to the revision kansoku
   and keiro-ui share (`github:nlewo/nix2container/e503eb81630a0c5d7ec244e08e0733650235d8f1`, v1.1.0) and declared by the seihou
-  `nix-bun-flake` module from version 0.6.0 (implemented 2026-11-04 at this initiative's
-  request, release pending) as an always-locked input with a Linux-guarded `dockerImage`
+  `nix-bun-flake` module from version 0.6.0 (released and adopted 2026-11-04 at this
+  initiative's request) as an always-locked input with a Linux-guarded `dockerImage`
   example; the Nix build helpers come from the module's `nix.bun2nix` option
   (`packages.bun2nix`, enabled 2026-11-04), not from a hand-copied patch; `pkgs.dockerTools`
   is not used.
@@ -196,15 +196,15 @@ module declares that input from version 0.6.0, always locked and following the m
 nixpkgs, exactly as `nix-haskell-flake` 0.37.0 does, and its regenerated
 `flake.module.nix.example` carries a commented, Linux-guarded `buildImage` block (output
 `dockerImage`, a `nodejs_22` runtime layer, an application layer wrapping `packages.default`,
-`User = "65532:65532"`, entrypoint `${app}/server/index.mjs`, no `copyToRoot`); 0.6.0 was
-implemented on 2026-11-04 at this initiative's request and is unreleased at the time of
-writing, so check `seihou outdated` first. This plan keeps the example's `dockerImage` name so
+`User = "65532:65532"`, entrypoint `${app}/server/index.mjs`, no `copyToRoot`); 0.6.0 was released on 2026-11-04 at this initiative's request and this repository adopted it
+the same day (`seihou update nix-bun-flake --json`, the first run through the module's
+remote-fetch path: three managed files updated, no conflicts), so `flake.nix` already declares
+the input and `flake.lock` carries its node. This plan keeps the example's `dockerImage` name so
 the family's flakes agree. One pitfall the module's author reproduced binds this plan: a
 project that hand-adds `nix2container` to `flake.nix` and then runs `seihou update` ends up
 with the input declared twice (no conflict marker) and Nix fails with `attribute
-'nix2container.inputs.nixpkgs.follows' already defined`, so the input is never added by hand
-while the module release is available, and a hand-added fallback is removed before any later
-module update. nix2container builds an image description from Nix store
+'nix2container.inputs.nixpkgs.follows' already defined`, so the input is never added by hand; a newer module release is adopted through `seihou
+update nix-bun-flake` only. nix2container builds an image description from Nix store
 paths without producing a tarball: `buildLayer` makes one stable runtime layer from
 `nodejs_22`, `buildImage` adds the application layer, and the result's `copyToDockerDaemon`,
 `copyToPodman`, `copyToRegistry`, and `copyTo` apps (backed by its `skopeo-nix2container`)
@@ -274,13 +274,14 @@ Generate `bun-deps.nix` at the repository root with `bun2nix --lock-file bun.loc
 --var nix.bun2nix=true` after `--dry-run --diff` shows no conflicts. The
 `gitCommit` input is `inputs.self.rev or inputs.self.dirtyRev or "unknown"`.
 
-**M3 — Container image.** Confirm with `seihou outdated` that `nix-bun-flake` 0.6.0 or later
-is installed, then run `seihou update nix-bun-flake` (review `--dry-run` first): it declares
-the `nix2container` input in `flake.nix`, refreshes `flake.lock`, and regenerates
-`flake.module.nix.example` with the image block. Do not add the input by hand beforehand (see
-Context for the duplicate-declaration failure); only if the release is still unavailable, add
-it pinned to the revision above with `inputs.nixpkgs.follows = "nixpkgs"`, run `nix flake
-lock`, and remove it again before the next module update. Copy the example's commented block
+**M3 — Container image.** The module update to 0.6.0 was applied on 2026-11-04, so
+`flake.nix` already declares the `nix2container` input, `flake.lock` has its node, and
+`flake.module.nix.example` carries the commented image block; confirm with `grep -n
+nix2container flake.nix flake.lock`. Never add the input by hand (see Context for the
+duplicate-declaration failure); if `seihou outdated` offers a newer module, adopt it with
+`seihou update nix-bun-flake` (`--dry-run` first; pass `--json` when running
+non-interactively, because the interactive confirmation cancels without a terminal). Copy the
+example's commented block
 into `flake.module.nix` and adapt it: wrap `config.packages.kansoku-ui` instead of
 `packages.default`, point the entrypoint at `${app}/share/kansoku-ui/server/index.mjs`
 (where M2's package installs `.output`), keep `runtimeLayer = nix2container.buildLayer {

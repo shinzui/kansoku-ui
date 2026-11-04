@@ -119,8 +119,8 @@ tested without ClickHouse, a shell and a chart library that every analysis compo
 the analyses themselves, then packaging.
 
 **Phase 1 — foundation (EP-1, EP-2, EP-3).** The workspace, `packages/ui`, the Start
-application skeleton, and the repository's knowledge bundles (`docs/adr`,
-`docs/friction-log`, `mori.dhall`) are built once (EP-1). The API layer (EP-2) is the one
+application skeleton, and the repository's knowledge bundles (`docs/adr`, `docs/friction-log`, and the packages and bundles in the owner's `mori.dhall`)
+are built once (EP-1). The API layer (EP-2) is the one
 place where kansoku's wire contract becomes TypeScript: zod schemas for every response, a
 typed client, the metric query model that the explorer and the behavioural analyses both
 serialize, the server-side connection registry, and the Start server functions through which
@@ -294,11 +294,11 @@ the Nix dev shell provides beside bun (EP-1 adds `nodejs_22` through
 `bunProject.extraDevPackages` in `flake.module.nix`, the unmanaged hook the seihou module
 reserves). The seihou `nix-bun-flake` module's `nix.bun2nix` option is enabled (2026-11-04), so
 `nix/bun2nix-module.nix` exposes the lockfile-v2-patched `packages.bun2nix` in the dev shell for
-EP-10's Nix package; `nix-bun-flake` 0.6.0 (implemented 2026-11-04 at this initiative's request, release
-pending) declares `nix2container` as an always-locked input (`github:nlewo/nix2container/e503eb81630a0c5d7ec244e08e0733650235d8f1`,
+EP-10's Nix package; `nix-bun-flake` 0.6.0 (released 2026-11-04 at this initiative's request and adopted the same
+day) declares `nix2container` as an always-locked input (`github:nlewo/nix2container/e503eb81630a0c5d7ec244e08e0733650235d8f1`,
 v1.1.0, the revision kansoku and keiro-ui share) with a Linux-guarded `dockerImage` example in
-`flake.module.nix.example`; EP-10 adopts it with `seihou update nix-bun-flake` and never adds
-the input by hand first, because the update would then declare it twice. TanStack Start's documentation warns that `verbatimModuleSyntax` can leak server
+`flake.module.nix.example`; `flake.nix` already carries the input, and EP-10 never adds it by hand, because a module
+update would then declare it twice. TanStack Start's documentation warns that `verbatimModuleSyntax` can leak server
 code into client bundles; the seihou-managed root `tsconfig.json` enables it, so EP-1 moves
 the shared options into `tsconfig.base.json`, keeps `verbatimModuleSyntax` on for packages,
 and turns it off in `apps/web/tsconfig.json`.
@@ -632,12 +632,15 @@ observable acceptance:
 ## Surprises & Discoveries
 
 - 2026-11-04: `nix-bun-flake` 0.5.0 had no nix2container support (only `nix-haskell-flake`
-  0.37.0 did); asking the seihou-modules session produced 0.6.0, unreleased at the time of
-  writing, with the input always locked and a `dockerImage` example. Its author reproduced a
+  0.37.0 did); asking the seihou-modules session produced 0.6.0 the same day, which this repository
+  adopted with `seihou update nix-bun-flake --json`: the input is always locked and a
+  `dockerImage` example ships in `flake.module.nix.example`. Its author reproduced a
   pitfall that binds EP-10: a project that hand-adds `nix2container` to `flake.nix` and then
   runs `seihou update` ends with the input declared twice and Nix failing with `attribute
-  'nix2container.inputs.nixpkgs.follows' already defined`. EP-10 therefore adopts the module's
-  input and adds it by hand only while the release is unavailable, removing it before updating.
+  'nix2container.inputs.nixpkgs.follows' already defined`. EP-10 therefore relies on the module's input and never adds it by hand.
+- 2026-11-04: the owner added `mori.dhall` (project identity with a `stableId`, the GitHub
+  repository, and the dependency on `shinzui/kansoku`) and `mori/repo-id` after the plans were
+  drafted; EP-1 M5 now extends that file with packages and bundles instead of writing it.
 
 
 ## Decision Log
@@ -702,7 +705,8 @@ observable acceptance:
   init documentation.architectureDecisions` pinned to okf-profiles `v0.20.0`,
   `docs/friction-log` with `record-friction.ts init` (using the local okf-profiles checkout
   as registry until the `v0.23.0` release that first exports the friction profile exists,
-  then repinned), and a `mori.dhall` declaring the project, its packages, and both bundles.
+  then repinned), and extending the owner's `mori.dhall` (project identity declared on
+  2026-11-04) with its packages and both bundles.
   Rationale: The repository is new and has no ADR corpus to migrate, so the adoption
   blueprint does not apply; the MasterPlan requires ADRs from EP-2 onward and friction
   records from EP-1 onward, so the bundles must exist before any other plan runs.
@@ -719,8 +723,7 @@ observable acceptance:
 
 - Decision: Container images are built with nix2container (pinned to
   `github:nlewo/nix2container/e503eb81630a0c5d7ec244e08e0733650235d8f1`, v1.1.0), declared by
-  `nix-bun-flake` from version 0.6.0 (requested from the seihou-modules session and
-  implemented the same day; release pending) with the family's `dockerImage` output name,
+  `nix-bun-flake` from version 0.6.0 (requested from the seihou-modules session, released, and adopted the same day) with the family's `dockerImage` output name,
   and the Nix build helpers come from the seihou `nix-bun-flake` module's
   `nix.bun2nix` option, enabled on 2026-11-04 on the clean scaffold.
   Rationale: User directive ("we'll use nix2container to create a container"); the module was

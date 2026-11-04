@@ -50,8 +50,9 @@ framework: the server produces the first HTML and the browser then takes over), 
 class is already correct in the first byte the browser receives.
 
 The plan also creates the repository's knowledge bundles: `docs/adr/` for architecture
-decision records, `docs/friction-log/` for friction entries, and a `mori.dhall` that
-declares the project to Mori, the cross-repository registry. No screen, data access, or
+decision records and `docs/friction-log/` for friction entries, and extends the existing
+`mori.dhall` (the project's declaration to Mori, the cross-repository registry) with the
+workspace packages and both bundles. No screen, data access, or
 chart is built here; those belong to the sibling plans listed in the MasterPlan.
 
 
@@ -77,9 +78,9 @@ chart is built here; those belong to the sibling plans listed in the MasterPlan.
   check` succeeds.
 - [ ] M5 — Knowledge bundles: `docs/adr/` is bootstrapped with the shared
   architecture-decision profile pinned to okf-profiles `v0.20.0`, `docs/friction-log/` is
-  bootstrapped by the friction script, and `mori.dhall` declares the project, repository,
-  five packages, dependency on `shinzui/kansoku`, and both bundles; `okf validate` on each
-  bundle and `mori validate` pass.
+  bootstrapped by the friction script, and `mori.dhall`, which already declares the project identity, repository, and
+  dependency on `shinzui/kansoku`, gains the five packages and both bundles; `okf validate` on
+  each bundle and `mori validate` pass.
 
 
 ## Surprises & Discoveries
@@ -122,8 +123,8 @@ chart is built here; those belong to the sibling plans listed in the MasterPlan.
   Date: 2026-11-04
 
 - Decision: The knowledge bundles are bootstrapped here with `okf profile init` (ADRs) and
-  `record-friction.ts init` (friction), and `mori.dhall` is written by hand from the
-  `kansoku-ts-client` and `keiro-ui` examples.
+  `record-friction.ts init` (friction), and the owner's `mori.dhall` (created 2026-11-04 with the project identity) is extended by
+  hand with packages and bundles following the `kansoku-ts-client` and `keiro-ui` examples.
   Rationale: Fixed by the MasterPlan: the repository is new, so the ADR adoption blueprint
   (which migrates an existing corpus) does not apply, and EP-2 writes the first ADR as soon
   as this plan completes.
@@ -145,11 +146,16 @@ width 100, sorted imports), `justfile`, `flake.nix` with `nix/bun.nix`, `nix/too
 `nix/tooling-sources.json` (TypeScript 7.0.2, oxlint 1.87.0, oxfmt 0.72.0 as fixed-output
 archives), `nix/pre-commit.nix` (oxlint and oxfmt hooks), `nix/bun2nix-package.nix` and
 `nix/bun2nix-module.nix` (the module's opt-in bun2nix helpers, enabled on 2026-11-04 with
-`seihou run nix-bun-flake --var nix.bun2nix=true`; they expose `packages.bun2nix` in the dev
-shell and only the packaging plan uses them), `flake.module.nix.example`,
+`seihou run nix-bun-flake --var nix.bun2nix=true`; they expose `packages.bun2nix` in the dev shell and only the packaging plan uses them; the
+module is at version 0.6.0, whose `flake.nix` also declares the `nix2container` input the
+packaging plan builds images with), `flake.module.nix.example`,
 `.envrc`, `.seihou/` (the manifest of the **seihou** scaffolding tool that generated these
 files), `mina.kdl`, and `agents/skills/` (the planning skills and their scripts). There is
-no `src/`, no `docs/adr/`, no `docs/friction-log/`, and no `mori.dhall`. The files
+no `src/`, no `docs/adr/`, and no `docs/friction-log/`. `mori.dhall` exists but holds only the
+project identity (name `kansoku-ui`, namespace `shinzui`, a `stableId`, type `Application`,
+language `TypeScript`, lifecycle `Experimental`, domains `Analytics` and `Frontend`), the
+GitHub repository, and the dependency on `shinzui/kansoku`; `mori/repo-id` holds the repository
+identifier. The files
 `package.json`, `tsconfig.json`, `.oxlintrc.json`, `.oxfmtrc.json`, `justfile`, `.gitignore`,
 and `flake.nix` are owned by the seihou module `nix-bun-flake` (see
 `.seihou/manifest.json`, strategies `template` and `copy`). Editing them is allowed and
@@ -437,18 +443,14 @@ agents/skills/exec-plan/record-friction.ts init`; the script defaults to okf-pro
 `--registry "$(mori path mori://shinzui/okf-profiles)/package.dhall"` as
 `agents/skills/exec-plan/FRICTION.md` instructs, and note in `docs/friction-log/log.md`
 that the descriptor imports a local checkout and must be repinned to the remote `v0.23.0`
-import (then `dhall freeze`) once that release exists. Write `mori.dhall` modelled on
-`/Users/shinzui/Keikaku/bokuno/keiro-ui/mori.dhall` (schema import, `project` identity with
-name `kansoku-ui`, namespace `shinzui`, type `Application`, language `TypeScript`, lifecycle
-`Experimental`, domains `["Analytics", "Frontend"]`, `repos` with `github = Some
-"shinzui/kansoku-ui"`) and on `../kansoku-ts-client/mori.dhall` for the `packages` list
+import (then `dhall freeze`) once that release exists. Extend the existing `mori.dhall`, leaving its `project` block (including `stableId`),
+`repos`, `dependencies`, and `dependencyRefs` untouched: add the `packages` list modelled on
+`../kansoku-ts-client/mori.dhall`
 (`@kansoku-ui/web` as `Application`, `@kansoku-ui/ui`, `@kansoku-ui/api`,
-`@kansoku-ui/charts`, `@kansoku-ui/testing` as `Library`, with `path`), `dependencies =
-["shinzui/kansoku"]` with a `dependencyRefs` `MoriRef`, and `okfBundles` for `adrs`
+`@kansoku-ui/charts`, `@kansoku-ui/testing` as `Library`, with `path`), and `okfBundles` modelled on `/Users/shinzui/Keikaku/bokuno/keiro-ui/mori.dhall` for `adrs`
 (`docs/adr`, `okfVersion "0.2"`, `profile = Some "docs/adr/profile.dhall"`) and
-`friction-log` (`docs/friction-log`, its profile). Use the newest `mori-schema` import the
-registry accepts (`mori registry upgrade-schema --help` shows how to pick it; keiro-ui's
-import is a valid fallback).
+`friction-log` (`docs/friction-log`, its profile). Keep the schema import the file already has unless `mori validate` asks for a newer one
+(`mori registry upgrade-schema --help` shows how to move it).
 
 Acceptance: both `okf validate` commands pass with no documents yet; `mori validate` passes;
 `mori validate --check-deps` passes because `shinzui/kansoku` is registered.
