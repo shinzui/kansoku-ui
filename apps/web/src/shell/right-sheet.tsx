@@ -35,6 +35,10 @@ export function registerSheet(kind: string, component: ComponentType<SheetProps>
   sheetRegistry.set(kind, component)
 }
 
+export function hasSheetKind(kind: string): boolean {
+  return sheetRegistry.has(kind)
+}
+
 /** `kind:ref`, joined with the first colon. */
 export function encodeSheet(target: SheetTarget): string {
   return `${target.kind}:${target.ref}`

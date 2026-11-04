@@ -1,14 +1,32 @@
+import { Button } from "@kansoku-ui/ui/components/button"
 import { useQuery } from "@tanstack/react-query"
 import { useMemo } from "react"
 
 import { useConnection } from "@/lib/connection"
 import { cohortsQuery, schemaCatalogQuery } from "@/lib/queries"
+import { hasSheetKind, useRightSheet } from "@/shell/right-sheet"
 
 import { dimensionOptions, NAMESPACE_ORDER, namespaceLabel, scopedProperties } from "./dimensions"
 import type { Namespace } from "./routes"
 import { SimpleSelect } from "./simple-select"
 
 export const NO_DIMENSION = "__none__"
+
+/** Opens the cohort's inspector, once a feature registers one. */
+export function CohortInfo({ id }: { id: string }) {
+  const { open } = useRightSheet()
+  if (!hasSheetKind("cohort")) return null
+  return (
+    <Button
+      size="xs"
+      variant="ghost"
+      className="self-start"
+      onPress={() => open({ kind: "cohort", ref: id })}
+    >
+      About this cohort
+    </Button>
+  )
+}
 
 const EVERY_NAMESPACE: readonly Namespace[] = ["builtin", "prop", "user", "org", "cohort"]
 
@@ -66,6 +84,7 @@ export function DimensionPicker({
       : ordered
   }, [allowedNamespaces, properties, cohorts, exclude, allowNone])
   const propertiesAllowed = allowedNamespaces.includes("prop")
+  const cohortId = value?.startsWith("cohort:") ? value.slice("cohort:".length) : null
   return (
     <div className="flex flex-col gap-1">
       <SimpleSelect
@@ -75,6 +94,7 @@ export function DimensionPicker({
         placeholder="Choose a dimension"
         onChange={(id) => onChange(id === NO_DIMENSION ? null : id)}
       />
+      {cohortId ? <CohortInfo id={cohortId} /> : null}
       {propertiesAllowed && selectedEvents.length === 0 ? (
         <p className="text-xs text-muted-foreground" data-testid="property-scope-note">
           Event properties appear once an event_name filter selects the events.

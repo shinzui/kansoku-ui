@@ -1,7 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router"
 
-import { PlaceholderPage } from "@/shell/placeholder-page"
+import { DefinitionsPage } from "@/features/definitions/definitions-page"
+import { relaySearchSchema } from "@/lib/relay"
 
 export const Route = createFileRoute("/_shell/saved-metrics/")({
-  component: () => <PlaceholderPage title="Saved metrics" />,
+  validateSearch: relaySearchSchema,
+  component: Page,
 })
+
+function Page() {
+  const search = Route.useSearch()
+  return <DefinitionsPage search={search} />
+}

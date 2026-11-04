@@ -8,6 +8,7 @@ import { useMemo } from "react"
 
 import { useConnection } from "@/lib/connection"
 import { definitionsQuery } from "@/lib/queries"
+import { hasSheetKind, useRightSheet } from "@/shell/right-sheet"
 
 import { DateRangeControl } from "./date-range-control"
 import { NO_DIMENSION, DimensionPicker } from "./dimension-picker"
@@ -57,7 +58,9 @@ function CustomFields({
 }) {
   const { active } = useConnection()
   const { data } = useQuery(definitionsQuery(active.id, { first: 100 }))
+  const { open } = useRightSheet()
   const saved = data?.edges.map((edge) => edge.node.definition.name) ?? []
+  const savedId = data?.edges.find((edge) => edge.node.definition.name === state.metric)?.node.id
   const adHoc = state.metric === undefined
   return (
     <div className="flex flex-col gap-2" data-testid="custom-fields">
@@ -82,6 +85,16 @@ function CustomFields({
           )
         }
       />
+      {savedId && hasSheetKind("definition") ? (
+        <Button
+          size="xs"
+          variant="ghost"
+          className="self-start"
+          onPress={() => open({ kind: "definition", ref: savedId })}
+        >
+          About this metric
+        </Button>
+      ) : null}
       {adHoc ? (
         <>
           <EventPicker

@@ -15,7 +15,7 @@ import { Input } from "@kansoku-ui/ui/components/input"
 import { PlusIcon, XIcon } from "lucide-react"
 import { useMemo, useState } from "react"
 
-import { useDimensionSources } from "./dimension-picker"
+import { CohortInfo, useDimensionSources } from "./dimension-picker"
 import { dimensionOptions, dimensionTypeOf, type DimensionType, namespaceLabel } from "./dimensions"
 import type { Namespace } from "./routes"
 import { SimpleSelect } from "./simple-select"
@@ -176,13 +176,16 @@ function TermRow({
         onChange={(op) => onChange(changeOp(term, op as FilterOp, type))}
       />
       {term.op === "set" || term.op === "unset" ? null : term.dimension === COHORT_DIMENSION ? (
-        <SimpleSelect
-          label="Cohort"
-          value={typeof term.value === "string" && term.value ? term.value : null}
-          placeholder="Choose a cohort"
-          options={cohorts.map((cohort) => ({ id: cohort.id, label: cohort.definition.name }))}
-          onChange={(value) => onChange({ ...term, value })}
-        />
+        <>
+          <SimpleSelect
+            label="Cohort"
+            value={typeof term.value === "string" && term.value ? term.value : null}
+            placeholder="Choose a cohort"
+            options={cohorts.map((cohort) => ({ id: cohort.id, label: cohort.definition.name }))}
+            onChange={(value) => onChange({ ...term, value })}
+          />
+          {typeof term.value === "string" && term.value ? <CohortInfo id={term.value} /> : null}
+        </>
       ) : term.op === "in" ? (
         <TokenField
           values={Array.isArray(term.value) ? term.value : []}

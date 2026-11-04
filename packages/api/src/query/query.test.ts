@@ -145,7 +145,9 @@ describe("dimensions", () => {
   })
 })
 
-const term = (dimension: string) => ({ terms: [{ dimension, op: "eq" as const, value: "x" }] })
+const filterOn = (dimension: string) => ({
+  terms: [{ dimension, op: "eq" as const, value: "x" }],
+})
 
 describe("validateBounds", () => {
   const base: MetricQuery = { ...july, route: "events", filters: [] }
@@ -206,9 +208,11 @@ describe("validateBounds", () => {
 
   it("refuses event filters on a strict funnel, and keeps user and cohort ones", () => {
     const strict = { ...base, route: "funnel" as const, steps: ["a"], mode: "strict" as const }
-    expect(problemsOf({ ...strict, filters: [term("source")] })).toEqual(["filters"])
-    expect(problemsOf({ ...strict, filters: [term("user:plan"), term("cohort")] })).toEqual([])
-    expect(problemsOf({ ...strict, mode: "sequential", filters: [term("source")] })).toEqual([])
+    expect(problemsOf({ ...strict, filters: [filterOn("source")] })).toEqual(["filters"])
+    expect(problemsOf({ ...strict, filters: [filterOn("user:plan"), filterOn("cohort")] })).toEqual(
+      [],
+    )
+    expect(problemsOf({ ...strict, mode: "sequential", filters: [filterOn("source")] })).toEqual([])
   })
 
   it("validates experiment names", () => {

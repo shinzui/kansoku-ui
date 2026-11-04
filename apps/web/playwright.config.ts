@@ -41,6 +41,11 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
     },
     {
+      name: "saved",
+      testDir: "e2e/saved",
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
       name: "overview",
       testDir: "e2e/overview",
       use: { ...devices["Desktop Chrome"] },

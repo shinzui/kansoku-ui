@@ -11,6 +11,12 @@ provenance:
     model: "claude-fable-5-1"
     harness: "claude-code"
     at: 2026-11-04T14:37:41Z
+  revisions:
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-04T17:35:05Z
+      mode: "implement"
+      note: "EP-8 implemented: cohorts and definitions, forms, hand-off, explorer integration"
 ---
 
 # Manage saved cohorts and custom metric definitions
@@ -50,33 +56,40 @@ passes a Playwright suite that exercises all of it against the fake kansoku serv
 
 ## Progress
 
-- [ ] M1 — Cohort list and detail: `/cohorts` lists cohorts of the active connection in a
+- [x] M1 — Cohort list and detail: `/cohorts` lists cohorts of the active connection in a
   TanStack Table over Relay pages with the cursor in the URL, a kind badge, and a size column
   for the default range; `/cohorts/$id` shows the definition, a members preview for a chosen
   range, and a delete action that names dependent definitions; the `cohort` sheet kind opens
   from the explorer; `apps/web/e2e/saved/cohorts-read.spec.ts` passes against the fake.
-- [ ] M2 — Cohort editors: creating and editing behavioural cohorts (conditions with
+  (2026-11-04: `cohorts-read.spec.ts` passes: list, kinds, sizes, the cursor in the URL, detail, range re-fetch, delete naming dependents, and `cohort_not_found`.)
+- [x] M2 — Cohort editors: creating and editing behavioural cohorts (conditions with
   did/didNot, within-days, occurrence bounds, condition filters through `FilterEditor` and
   `EventPicker`, user-trait filters) and static cohorts (name, then a member upload that
   dedupes, trims, and caps at 50,000 IDs) through `@tanstack/react-form`; kansoku's
   `invalid_cohort` and `invalid_filter` problems render verbatim;
   `apps/web/e2e/saved/cohorts-write.spec.ts` passes.
-- [ ] M3 — Definition list, detail, editors, and the save-from-explorer handoff:
+  (2026-11-04: `cohorts-write.spec.ts` passes: the guide's `power_users` and `q3_beta`, field errors, four conditions, kind immutability, verbatim `invalid_cohort`, and the 1024-character and 50,000 refusals.)
+- [x] M3 — Definition list, detail, editors, and the save-from-explorer handoff:
   `/saved-metrics`, `/saved-metrics/$id`, and `/saved-metrics/new` exist; simple and ratio
   definitions can be created, edited, and deleted; `/saved-metrics/new?from=<encoded
   MetricQuery>` prefills a simple definition from an exploration and lists what it dropped;
   the `definition` sheet kind opens from the explorer; `apps/web/e2e/saved/definitions.spec.ts`
   passes.
-- [ ] M4 — Explorer integration and the suite: a cohort created here appears in the
+  (2026-11-04: `definitions.spec.ts` passes: simple and ratio, the grammar string in the raw view, `invalid_metric`, edit and delete, Run in explorer, and both hand-off outcomes.)
+- [x] M4 — Explorer integration and the suite: a cohort created here appears in the
   explorer's `DimensionPicker` as `cohort:<uuid>` and in `FilterEditor` as the `cohort`
   dimension without a reload; "Run in explorer" on a definition opens a metric tab with route
   `custom` and the definition's name; `bun run test:e2e --project saved` passes every spec
   under `apps/web/e2e/saved/`, and `bun run check` and `bun run test` stay clean.
+  (2026-11-04: `explorer-integration.spec.ts` passes: a new cohort reaches both pickers without a reload and its sheet opens; `bun run test:e2e -- --project saved` shows 21 passed.)
 
 
 ## Surprises & Discoveries
 
-(None yet.)
+- A schema passed as a TanStack Form validator pins its errors on fields with no field instance (a condition's event, a ratio's numerator), and they never clear, so `canSubmit` stays false and a corrected form silently will not submit. Forms with nested values validate inside `onSubmit` with `issuesOf` and hold the issues themselves.
+- The shadcn `Textarea` is `field-sizing-content`; with 50,000 lines every keystroke would lay them all out, so the member list is fixed height. The app handles 50,001 IDs in under 200 ms; it is Playwright's `fill` that takes minutes at that size, so the spec pastes.
+- The fake logs paths and not query strings, so the plan's "request log shows the cohort id" is asserted on the URL's filter and on the fake receiving the metric request; the unit tests of `toWireParams` cover the serialization.
+- The list tables use `@tanstack/react-table` for the row model and React Aria's collection table for rendering; there is no client sorting, because a Relay page is ordered by the server.
 
 
 ## Decision Log
@@ -112,7 +125,7 @@ passes a Playwright suite that exercises all of it against the fake kansoku serv
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+Complete on 2026-11-04. Analysts can list, create, edit, and delete cohorts and definitions, upload static members, and move between saved resources and the explorer in both directions; 21 browser specs cover it against the fake. The session against a real kansoku belongs to the Phase 3 gate. No friction entries were recorded under this plan.
 
 
 ## Context and Orientation
