@@ -1,14 +1,60 @@
 {
   "$schema": "https://raw.githubusercontent.com/oxc-project/oxc/main/npm/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "unicorn", "oxc", "import"],
+  "plugins": ["typescript", "react", "unicorn", "oxc", "import"],
   "categories": {
     "correctness": "error",
     "suspicious": "warn",
     "perf": "warn"
   },
   "env": {
+    "browser": true,
     "es2024": true,
     "node": true
   },
-  "ignorePatterns": ["node_modules", "dist", "build", "result", ".direnv", ".seihou"]
+  "ignorePatterns": [
+    "node_modules",
+    "dist",
+    "build",
+    "result",
+    ".direnv",
+    ".seihou",
+    "agents/**",
+    "**/routeTree.gen.ts",
+    ".output",
+    ".nitro",
+    ".tanstack",
+    "nix/tooling-sources.json"
+  ],
+  "rules": {
+    "react/react-in-jsx-scope": "off",
+    "import/no-unassigned-import": [
+      "warn",
+      {
+        "allow": ["**/*.css", "@testing-library/jest-dom/vitest"]
+      }
+    ],
+    "eslint/no-underscore-dangle": [
+      "warn",
+      {
+        "allow": ["__APP_VERSION__", "__GIT_COMMIT__"]
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["packages/ui/src/components/**", "packages/ui/src/hooks/**"],
+      "rules": {
+        "eslint/no-shadow": "off",
+        "react/jsx-no-constructed-context-values": "off",
+        "react/no-array-index-key": "off",
+        "react/set-state-in-effect": "off"
+      }
+    },
+    {
+      "files": ["**/e2e/**", "**/test/**"],
+      "rules": {
+        "eslint/no-await-in-loop": "off"
+      }
+    }
+  ]
 }

@@ -12,5 +12,20 @@
   "endOfLine": "lf",
   "insertFinalNewline": true,
   "sortPackageJson": true,
-  "ignorePatterns": ["node_modules", "dist", "build", "result", ".direnv", ".seihou"]
+  "ignorePatterns": [
+    "node_modules",
+    "dist",
+    "build",
+    "result",
+    ".direnv",
+    ".seihou",
+    "agents/**",
+    "docs/**",
+    "**/routeTree.gen.ts",
+    ".output",
+    ".nitro",
+    ".tanstack",
+    "bun.lock",
+    "nix/tooling-sources.json"
+  ]
 }
