@@ -90,8 +90,20 @@ The build result is a JSON description of the image, not a tarball. The other co
 `.copyToPodman`, `.copyToRegistry` (`docker://registry.example.com/kansoku-ui:1.0`), and `.copyTo`
 (`oci-archive:kansoku-ui.tar`).
 
-On macOS, the output exists only under a Linux system, so name it and let a Linux builder do the
-work: `nix build .#packages.x86_64-linux.dockerImage`.
+On macOS, the output exists only under a Linux system, so name it and let a Linux remote builder do
+the work: `nix build .#packages.x86_64-linux.dockerImage`. The copy helpers are Linux programs too,
+so export an archive on the builder and load that:
+
+```bash
+nix build --impure --out-link kansoku-ui-oci.tar --expr '
+  let f = builtins.getFlake "git+file://'"$PWD"'";
+      pkgs = f.inputs.nixpkgs.legacyPackages.x86_64-linux;
+      image = f.packages.x86_64-linux.dockerImage;
+  in pkgs.runCommand "kansoku-ui-oci.tar" { }
+    "${image.copyTo}/bin/copy-to oci:layout:kansoku-ui:dev && tar -C layout -cf $out ."'
+container image load -i kansoku-ui-oci.tar
+container run --arch amd64 --rosetta -p 3000:3000 -e KANSOKU_BASE_URL=... -e KANSOKU_SERVICE_TOKEN=... kansoku-ui:dev
+```
 
 ## Health
 
@@ -117,5 +129,5 @@ that:
 
 To smoke an already running server, such as the container, set
 `PLAYWRIGHT_BASE_URL=http://localhost:3000` and run `bun run test:e2e:production`. The fake must be
-reachable from that server: start it on all interfaces, `bun run fake --host 0.0.0.0`, and pass the
+reachable from that server: start it on all interfaces, `bun run fake --hostname 0.0.0.0`, and pass the
 host's address as `KANSOKU_BASE_URL` with `KANSOKU_SERVICE_TOKEN=ksk_s_smoke_7f3a9c1e2b`.

@@ -18,16 +18,16 @@ bun run dev                        # http://localhost:3000
 
 ## Scripts
 
-| Script             | What it does                                                       |
-| ------------------ | ------------------------------------------------------------------ |
-| `bun run dev`      | Start dev server on port 3000                                      |
-| `bun run build`    | Build the production Node server to `apps/web/.output`             |
-| `bun run start`    | Serve the production build                                         |
-| `bun run check`    | Typecheck, lint, and format check                                  |
-| `bun run test`     | Run vitest (always via `bun run`; bare `bun test` is bun's runner) |
-| `bun run test:e2e` | Run Playwright, which starts its own servers                       |
-| `bun run test:e2e:production` | Smoke the production build against the fake kansoku     |
-| `bun run fake`     | Start the fake kansoku on port 8090                                |
+| Script                        | What it does                                                       |
+| ----------------------------- | ------------------------------------------------------------------ |
+| `bun run dev`                 | Start dev server on port 3000                                      |
+| `bun run build`               | Build the production Node server to `apps/web/.output`             |
+| `bun run start`               | Serve the production build                                         |
+| `bun run check`               | Typecheck, lint, and format check                                  |
+| `bun run test`                | Run vitest (always via `bun run`; bare `bun test` is bun's runner) |
+| `bun run test:e2e`            | Run Playwright, which starts its own servers                       |
+| `bun run test:e2e:production` | Smoke the production build against the fake kansoku                |
+| `bun run fake`                | Start the fake kansoku on port 8090                                |
 
 The `justfile` mirrors these. [`docs/user/deployment.md`](docs/user/deployment.md) covers
 running it in production, the Nix package, and the container image.

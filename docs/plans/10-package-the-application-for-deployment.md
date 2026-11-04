@@ -70,6 +70,8 @@ application, the initiative is done.
 
 ## Surprises & Discoveries
 
+- The acceptance step's first leak test passed when it should have failed, because the injected `listConnections` is not called on any page the smoke walks. Injected into the connection state every page renders, the token fails the smoke on the server-rendered HTML, as it should. The check covers what the smoke visits; the unit-level boundary tests from EP-2 cover the rest.
+
 - The first `nix build` found two source files that had never been committed. The seihou-managed `.gitignore` ignores `result-*` in every directory, which swallowed `packages/charts/src/result-table.tsx` and `apps/web/src/features/explore/result-panel.tsx`, so `git add -A` skipped them silently since EP-6 and every commit since then would not build from a clean clone. `.gitignore` now carries `!**/src/**/result-*`, which the additive-only file allows, and both files are committed. Recorded as FRIC-1.
 - Nitro infers its preset from the process running the build. In the Nix sandbox that is bun, so the server output started with `Bun is not defined` under Node. The preset is now pinned to `node-server` in `vite.config.ts`.
 - The server output was not self-contained, which the local smoke could not show. The `use-sync-external-store` shim is CommonJS, and its `require("react")` survived the SSR stage as a runtime call that Nitro cannot trace; run from the repository, it found a second React through `node_modules`, and run from the store it failed with `Cannot find module 'react'`. `ssr: { noExternal: true }` bundles everything, and a new check fails on any such require that is not a Node built-in.
