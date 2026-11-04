@@ -52,6 +52,23 @@ test:
 test-e2e:
     bun run test:e2e
 
+# Build the production server and smoke it against the fake kansoku
+smoke-production:
+    bun run build
+    bun run test:e2e:production
+
+# Build the Nix package
+package:
+    nix build .#kansoku-ui
+
+# Build the container image (Linux; on macOS: nix build .#packages.x86_64-linux.dockerImage)
+image:
+    nix build .#dockerImage
+
+# Load the container image into the Docker daemon as kansoku-ui:dev
+image-load:
+    nix run .#dockerImage.copyToDockerDaemon
+
 # Start the fake kansoku server on port 8090
 fake:
     bun run fake

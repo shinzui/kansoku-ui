@@ -1,0 +1,121 @@
+# Deploying kansoku-ui
+
+kansoku-ui is a Node server (TanStack Start with Nitro's `node-server` preset). It renders the
+analytics UI and is the only thing that talks to the kansoku API, so service tokens stay on the
+server and never reach a browser.
+
+**It performs no authentication.** Anyone who can reach it can read every connection it is
+configured with, and can create and delete cohorts and metric definitions. Run it behind your own
+gateway, which also terminates TLS and owns the public hostname.
+
+## What it needs
+
+- Node 22, or the container image, which includes it.
+- Network access from the server to each kansoku base URL. Browsers need no route to kansoku.
+- One kansoku service token per connection (`just issue-key service <env> "kansoku-ui"` in the
+  kansoku repository). The server fetches on the token's behalf, so a service key is the right kind.
+
+The build needs no configuration, and neither the package nor the image contains a connection, a
+token, or a hostname. The same artifact deploys anywhere.
+
+## Configuration
+
+All of this is read from the environment of the running server.
+
+| Variable                                     | Meaning                                                                   |
+| -------------------------------------------- | ------------------------------------------------------------------------- |
+| `KANSOKU_CONNECTIONS`                        | JSON array of `{id, name, baseUrl, token}`                                |
+| `KANSOKU_CONNECTIONS_FILE`                   | Path of a JSON file with the same shape, such as a mounted secret         |
+| `KANSOKU_BASE_URL` + `KANSOKU_SERVICE_TOKEN` | One connection with the id `default`                                      |
+| `PORT`                                       | The listening port. The image sets 3000.                                  |
+| `KANSOKU_UI_PUBLIC_ORIGIN`                   | The origin browsers use, when a gateway makes it differ from what the server sees |
+
+Use one of the three connection forms. A connection `id` is lowercase letters, digits, and dashes;
+a `baseUrl` is `http` or `https` with no path.
+
+```bash
+export KANSOKU_CONNECTIONS='[
+  {"id":"production","name":"Production","baseUrl":"https://kansoku.internal","token":"ksk_s_..."},
+  {"id":"staging","name":"Staging","baseUrl":"https://kansoku-staging.internal","token":"ksk_s_..."}
+]'
+```
+
+### The public origin
+
+Server functions reject a request whose `Origin` differs from the origin the server sees, which is
+the application's CSRF protection. If your gateway terminates TLS or rewrites `Host`, the browser's
+origin and the server's view of it differ and every server function answers 403. Set
+`KANSOKU_UI_PUBLIC_ORIGIN=https://analytics.example.com` to name the browser's origin. Once it is
+set, only that origin is accepted.
+
+## Build and run from source
+
+```bash
+nix develop
+bun install --frozen-lockfile
+bun run build     # writes apps/web/.output
+KANSOKU_BASE_URL=https://kansoku.internal KANSOKU_SERVICE_TOKEN=ksk_s_... PORT=3000 bun run start
+```
+
+`apps/web/.output` is self-contained: it can be copied elsewhere and run with
+`node .output/server/index.mjs`, with no `node_modules`.
+
+## The Nix package
+
+```bash
+nix build .#kansoku-ui    # or: just package
+KANSOKU_BASE_URL=... KANSOKU_SERVICE_TOKEN=... PORT=3000 ./result/bin/kansoku-ui
+```
+
+`nix run .#kansoku-ui` does the same. Dependencies come only from `bun.lock` through the generated
+`bun-deps.nix`, so after any dependency change regenerate it, or `nix flake check` fails:
+
+```bash
+bun2nix --lock-file bun.lock --output-file bun-deps.nix
+```
+
+## The container image
+
+The image is built on Linux, with the same package and a separate `nodejs_22` layer, by
+nix2container. It runs as uid 65532 and listens on 3000.
+
+```bash
+nix build .#dockerImage                      # or: just image
+nix run .#dockerImage.copyToDockerDaemon     # or: just image-load
+docker run -e KANSOKU_BASE_URL=https://kansoku.internal -e KANSOKU_SERVICE_TOKEN=ksk_s_... \
+  -p 3000:3000 kansoku-ui:dev
+```
+
+The build result is a JSON description of the image, not a tarball. The other copy helpers are
+`.copyToPodman`, `.copyToRegistry` (`docker://registry.example.com/kansoku-ui:1.0`), and `.copyTo`
+(`oci-archive:kansoku-ui.tar`).
+
+On macOS, the output exists only under a Linux system, so name it and let a Linux builder do the
+work: `nix build .#packages.x86_64-linux.dockerImage`.
+
+## Health
+
+- `GET /healthz` answers `200 {"status":"ok"}`, without contacting kansoku. Use it for probes.
+- With connections missing or malformed, every path, `/healthz` included, answers 503 with a plain
+  text reason naming the variables. A misconfigured instance therefore fails its readiness probe
+  instead of receiving traffic. The check runs once per process, so restart after fixing the
+  configuration.
+- An unreachable kansoku is not unhealthy for this server: the UI stays up and its footer's health
+  dot reports the connection's state, polled every 30 seconds.
+
+## What the production smoke proves
+
+`just smoke-production` builds the server, starts it and the fake kansoku, and checks in a browser
+that:
+
+- the rail, the version footer, and a healthy connection render,
+- each tab kind opens, a metric runs, and each list page loads,
+- development routes are absent,
+- a recognizable token never appears in any URL, header, request, or response,
+- nothing the browser can download holds a token, connection loading, or test fixtures,
+- the server output needs nothing from outside itself.
+
+To smoke an already running server, such as the container, set
+`PLAYWRIGHT_BASE_URL=http://localhost:3000` and run `bun run test:e2e:production`. The fake must be
+reachable from that server: start it on all interfaces, `bun run fake --host 0.0.0.0`, and pass the
+host's address as `KANSOKU_BASE_URL` with `KANSOKU_SERVICE_TOKEN=ksk_s_smoke_7f3a9c1e2b`.

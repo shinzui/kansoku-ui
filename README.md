@@ -26,9 +26,11 @@ bun run dev                        # http://localhost:3000
 | `bun run check`    | Typecheck, lint, and format check                                  |
 | `bun run test`     | Run vitest (always via `bun run`; bare `bun test` is bun's runner) |
 | `bun run test:e2e` | Run Playwright, which starts its own servers                       |
+| `bun run test:e2e:production` | Smoke the production build against the fake kansoku     |
 | `bun run fake`     | Start the fake kansoku on port 8090                                |
 
-The `justfile` mirrors these.
+The `justfile` mirrors these. [`docs/user/deployment.md`](docs/user/deployment.md) covers
+running it in production, the Nix package, and the container image.
 
 ## Connections
 

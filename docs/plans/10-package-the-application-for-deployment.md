@@ -54,9 +54,10 @@ application, the initiative is done.
   request time; `bun run test:e2e:production` passes against the fake kansoku and proves no
   token leaks.
   (`bun run build` then `bun run test:e2e:production`: 5 passed against `node .output/server/index.mjs` and the fake. curl: unconfigured answers 503 naming KANSOKU_CONNECTIONS; a foreign Origin on a server function gets 403 by default and with KANSOKU_UI_PUBLIC_ORIGIN, and only the configured origin is let through when it is set.)
-- [ ] M2 — Nix package: `nix build .#kansoku-ui` builds the server from the frozen lockfile
+- [x] M2 — Nix package: `nix build .#kansoku-ui` builds the server from the frozen lockfile
   offline with the seihou module's `packages.bun2nix` helpers, `nix run .#kansoku-ui` starts it, and `nix flake check` verifies the generated
   dependency expression matches `bun.lock`.
+  (`nix build .#kansoku-ui` builds, and `--offline` reruns. `./result/bin/kansoku-ui` passes the 6 production checks against the fake; `nix run .#kansoku-ui` answers 503 unconfigured; `checks.bun-deps` passes and fails with a diff when a line of bun-deps.nix is removed.)
 - [ ] M3 — Container image: on Linux, `nix build .#dockerImage` produces a nix2container image (a
   `nodejs_22` runtime layer plus an application layer) and `nix run .#dockerImage.copyToDockerDaemon`
   loads it; the container runs `node /app/server/index.mjs` as user `65532`, listens on 3000,
@@ -68,6 +69,10 @@ application, the initiative is done.
 
 
 ## Surprises & Discoveries
+
+- The first `nix build` found two source files that had never been committed. The seihou-managed `.gitignore` ignores `result-*` in every directory, which swallowed `packages/charts/src/result-table.tsx` and `apps/web/src/features/explore/result-panel.tsx`, so `git add -A` skipped them silently since EP-6 and every commit since then would not build from a clean clone. `.gitignore` now carries `!**/src/**/result-*`, which the additive-only file allows, and both files are committed. Recorded as FRIC-1.
+- Nitro infers its preset from the process running the build. In the Nix sandbox that is bun, so the server output started with `Bun is not defined` under Node. The preset is now pinned to `node-server` in `vite.config.ts`.
+- The server output was not self-contained, which the local smoke could not show. The `use-sync-external-store` shim is CommonJS, and its `require("react")` survived the SSR stage as a runtime call that Nitro cannot trace; run from the repository, it found a second React through `node_modules`, and run from the store it failed with `Cannot find module 'react'`. `ssr: { noExternal: true }` bundles everything, and a new check fails on any such require that is not a Node built-in.
 
 `/healthz` also answers 503 on an unconfigured server, because the configuration check is the first request middleware for every path. That is what a readiness probe should see, so it stays and the deployment guide says so.
 
@@ -121,7 +126,13 @@ application, the initiative is done.
   now and must not invent frontmatter the profile would later contradict.
   Date: 2026-11-04
 
-The configuration check runs in production only. In development the root route keeps its guidance page, which is more useful than a plain 503, and in production no page is rendered that could not work.
+- Decision: The configuration check runs in production only.
+  Rationale: In development the root route keeps its guidance page, which is more useful than a plain 503; in production no page is rendered that could not work.
+  Date: 2026-11-04
+
+- Decision: `app-source.nix` uses keiro-ui's `builtins.path` filter rather than `lib.fileset`.
+  Rationale: `lib.fileset` has no simple way to exclude directories by name at any depth, and this is the proven recipe. The Plan of Work named `nix/bun2nix.nix` too, but the seihou module now owns that patch as `nix/bun2nix-package.nix`, as the plan's later text anticipates.
+  Date: 2026-11-04
 
 
 ## Outcomes & Retrospective

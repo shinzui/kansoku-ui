@@ -30,5 +30,13 @@ export default defineConfig({
     __GIT_COMMIT__: JSON.stringify(gitCommit()),
   },
   // Start's documentation requires React's plugin after Start's.
-  plugins: [tailwindcss(), tanstackStart({ srcDirectory: "src" }), viteReact(), nitro()],
+  // Bundle every dependency into the server output. Left external, a CommonJS dependency keeps a
+  // runtime require("react") that Nitro cannot see, which fails outside this repository's node_modules.
+  ssr: { noExternal: true },
+  plugins: [
+    tailwindcss(),
+    tanstackStart({ srcDirectory: "src" }),
+    viteReact(),
+    nitro({ preset: "node-server" }),
+  ],
 })
