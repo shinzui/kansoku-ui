@@ -225,7 +225,7 @@ Relevant cross-repository decisions, cited by their canonical Mori handles:
 | 1 | Scaffold the workspace, design system, and application skeleton | docs/plans/1-scaffold-the-workspace-design-system-and-application-skeleton.md | None | None | Complete |
 | 2 | Build the server-side kansoku connection and typed API layer | docs/plans/2-build-the-server-side-kansoku-connection-and-typed-api-layer.md | EP-1 | EP-3 | Complete |
 | 3 | Provide a fake kansoku server and recorded fixtures for development and tests | docs/plans/3-provide-a-fake-kansoku-server-and-recorded-fixtures-for-development-and-tests.md | EP-1 | EP-2 M1 | Complete |
-| 4 | Build the application shell with rail, right sidebar, footer, sheet, and tabs | docs/plans/4-build-the-application-shell-with-rail-right-sidebar-footer-sheet-and-tabs.md | EP-1 | EP-2 | Not Started |
+| 4 | Build the application shell with rail, right sidebar, footer, sheet, and tabs | docs/plans/4-build-the-application-shell-with-rail-right-sidebar-footer-sheet-and-tabs.md | EP-1 | EP-2 | Complete |
 | 5 | Build the chart library on TanStack Charts | docs/plans/5-build-the-chart-library-on-tanstack-charts.md | EP-1, EP-2 M1 | EP-3 | Not Started |
 | 6 | Build the metric explorer for time-series and grouped metrics | docs/plans/6-build-the-metric-explorer-for-time-series-and-grouped-metrics.md | EP-2, EP-3, EP-4, EP-5 | EP-8 | Not Started |
 | 7 | Build the behavioural analyses: funnels, retention, paths, and experiments | docs/plans/7-build-the-behavioural-analyses-funnels-retention-paths-and-experiments.md | EP-6 | None | Not Started |
@@ -619,7 +619,7 @@ and the observable result.
 
 ## Progress
 
-Phase 1 is complete (EP-1, EP-2, EP-3). EP-4 is next. Cross-plan gates with their own observable
+Phase 1 is complete (EP-1, EP-2, EP-3), as is EP-4. EP-5 is next. Cross-plan gates with their own observable
 acceptance:
 
 - [x] Credential boundary check (owner EP-2, with EP-3; passing against the fake as `apps/web/e2e/fake/smoke.spec.ts`, real-kansoku repeat deferred to the release gate): a browser call to `runMetric`
@@ -636,6 +636,8 @@ acceptance:
 
 ## Surprises & Discoveries
 
+- 2026-11-04: a tab's kind is `tabKind` in the URL, not `kind`, because a metric tab's flat state carries the chart kind as
+  `kind` (EP-6, EP-9). Recorded in ADR-2.
 - 2026-11-04: kansoku's hour buckets are `YYYY-MM-DD HH:00:00` (UTC, no zone) and its week buckets are
   Mondays that may precede `from`. Every consumer of `bucket` (EP-5, EP-6, EP-7) must accept these; the fake
   emits them. A funnel's `exclude` repeats while paths' is a CSV, and with `measure=time_to_convert` a funnel

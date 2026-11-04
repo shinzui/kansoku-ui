@@ -71,6 +71,21 @@ const ALLOWED_METHODS: readonly [string, readonly string[]][] = [
 const MEMBER_SIZE_LOW = 8
 const MEMBER_SIZE_HIGH = 240
 
+function behaviouralSize(id: string, params: URLSearchParams): number {
+  const seed = fnv1a64(canonicalQuery(`cohort:${id}`, params))
+  return Math.floor(MEMBER_SIZE_LOW + rng(seed, "size") * (MEMBER_SIZE_HIGH - MEMBER_SIZE_LOW))
+}
+
+function rangeOnly(params: URLSearchParams): URLSearchParams {
+  const range = new URLSearchParams()
+  for (const name of ["from", "to"]) {
+    const value = params.get(name)
+    if (value === null) throw badRequest("invalid_query_parameter", `${name} is required`)
+    range.set(name, value)
+  }
+  return range
+}
+
 /**
  * The fake as a pure request handler, independent of any HTTP server: `bun run fake` wraps it in
  * `Bun.serve`, and the vitest suite (which executes on Node) calls it directly.
@@ -94,21 +109,6 @@ export function createFakeHandler(
           },
           503,
         )
-  }
-
-  function behaviouralSize(id: string, params: URLSearchParams): number {
-    const seed = fnv1a64(canonicalQuery(`cohort:${id}`, params))
-    return Math.floor(MEMBER_SIZE_LOW + rng(seed, "size") * (MEMBER_SIZE_HIGH - MEMBER_SIZE_LOW))
-  }
-
-  function rangeOnly(params: URLSearchParams): URLSearchParams {
-    const range = new URLSearchParams()
-    for (const name of ["from", "to"]) {
-      const value = params.get(name)
-      if (value === null) throw badRequest("invalid_query_parameter", `${name} is required`)
-      range.set(name, value)
-    }
-    return range
   }
 
   function dispatchResource(request: Request, url: URL): Promise<Response> | Response | null {

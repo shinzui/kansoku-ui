@@ -9,54 +9,202 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
+import { Route as ShellRouteImport } from './routes/_shell'
+import { Route as ShellIndexRouteImport } from './routes/_shell/index'
+import { Route as ShellSettingsRouteImport } from './routes/_shell/settings'
 import { Route as DevApiRouteImport } from './routes/dev/api'
+import { Route as ShellCohortsIndexRouteImport } from './routes/_shell/cohorts/index'
+import { Route as ShellCohortsIdRouteImport } from './routes/_shell/cohorts/$id'
+import { Route as ShellEventsIndexRouteImport } from './routes/_shell/events/index'
+import { Route as ShellEventsNameRouteImport } from './routes/_shell/events/$name'
+import { Route as ShellExploreIndexRouteImport } from './routes/_shell/explore/index'
+import { Route as ShellExploreTabIdRouteImport } from './routes/_shell/explore/$tabId'
+import { Route as ShellSavedMetricsIndexRouteImport } from './routes/_shell/saved-metrics/index'
+import { Route as ShellSavedMetricsIdRouteImport } from './routes/_shell/saved-metrics/$id'
+import { Route as ShellSavedMetricsNewRouteImport } from './routes/_shell/saved-metrics/new'
 
-const IndexRoute = IndexRouteImport.update({
+const ShellRoute = ShellRouteImport.update({
+  id: '/_shell',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ShellIndexRoute = ShellIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellSettingsRoute = ShellSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => ShellRoute,
 } as any)
 const DevApiRoute = DevApiRouteImport.update({
   id: '/dev/api',
   path: '/dev/api',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ShellCohortsIndexRoute = ShellCohortsIndexRouteImport.update({
+  id: '/cohorts/',
+  path: '/cohorts/',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellCohortsIdRoute = ShellCohortsIdRouteImport.update({
+  id: '/cohorts/$id',
+  path: '/cohorts/$id',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellEventsIndexRoute = ShellEventsIndexRouteImport.update({
+  id: '/events/',
+  path: '/events/',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellEventsNameRoute = ShellEventsNameRouteImport.update({
+  id: '/events/$name',
+  path: '/events/$name',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellExploreIndexRoute = ShellExploreIndexRouteImport.update({
+  id: '/explore/',
+  path: '/explore/',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellExploreTabIdRoute = ShellExploreTabIdRouteImport.update({
+  id: '/explore/$tabId',
+  path: '/explore/$tabId',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellSavedMetricsIndexRoute = ShellSavedMetricsIndexRouteImport.update({
+  id: '/saved-metrics/',
+  path: '/saved-metrics/',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellSavedMetricsIdRoute = ShellSavedMetricsIdRouteImport.update({
+  id: '/saved-metrics/$id',
+  path: '/saved-metrics/$id',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellSavedMetricsNewRoute = ShellSavedMetricsNewRouteImport.update({
+  id: '/saved-metrics/new',
+  path: '/saved-metrics/new',
+  getParentRoute: () => ShellRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
+  '/': typeof ShellIndexRoute
+  '/settings': typeof ShellSettingsRoute
   '/dev/api': typeof DevApiRoute
+  '/cohorts/$id': typeof ShellCohortsIdRoute
+  '/events/$name': typeof ShellEventsNameRoute
+  '/explore/$tabId': typeof ShellExploreTabIdRoute
+  '/saved-metrics/$id': typeof ShellSavedMetricsIdRoute
+  '/saved-metrics/new': typeof ShellSavedMetricsNewRoute
+  '/cohorts/': typeof ShellCohortsIndexRoute
+  '/events/': typeof ShellEventsIndexRoute
+  '/explore/': typeof ShellExploreIndexRoute
+  '/saved-metrics/': typeof ShellSavedMetricsIndexRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
+  '/settings': typeof ShellSettingsRoute
   '/dev/api': typeof DevApiRoute
+  '/': typeof ShellIndexRoute
+  '/cohorts/$id': typeof ShellCohortsIdRoute
+  '/events/$name': typeof ShellEventsNameRoute
+  '/explore/$tabId': typeof ShellExploreTabIdRoute
+  '/saved-metrics/$id': typeof ShellSavedMetricsIdRoute
+  '/saved-metrics/new': typeof ShellSavedMetricsNewRoute
+  '/cohorts': typeof ShellCohortsIndexRoute
+  '/events': typeof ShellEventsIndexRoute
+  '/explore': typeof ShellExploreIndexRoute
+  '/saved-metrics': typeof ShellSavedMetricsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
+  '/_shell': typeof ShellRouteWithChildren
+  '/_shell/settings': typeof ShellSettingsRoute
   '/dev/api': typeof DevApiRoute
+  '/_shell/': typeof ShellIndexRoute
+  '/_shell/cohorts/$id': typeof ShellCohortsIdRoute
+  '/_shell/events/$name': typeof ShellEventsNameRoute
+  '/_shell/explore/$tabId': typeof ShellExploreTabIdRoute
+  '/_shell/saved-metrics/$id': typeof ShellSavedMetricsIdRoute
+  '/_shell/saved-metrics/new': typeof ShellSavedMetricsNewRoute
+  '/_shell/cohorts/': typeof ShellCohortsIndexRoute
+  '/_shell/events/': typeof ShellEventsIndexRoute
+  '/_shell/explore/': typeof ShellExploreIndexRoute
+  '/_shell/saved-metrics/': typeof ShellSavedMetricsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/dev/api'
+  fullPaths:
+    | '/'
+    | '/settings'
+    | '/dev/api'
+    | '/cohorts/$id'
+    | '/events/$name'
+    | '/explore/$tabId'
+    | '/saved-metrics/$id'
+    | '/saved-metrics/new'
+    | '/cohorts/'
+    | '/events/'
+    | '/explore/'
+    | '/saved-metrics/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/dev/api'
-  id: '__root__' | '/' | '/dev/api'
+  to:
+    | '/settings'
+    | '/dev/api'
+    | '/'
+    | '/cohorts/$id'
+    | '/events/$name'
+    | '/explore/$tabId'
+    | '/saved-metrics/$id'
+    | '/saved-metrics/new'
+    | '/cohorts'
+    | '/events'
+    | '/explore'
+    | '/saved-metrics'
+  id:
+    | '__root__'
+    | '/_shell'
+    | '/_shell/settings'
+    | '/dev/api'
+    | '/_shell/'
+    | '/_shell/cohorts/$id'
+    | '/_shell/events/$name'
+    | '/_shell/explore/$tabId'
+    | '/_shell/saved-metrics/$id'
+    | '/_shell/saved-metrics/new'
+    | '/_shell/cohorts/'
+    | '/_shell/events/'
+    | '/_shell/explore/'
+    | '/_shell/saved-metrics/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
+  ShellRoute: typeof ShellRouteWithChildren
   DevApiRoute: typeof DevApiRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
+    '/_shell': {
+      id: '/_shell'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof ShellRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_shell/': {
+      id: '/_shell/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof ShellIndexRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/settings': {
+      id: '/_shell/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof ShellSettingsRouteImport
+      parentRoute: typeof ShellRoute
     }
     '/dev/api': {
       id: '/dev/api'
@@ -65,11 +213,104 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DevApiRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_shell/cohorts/': {
+      id: '/_shell/cohorts/'
+      path: '/cohorts'
+      fullPath: '/cohorts/'
+      preLoaderRoute: typeof ShellCohortsIndexRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/cohorts/$id': {
+      id: '/_shell/cohorts/$id'
+      path: '/cohorts/$id'
+      fullPath: '/cohorts/$id'
+      preLoaderRoute: typeof ShellCohortsIdRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/events/': {
+      id: '/_shell/events/'
+      path: '/events'
+      fullPath: '/events/'
+      preLoaderRoute: typeof ShellEventsIndexRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/events/$name': {
+      id: '/_shell/events/$name'
+      path: '/events/$name'
+      fullPath: '/events/$name'
+      preLoaderRoute: typeof ShellEventsNameRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/explore/': {
+      id: '/_shell/explore/'
+      path: '/explore'
+      fullPath: '/explore/'
+      preLoaderRoute: typeof ShellExploreIndexRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/explore/$tabId': {
+      id: '/_shell/explore/$tabId'
+      path: '/explore/$tabId'
+      fullPath: '/explore/$tabId'
+      preLoaderRoute: typeof ShellExploreTabIdRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/saved-metrics/': {
+      id: '/_shell/saved-metrics/'
+      path: '/saved-metrics'
+      fullPath: '/saved-metrics/'
+      preLoaderRoute: typeof ShellSavedMetricsIndexRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/saved-metrics/$id': {
+      id: '/_shell/saved-metrics/$id'
+      path: '/saved-metrics/$id'
+      fullPath: '/saved-metrics/$id'
+      preLoaderRoute: typeof ShellSavedMetricsIdRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/saved-metrics/new': {
+      id: '/_shell/saved-metrics/new'
+      path: '/saved-metrics/new'
+      fullPath: '/saved-metrics/new'
+      preLoaderRoute: typeof ShellSavedMetricsNewRouteImport
+      parentRoute: typeof ShellRoute
+    }
   }
 }
 
+interface ShellRouteChildren {
+  ShellSettingsRoute: typeof ShellSettingsRoute
+  ShellIndexRoute: typeof ShellIndexRoute
+  ShellCohortsIdRoute: typeof ShellCohortsIdRoute
+  ShellEventsNameRoute: typeof ShellEventsNameRoute
+  ShellExploreTabIdRoute: typeof ShellExploreTabIdRoute
+  ShellSavedMetricsIdRoute: typeof ShellSavedMetricsIdRoute
+  ShellSavedMetricsNewRoute: typeof ShellSavedMetricsNewRoute
+  ShellCohortsIndexRoute: typeof ShellCohortsIndexRoute
+  ShellEventsIndexRoute: typeof ShellEventsIndexRoute
+  ShellExploreIndexRoute: typeof ShellExploreIndexRoute
+  ShellSavedMetricsIndexRoute: typeof ShellSavedMetricsIndexRoute
+}
+
+const ShellRouteChildren: ShellRouteChildren = {
+  ShellSettingsRoute: ShellSettingsRoute,
+  ShellIndexRoute: ShellIndexRoute,
+  ShellCohortsIdRoute: ShellCohortsIdRoute,
+  ShellEventsNameRoute: ShellEventsNameRoute,
+  ShellExploreTabIdRoute: ShellExploreTabIdRoute,
+  ShellSavedMetricsIdRoute: ShellSavedMetricsIdRoute,
+  ShellSavedMetricsNewRoute: ShellSavedMetricsNewRoute,
+  ShellCohortsIndexRoute: ShellCohortsIndexRoute,
+  ShellEventsIndexRoute: ShellEventsIndexRoute,
+  ShellExploreIndexRoute: ShellExploreIndexRoute,
+  ShellSavedMetricsIndexRoute: ShellSavedMetricsIndexRoute,
+}
+
+const ShellRouteWithChildren = ShellRoute._addFileChildren(ShellRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
+  ShellRoute: ShellRouteWithChildren,
   DevApiRoute: DevApiRoute,
 }
 export const routeTree = rootRouteImport

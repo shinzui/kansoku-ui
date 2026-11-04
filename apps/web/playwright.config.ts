@@ -25,6 +25,11 @@ export default defineConfig({
       testDir: "e2e/fake",
       use: { ...devices["Desktop Chrome"] },
     },
+    {
+      name: "shell",
+      testDir: "e2e/shell",
+      use: { ...devices["Desktop Chrome"] },
+    },
   ],
   webServer: [
     {
@@ -39,7 +44,15 @@ export default defineConfig({
       url: baseURL,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
-      env: { KANSOKU_BASE_URL: fakeURL, KANSOKU_SERVICE_TOKEN: "ksk_s_fake" },
+      // The second connection is a closed port: it is how the footer's red state is tested.
+      env: {
+        // The devtools toggle floats over the page and intercepts clicks.
+        VITE_HIDE_DEVTOOLS: "1",
+        KANSOKU_CONNECTIONS: JSON.stringify([
+          { id: "default", name: "Default", baseUrl: fakeURL, token: "ksk_s_fake" },
+          { id: "down", name: "Down", baseUrl: "http://127.0.0.1:1", token: "ksk_s_fake" },
+        ]),
+      },
     },
   ],
 })

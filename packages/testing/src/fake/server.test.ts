@@ -103,6 +103,11 @@ describe("authentication and health", () => {
   })
 })
 
+async function bucketsOf(grain: string) {
+  const response = await call(`/metrics/events?${RANGE}&timeGrain=${grain}`)
+  return metricResult.parse(await response.json()).points.map((point) => point.bucket)
+}
+
 describe("metric routes", () => {
   it.each(SUCCESS_REQUESTS)("$name parses as a MetricResult", async ({ path }) => {
     const response = await call(path)
@@ -156,10 +161,6 @@ describe("metric routes", () => {
   })
 
   it("emits Monday weeks, first-of-month months, and space-separated hours", async () => {
-    const bucketsOf = async (grain: string) => {
-      const response = await call(`/metrics/events?${RANGE}&timeGrain=${grain}`)
-      return metricResult.parse(await response.json()).points.map((point) => point.bucket)
-    }
     expect((await bucketsOf("week"))[0]).toBe("2026-06-29")
     expect((await bucketsOf("month"))[0]).toBe("2026-07-01")
     expect((await bucketsOf("hour"))[1]).toBe("2026-07-01 01:00:00")

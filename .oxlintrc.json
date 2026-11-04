@@ -30,7 +30,7 @@
     "import/no-unassigned-import": [
       "warn",
       {
-        "allow": ["**/*.css", "@testing-library/jest-dom/vitest"]
+        "allow": ["**/*.css", "@testing-library/jest-dom/vitest", "@/features", "@/**"]
       }
     ],
     "eslint/no-underscore-dangle": [
@@ -38,7 +38,8 @@
       {
         "allow": ["__APP_VERSION__", "__GIT_COMMIT__"]
       }
-    ]
+    ],
+    "oxc/no-map-spread": "off"
   },
   "overrides": [
     {
@@ -51,7 +52,13 @@
       }
     },
     {
-      "files": ["**/e2e/**", "**/test/**", "**/*.test.ts", "**/*.test.tsx"],
+      "files": [
+        "**/e2e/**",
+        "**/test/**",
+        "**/*.test.ts",
+        "**/*.test.tsx",
+        "packages/testing/src/scripts/**"
+      ],
       "rules": {
         "eslint/no-await-in-loop": "off"
       }

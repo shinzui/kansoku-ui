@@ -1,0 +1,38 @@
+import {
+  Bookmark,
+  Compass,
+  LayoutDashboard,
+  ListTree,
+  type LucideIcon,
+  Settings,
+  Users,
+} from "lucide-react"
+
+export type SectionId = "overview" | "explore" | "cohorts" | "saved-metrics" | "events" | "settings"
+
+export interface Section {
+  id: SectionId
+  title: string
+  href: string
+  icon: LucideIcon
+}
+
+/** In rail order; settings is pinned to the bottom. */
+export const sections: readonly Section[] = [
+  { id: "overview", title: "Overview", href: "/", icon: LayoutDashboard },
+  { id: "explore", title: "Explore", href: "/explore", icon: Compass },
+  { id: "cohorts", title: "Cohorts", href: "/cohorts", icon: Users },
+  { id: "saved-metrics", title: "Saved metrics", href: "/saved-metrics", icon: Bookmark },
+  { id: "events", title: "Events", href: "/events", icon: ListTree },
+  { id: "settings", title: "Settings", href: "/settings", icon: Settings },
+]
+
+/** The section whose href prefixes the path; anything else belongs to the overview. */
+export function sectionForPathname(pathname: string): Section {
+  const match = sections.find(
+    (section) =>
+      section.href !== "/" &&
+      (pathname === section.href || pathname.startsWith(`${section.href}/`)),
+  )
+  return match ?? (sections[0] as Section)
+}

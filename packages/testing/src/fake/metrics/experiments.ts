@@ -24,9 +24,9 @@ function required(query: ParsedQuery, name: string): string {
   return value
 }
 
-function exposures(query: ParsedQuery, experiments: readonly string[]): Answer {
+function exposures(query: ParsedQuery, selected: readonly string[]): Answer {
   const dimensions = groupsOf(query)
-  const groups: Group[] = experiments.flatMap((experiment) =>
+  const groups: Group[] = selected.flatMap((experiment) =>
     VARIANTS.flatMap((variant) => dimensions.map((group) => ({ ...group, experiment, variant }))),
   )
   const points = seriesPoints(
@@ -37,13 +37,13 @@ function exposures(query: ParsedQuery, experiments: readonly string[]): Answer {
   return { metric: "experiment_exposures", points }
 }
 
-function diagnostics(query: ParsedQuery, experiments: readonly string[]): Answer {
+function diagnostics(query: ParsedQuery, selected: readonly string[]): Answer {
   const grain = query.params.get("timeGrain") === null ? null : query.timeGrain
   const buckets: (string | null)[] = grain ? bucketsOf(query.from, query.to, grain) : [null]
-  assertWithinPoints(buckets.length * experiments.length * (2 + VARIANTS.length * 2))
+  assertWithinPoints(buckets.length * selected.length * (2 + VARIANTS.length * 2))
   const points: Point[] = []
   for (const [bucketIndex, bucket] of buckets.entries()) {
-    for (const [experimentIndex, experiment] of experiments.entries()) {
+    for (const [experimentIndex, experiment] of selected.entries()) {
       const salt = [bucketIndex, experimentIndex] as const
       const exposed = Math.round(between(200, 900, query.seed, "exposed", ...salt))
       const share = between(0.4, 0.6, query.seed, "assignment", ...salt)

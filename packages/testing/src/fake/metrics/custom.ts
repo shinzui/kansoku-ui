@@ -5,7 +5,7 @@ import type { ParsedQuery } from "../query"
 import { between } from "../seed"
 import { type Answer, type Group, groupsOf, perGroupValue, round4, seriesPoints } from "./shared"
 
-const AGGREGATIONS = ["count", "unique_count", "sum", "average", "ratio"]
+const AGGREGATIONS = new Set(["count", "unique_count", "sum", "average", "ratio"])
 
 function invalid(detail: string) {
   return badRequest("invalid_metric", detail)
@@ -80,14 +80,14 @@ export function custom(
   if (events === null || aggregation === null) {
     throw invalid("an ad-hoc metric requires events and aggregation")
   }
-  if (!AGGREGATIONS.includes(aggregation)) throw invalid(`unknown aggregation ${aggregation}`)
+  if (!AGGREGATIONS.has(aggregation)) throw invalid(`unknown aggregation ${aggregation}`)
   if ((aggregation === "sum" || aggregation === "average") && property === null) {
     throw invalid(`${aggregation} requires a numeric property`)
   }
   if (aggregation === "ratio" && denominatorEvents === null) {
     throw invalid("a ratio requires denominatorEvents")
   }
-  if (denominatorAggregation !== null && !AGGREGATIONS.includes(denominatorAggregation)) {
+  if (denominatorAggregation !== null && !AGGREGATIONS.has(denominatorAggregation)) {
     throw invalid(`unknown aggregation ${denominatorAggregation}`)
   }
   if (denominatorEvents !== null) {

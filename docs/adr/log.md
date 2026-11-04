@@ -1,5 +1,6 @@
 # Bundle Update Log
 
 ## 2026-11-04
+* **Addition**: Add ADR-2: the shell owns layout, sheets, and the tab workspace
 * **Addition**: Add ADR-1: the Start server is the only kansoku caller
 * **Adoption**: Adopt the `architecture-decision-records` profile (`documentation.architectureDecisions`) from https://raw.githubusercontent.com/shinzui/okf-profiles/v0.20.0/package.dhall.

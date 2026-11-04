@@ -1,8 +1,6 @@
 import { expect, test } from "@playwright/test"
 
-test("the placeholder renders in Paper Mono with a working theme toggle and sheet", async ({
-  page,
-}) => {
+test("the shell renders in Paper Mono with a server-side theme", async ({ page }) => {
   const errors: string[] = []
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(message.text())
@@ -11,7 +9,7 @@ test("the placeholder renders in Paper Mono with a working theme toggle and shee
 
   await page.goto("/")
   await page.locator("html[data-hydrated]").waitFor({ state: "attached" })
-  const heading = page.getByRole("heading", { name: "kansoku", level: 1 })
+  const heading = page.getByRole("heading", { level: 1 })
   await expect(heading).toBeVisible()
 
   // document.fonts.check returns true even when no face matches, so assert a loaded FontFace.
@@ -27,12 +25,7 @@ test("the placeholder renders in Paper Mono with a working theme toggle and shee
   await expect(heading).toHaveCSS("font-family", /Paper Mono/)
   await expect(page.locator("html")).not.toHaveClass(/dark/)
 
-  await page.getByRole("button", { name: "Open sheet" }).click()
-  await expect(page.getByText("Right sheet placeholder")).toBeVisible()
-  await page.keyboard.press("Escape")
-  await expect(page.getByText("Right sheet placeholder")).toBeHidden()
-
-  await page.getByRole("button", { name: "Toggle theme" }).click()
+  await page.getByTestId("theme-toggle").click()
   await expect(page.locator("html")).toHaveClass(/dark/)
   const cookies = await page.context().cookies()
   expect(cookies.find((cookie) => cookie.name === "kansoku-ui.theme")?.value).toBe("dark")

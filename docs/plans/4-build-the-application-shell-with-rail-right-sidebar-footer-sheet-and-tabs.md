@@ -11,6 +11,12 @@ provenance:
     model: "claude-fable-5-1"
     harness: "claude-code"
     at: 2026-11-04T14:37:41Z
+  revisions:
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-04T16:36:30Z
+      mode: "implement"
+      note: "EP-4 implemented: shell, right sheet, tab workspace, footer, shortcuts, formatting"
 ---
 
 # Build the application shell with rail, right sidebar, footer, sheet, and tabs
@@ -49,30 +55,50 @@ and the health probe, through small stand-ins that the data layer plan replaces.
 
 ## Progress
 
-- [ ] M1 — Layout and routes: rail, right sidebar, footer, and the pathless shell layout
+- [x] M1 — Layout and routes: rail, right sidebar, footer, and the pathless shell layout
   render at `http://localhost:3000` with a placeholder route file for every path in the
   MasterPlan's link map; the right sidebar's open state and width survive a reload because
   they are read from a cookie during server rendering.
-- [ ] M2 — Right sheet: `registerSheet` / `useRightSheet` open a registered sheet kind, the
+  (2026-11-04: `layout.spec.ts` and `right-sidebar.spec.ts` pass; the SSR HTML carries `data-state="collapsed"` for the cookie.)
+- [x] M2 — Right sheet: `registerSheet` / `useRightSheet` open a registered sheet kind, the
   URL gains `?sheet=<kind>:<ref>`, reloading restores it, Escape closes it, leaving the
   section drops it; the `about` sheet is the first registered kind.
-- [ ] M3 — Tab workspace: tabs persist under `kansoku-ui.tabs.v1`, can be opened, closed,
+  (2026-11-04: `sheet.spec.ts` passes, including reload, Escape, section change, and the unregistered-kind message.)
+- [x] M3 — Tab workspace: tabs persist under `kansoku-ui.tabs.v1`, can be opened, closed,
   renamed, reordered by drag, duplicated, and split two-up; `/explore/$tabId` mirrors the
   active tab's state into search parameters and recreates a tab from an unknown URL; the
   `placeholder` kind proves the registry.
-- [ ] M4 — Footer, connections, health, theme: the connection switcher sets the active
+  (2026-11-04: `tabs.spec.ts` passes, including a copied URL recreating a tab in a fresh context and the skeleton in the server HTML.)
+- [x] M4 — Footer, connections, health, theme: the connection switcher sets the active
   connection cookie, the health dot shows green, amber, and red against the fake, refresh-all
   invalidates every `["kansoku", connectionId]` query, the theme toggle round-trips through
   its cookie without a flash, and the settings page lists connections.
-- [ ] M5 — Shortcuts, links, formatting, and the Playwright suite: `]`, Escape, `Alt+1…9`,
+  (2026-11-04: `footer.spec.ts` passes green, amber, and red; refresh-all re-runs health; the theme survives a reload from the server.)
+- [x] M5 — Shortcuts, links, formatting, and the Playwright suite: `]`, Escape, `Alt+1…9`,
   `Alt+T`, `Alt+W` work and never fire inside inputs; every route has a typed builder in
   `lib/links.ts`; `lib/format.ts` is unit-tested; `bun run test:e2e -- --project shell`
   passes.
+  (2026-11-04: `bun run test:e2e` passes 43 specs including `shortcuts.spec.ts`; `format.test.ts`, `store.test.ts`, and `layout-cookies.test.ts` pass.)
 
 
 ## Surprises & Discoveries
 
-(None yet.)
+- EP-2 landed first, so `shell/connection-stub.ts` was never created; the footer uses `@/lib/connection` and
+  `@/lib/queries` directly.
+- A tab closed in the workspace was brought straight back: until the navigation lands, its URL still parses as a
+  shared link. The store remembers ids closed this session (`wasClosed`).
+- The URL key for a tab's kind is `tabKind`, not `kind` as this plan's examples read, because EP-6 and EP-9 put the
+  chart kind in a metric tab's state as `kind`. The mirror is `/explore/<uuid>?tabKind=placeholder&note=hello`.
+- A React Aria menu throws "Cannot change the id of an item" when a conditional item changes id at the same position;
+  conditional menu items need keys.
+- Sonner's default hotkey is Alt+T, the shell's new-tab shortcut (`hotkey={["F6"]}`), and the floating router devtools
+  toggle intercepted footer clicks, so Playwright's dev server sets `VITE_HIDE_DEVTOOLS`.
+- `retainSearchParams` retains a key a link omits, so "rail links omit the sheet" needs an explicit
+  `search={{sheet: undefined}}`; a section-change effect in `app-shell.tsx` catches every other navigation.
+- There is no `generate-routes` script (EP-1 did not create one and `tsr` would be a second generator that could disagree
+  with the Start plugin); the dev server and `vite build` regenerate `routeTree.gen.ts`.
+- Playwright's dev server now gets `KANSOKU_CONNECTIONS` with a second connection at a closed port, which tests the switcher
+  and the red state together instead of needing a separate project.
 
 
 ## Decision Log
@@ -117,10 +143,23 @@ and the health probe, through small stand-ins that the data layer plan replaces.
   exactly as keiro-ui's shell plan stubbed its client core.
   Date: 2026-11-04
 
+- Decision: The right sidebar is a plain `<aside>` with a pointer- and keyboard-driven handle rather than a `ResizablePanel`;
+  `resizable` is used for the split view only.
+  Rationale: The plan's fallback, taken further: a panel group measures in the browser, so a pixel width from the cookie would
+  not reach the first HTML, which is what the cookie is for. See [ADR-2](../adr/0002-the-shell-owns-layout-sheets-and-the-tab-workspace.md).
+  Date: 2026-11-04
+
+- Decision: `lib/format.ts` fixes the `en-US` locale.
+  Rationale: The page is server-rendered, and a server locale that differs from the browser's would mismatch during hydration.
+  Date: 2026-11-04
+
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+Complete on 2026-11-04. Every screen plan now has a finished frame: the rail, a page-owned right sidebar, the footer, a
+URL-mirrored right sheet, and a tab workspace with a kind registry. `bun run test:e2e` covers it with 43 specs against the
+fake. No friction entries were recorded under this plan. The durable decisions are in
+[ADR-2](../adr/0002-the-shell-owns-layout-sheets-and-the-tab-workspace.md).
 
 
 ## Context and Orientation

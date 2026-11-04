@@ -62,10 +62,10 @@ describe("metricQuery", () => {
   })
 })
 
-describe("shouldRetry", () => {
-  const problem = (retryable: boolean) =>
-    new KansokuError({ status: 400, code: "x", title: "t", detail: "d", retryable })
+const problem = (retryable: boolean) =>
+  new KansokuError({ status: 400, code: "x", title: "t", detail: "d", retryable })
 
+describe("shouldRetry", () => {
   it("never retries a permanent problem and bounds retryable ones", () => {
     expect(shouldRetry(0, problem(false))).toBe(false)
     expect(shouldRetry(0, problem(true))).toBe(true)
