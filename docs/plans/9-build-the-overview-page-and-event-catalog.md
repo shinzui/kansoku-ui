@@ -68,12 +68,17 @@ examples from kansoku's `query-metrics.md` guide inside the UI.
   which properties are usable as `prop:` dimensions, and its two actions open filtered
   exploration tabs.
   (2026-11-04: `catalog.spec.ts` covers search by event and property name, the detail page's versions and dimension status, both actions, and the not-found state.)
-- [ ] M4 — Phase 3 release gate: `bun run test:e2e` passes every suite against the fake; a
+- [x] M4 — Phase 3 release gate: `bun run test:e2e` passes every suite against the fake; a
   recorded session against a real local kansoku reproduces the `query-metrics.md` examples in
   the UI, with evidence pasted into this plan and the MasterPlan's gate checked off.
+  (`bun run test:e2e`: 148 passed. `apps/web/e2e/real/session.spec.ts` against real kansoku 8171b5c: 12 passed, with the numbers in Outcomes.)
 
 
 ## Surprises & Discoveries
+
+- The session ran from a fresh clone of kansoku at a short path, on ports 18080 and 18081, rather than from `../kansoku` on 8080. Kansoku's runbook asks for a new checkout with new database roots, `../kansoku` holds an initialized database that should not be disturbed, another project's containers hold 8080 and 8081 here, and PostgreSQL's socket path limit rules out the long scratch directory. Everything was removed afterwards, and `../kansoku` was untouched.
+- The real API agreed with the fake on every path the UI uses: every metric in the picker answered without a schema or refusal error, as did funnel, retention, experiment, and cohort and definition writes. No wire or `prop:` mismatch appeared.
+- Looking at the real screens found five visual defects no DOM assertion could: the switch's label sat on its track, because shadcn's root is the track; the toolbar overlapped the chart as a result; idle brush handles painted dark strips over the plot; weekly data got two-day tick labels; and the legend used large system-font pills. A summary also said "1 points". All are fixed in `packages/ui` and `packages/charts`, and the 148 browser tests still pass.
 
 - The plan's prose says five tiles but lists six queries, and its gate reads an events tile, so the overview has six tiles.
 - Tiles use `useQuery` over a loader's `prefetchQuery` (with `retry: false`), not `useSuspenseQuery` over `ensureQueryData` and error boundaries: `useQuery` renders cached data on the server, a prefetch cannot
@@ -115,10 +120,36 @@ examples from kansoku's `query-metrics.md` guide inside the UI.
   versions"); the UI mirrors it so the explorer's dimension picker and the catalog agree.
   Date: 2026-11-04
 
+- Decision: Keep the walk as `apps/web/e2e/real/session.spec.ts` with its own config, excluded from `test:e2e`.
+  Rationale: The next upgrade of kansoku needs the same evidence, and a rerunnable spec is cheaper than repeating a manual session. It needs a running service and writes to it, so it can never be part of the default suite.
+  Date: 2026-11-04
+
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+The overview and catalog work against the real service, and the Phase 3 release gate is closed.
+
+```text
+bun run test            378 passed (20 files)
+bun run check           clean, with lint warnings only
+bun run test:e2e        148 passed (3.9m)
+test:e2e:production     6 passed
+real session            12 passed against kansoku 8171b5c
+```
+
+The real session sent 491 events, 63 days of `page_view` and `feature_used`, then read them through the production build. For 2026-10-05 to 2026-11-04, each UI value was checked against a direct API call:
+
+```text
+overview, events tile       234    direct sum 234
+overview, page-views tile   150    direct sum 150
+overview, sessions tile     150    direct sum 150
+page-views by week/route    /docs /, /blog, /pricing; 19 points, buckets on Mondays; direct 42, 39, 35, 34
+funnel page_view,feature_used, window 86400    30 -> 30 (100%); direct 30, 30
+/events                     12 of 12 names in /v1/schemas, none missing
+credential boundary         real token and ksk_s_ absent from 1135 traffic entries
+```
+
+Every metric in the picker rendered. Revenue and organizations show "No data", because no such events were sent, and paths and experiment were opened with their defaults, not given a populated query. A behavioural cohort and a custom definition were created, used, and deleted through the UI.
 
 
 ## Context and Orientation

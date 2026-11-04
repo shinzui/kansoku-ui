@@ -1,6 +1,9 @@
 # Bundle Update Log
 
 ## 2026-11-04
+* **Addition**: ADR-7: What the UI deliberately does not do
+* **Addition**: ADR-6: One component package on React Aria, with Paper Mono as the only typeface
+* **Addition**: ADR-5: A fake kansoku is the default backend and a real one gates releases
 * **Addition**: ADR-4: A Node server package and nix2container image built from the frozen Bun lockfile
 * **Addition**: Add ADR-3: MetricChart is the single chart boundary
 * **Addition**: Add ADR-2: the shell owns layout, sheets, and the tab workspace

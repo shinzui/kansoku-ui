@@ -230,7 +230,7 @@ Relevant cross-repository decisions, cited by their canonical Mori handles:
 | 6 | Build the metric explorer for time-series and grouped metrics | docs/plans/6-build-the-metric-explorer-for-time-series-and-grouped-metrics.md | EP-2, EP-3, EP-4, EP-5 | EP-8 | Complete |
 | 7 | Build the behavioural analyses: funnels, retention, paths, and experiments | docs/plans/7-build-the-behavioural-analyses-funnels-retention-paths-and-experiments.md | EP-6 | None | Complete |
 | 8 | Manage saved cohorts and custom metric definitions | docs/plans/8-manage-saved-cohorts-and-custom-metric-definitions.md | EP-6 | None | Complete |
-| 9 | Build the overview page and event catalog | docs/plans/9-build-the-overview-page-and-event-catalog.md | EP-2, EP-3, EP-4, EP-5 | EP-6 | In Progress |
+| 9 | Build the overview page and event catalog | docs/plans/9-build-the-overview-page-and-event-catalog.md | EP-2, EP-3, EP-4, EP-5 | EP-6 | Complete |
 | 10 | Package the application for deployment | docs/plans/10-package-the-application-for-deployment.md | EP-1, EP-4 | EP-6, EP-7, EP-8, EP-9 | Complete |
 
 Status values: Not Started, In Progress, Complete, Cancelled.
@@ -619,15 +619,15 @@ and the observable result.
 
 ## Progress
 
-Phases 1 and 2 are complete (EP-1 to EP-5), as is EP-6. EP-9's screens are done (its release gate waits for EP-7 and EP-8). EP-7 and EP-8 are complete. EP-10 is complete, so the Phase 3 release gate against a real kansoku is what remains. Cross-plan gates with their own observable
+All ten plans and all four integration gates are complete. The acceptance below is what closed them:
 acceptance:
 
-- [x] Credential boundary check (owner EP-2, with EP-3; passing against the fake as `apps/web/e2e/fake/smoke.spec.ts`, real-kansoku repeat deferred to the release gate): a browser call to `runMetric`
+- [x] Credential boundary check (owner EP-2, with EP-3; passing against the fake as `apps/web/e2e/fake/smoke.spec.ts`, and repeated against real kansoku 8171b5c at the release gate): a browser call to `runMetric`
   against the fake succeeds, the browser's network log contains no token, and the fake logs
   the Bearer header; repeated against a local kansoku when one is available.
 - [x] Result-to-chart contract check (owner EP-5, with EP-3; passing as `apps/web/e2e/charts/gallery.spec.ts`): `/dev/charts` renders every
   `ChartKind` over the fixture of every metric route without console errors.
-- [ ] Phase 3 release gate (owner EP-9): overview, explorer, behavioural analyses, and saved
+- [x] Phase 3 release gate (owner EP-9): overview, explorer, behavioural analyses, and saved
   resources pass their Playwright suites against the fake, and one session against a real
   kansoku reproduces the `query-metrics.md` examples in the UI.
 - [x] Production smoke (owner EP-10): the built Node server, configured with
@@ -653,6 +653,8 @@ acceptance:
 - 2026-11-04: the owner added `mori.dhall` (project identity with a `stableId`, the GitHub
   repository, and the dependency on `shinzui/kansoku`) and `mori/repo-id` after the plans were
   drafted; EP-1 M5 now extends that file with packages and bundles instead of writing it.
+- 2026-11-04: the module's unanchored `result-*` ignore rule kept `result-table.tsx` (EP-5) and `result-panel.tsx` (EP-6) out of git until EP-10's clean-tree build. Commits from then to EP-10 do not build from a clean clone. History was left as it is, and `.gitignore` now protects these names (FRIC-1).
+- 2026-11-04: the release gate's real session found no contract mismatch, and five visual defects shared by all the screens that use `Switch` and `MetricChart`, fixed in `packages/ui` and `packages/charts`.
 
 
 ## Decision Log
@@ -753,4 +755,23 @@ a hand-added input.
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+The analytics UI exists and works against a real kansoku: a rail and footer shell with a right-hand options panel, tabs holding metric, funnel, retention, paths, and experiment analyses, an overview, an event catalog, managed cohorts and definitions, and a Node server shipped as a Nix package and a container image.
+
+```text
+bun run test            378 passed
+bun run test:e2e        148 passed
+test:e2e:production     6 passed; also against the Nix package and the Linux container
+real session            12 passed against kansoku 8171b5c, numbers matching direct API calls
+```
+
+The fake earned its place: the real service produced no wire mismatch at the gate, so the wire schemas and fixtures from EP-2 and EP-3 held across every later plan.
+
+What the fake and the DOM tests could not see came out only at the end. Packaging found source files that had never been committed (FRIC-1), an inferred server preset, and a server output that ran only inside this repository. Looking at real screens found a broken switch and four chart defects, despite every suite passing. Two lessons follow. A clean-tree build belongs early in an initiative, because the ignored files sat broken from EP-6 to EP-10 unnoticed; and a plan's acceptance for visual work should include looking at it.
+
+Known limits, none blocking:
+
+- The container was verified as x86_64 under Rosetta through Apple container. The aarch64-linux image and `copyToDockerDaemon` were not run, for lack of a builder and a daemon here.
+- FRIC-1 stays `logged`. The `.gitignore` negation protects this repository, and the fix belongs in the unanchored rule in `mori://shinzui/seihou-modules`.
+- The "collapsible right sidebar" remains the interpretation recorded in the Decision Log, a page-owned options panel with the rail alone navigating, and awaits the owner's confirmation.
+
+Durable context is in [ADR-1](../adr/0001-the-start-server-is-the-only-kansoku-caller.md) through [ADR-7](../adr/0007-what-the-ui-deliberately-does-not-do.md). No friction recurred across child plans.
