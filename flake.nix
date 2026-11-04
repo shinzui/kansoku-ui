@@ -25,6 +25,7 @@
       systems = [ "aarch64-darwin" "aarch64-linux" "x86_64-linux" ];
       imports = [
         ./nix/bun.nix
+        ./nix/bun2nix-module.nix
         ./nix/pre-commit.nix
       ]
       ++ nixpkgs.lib.optional (builtins.pathExists ./flake.module.nix) ./flake.module.nix;
