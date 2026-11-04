@@ -1,23 +1,26 @@
 import type { MetricQuery, MetricResult } from "@kansoku-ui/api"
 
-export type ChartKind =
-  | "line"
-  | "area"
-  | "area-stacked"
-  | "area-normalized"
-  | "column"
-  | "column-stacked"
-  | "column-normalized"
-  | "bar"
-  | "donut"
-  | "heatmap"
-  | "stat"
-  | "table"
-  | "funnel"
-  | "retention-matrix"
-  | "retention-curves"
-  | "flow"
-  | "variants"
+export const CHART_KINDS = [
+  "line",
+  "area",
+  "area-stacked",
+  "area-normalized",
+  "column",
+  "column-stacked",
+  "column-normalized",
+  "bar",
+  "donut",
+  "heatmap",
+  "stat",
+  "table",
+  "funnel",
+  "retention-matrix",
+  "retention-curves",
+  "flow",
+  "variants",
+] as const
+
+export type ChartKind = (typeof CHART_KINDS)[number]
 
 /** Group keys routes add themselves, as opposed to dimensions a query grouped by. */
 export const structuralKeys: ReadonlySet<string> = new Set([

@@ -124,13 +124,17 @@ function marksOf(kind: TemporalKind, rows: readonly SeriesRow[], context: Defini
       ]
     case "column":
       return [
-        barY(rows, {
-          x: "bucket",
-          y: "value",
-          key: "rowKey",
-          ...(multi ? { layout: group() } : {}),
-          ...colored,
-        }),
+        // A gap has nothing to draw, and nothing for the keyboard to land on.
+        barY(
+          rows.filter((row) => row.value !== null),
+          {
+            x: "bucket",
+            y: "value",
+            key: "rowKey",
+            ...(multi ? { layout: group() } : {}),
+            ...colored,
+          },
+        ),
         ruleY([0]),
         ...dataLabels(rows, context),
       ]

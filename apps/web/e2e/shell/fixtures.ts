@@ -39,6 +39,13 @@ export async function openTab(page: Page, label = "Placeholder") {
   await expect(item).toBeHidden()
 }
 
+/** One placeholder tab in a fresh browser: a shared URL, so no other kind's default is involved. */
+export async function gotoPlaceholderTab(page: Page) {
+  const id = crypto.randomUUID()
+  await gotoShell(page, `/explore/${id}?tabKind=placeholder&note=`)
+  await expect(page.getByLabel("Note")).toBeVisible()
+}
+
 export async function resetFake(page: Page) {
   await page.request.post(`${FAKE}/__fake/reset`)
 }

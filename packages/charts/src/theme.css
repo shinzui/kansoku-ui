@@ -10,3 +10,19 @@
   font-family: var(--font-mono);
   min-width: 0;
 }
+
+/*
+ * d3-brush covers the plot with a capture layer, which would take hover, tooltips, and point
+ * selection away from the chart, and in this release the legend too. Only the two handles stay
+ * interactive: dragging one narrows the range, and the arrow keys do the same on its slider.
+ */
+.ks-chart svg[data-chart-brush],
+.ks-chart svg[data-chart-brush] .overlay,
+.ks-chart svg[data-chart-brush] .selection {
+  pointer-events: none !important;
+}
+
+.ks-chart svg[data-chart-brush] [data-chart-brush-handle] {
+  pointer-events: all !important;
+  cursor: ew-resize;
+}

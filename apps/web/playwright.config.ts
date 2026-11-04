@@ -31,6 +31,11 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
     },
     {
+      name: "explore",
+      testDir: "e2e/explore",
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
       name: "charts",
       testDir: "e2e/charts",
       use: { ...devices["Desktop Chrome"] },

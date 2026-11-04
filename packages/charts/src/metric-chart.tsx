@@ -47,6 +47,8 @@ export interface MetricChartProps {
   grain?: TimeGrain
   onBrush?: (range: { from: Date; to: Date }) => void
   onPointSelect?: (point: SelectedPoint) => void
+  /** Persist what the legend hides; `options.hiddenSeries` seeds it. */
+  onHiddenSeriesChange?: (hidden: string[]) => void
   height?: number
 }
 
@@ -99,6 +101,8 @@ function isDefined<Value>(value: Value | null | undefined): value is Value {
 }
 
 interface BrushState {
+  /** A brush belongs to the answer it was drawn on; a new answer has its own buckets. */
+  result: MetricResult
   start: string
   end: string
 }
@@ -114,6 +118,7 @@ export function MetricChart({
   grain,
   onBrush,
   onPointSelect,
+  onHiddenSeriesChange,
   height = DEFAULT_HEIGHT,
 }: MetricChartProps) {
   const valueKind: ValueKind = options.valueKind ?? "count"
@@ -124,9 +129,16 @@ export function MetricChart({
     [result, kind, grain, options.topN, options.otherLabel, options.fillMissing],
   )
   const [hidden, setHiddenState] = useState<readonly string[]>(options.hiddenSeries ?? [])
-  const setHidden = useCallback((next: string[]) => setHiddenState(next), [])
+  const setHidden = useCallback(
+    (next: string[]) => {
+      setHiddenState(next)
+      onHiddenSeriesChange?.(next)
+    },
+    [onHiddenSeriesChange],
+  )
   const [selected, setSelected] = useState<string | null>(null)
-  const [brush, setBrush] = useState<BrushState | null>(null)
+  const [brushed, setBrush] = useState<BrushState | null>(null)
+  const brush = brushed?.result === result ? brushed : null
   const buckets = useMemo(
     () =>
       [...new Set(result.points.map((point) => point.bucket).filter(isDefined))].toSorted(
@@ -190,13 +202,15 @@ export function MetricChart({
       extensions.controls = [
         brushX({
           ariaLabel: "Time range",
+          selectionStyle: { fill: "currentColor", fillOpacity: 0.04, stroke: "none" },
+          handleStyle: { fill: "currentColor", fillOpacity: 0.35, stroke: "none" },
           values: candidates as unknown as readonly never[],
           range: controlledSignal(
             (brush
               ? { start: toValue(brush.start), end: toValue(brush.end) }
               : { start: first, end: last }) as never,
             (next: { start: unknown; end: unknown }, { reason }: { reason: { type: string } }) => {
-              const state = { start: textOf(next.start), end: textOf(next.end) }
+              const state = { result, start: textOf(next.start), end: textOf(next.end) }
               setBrush(state)
               if (reason.type === "commit") {
                 // Snapped to buckets; `to` is the exclusive end of the last one.

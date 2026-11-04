@@ -1,4 +1,4 @@
-import { expect, gotoShell, openTab, test } from "./fixtures"
+import { expect, gotoPlaceholderTab, gotoShell, openTab, test } from "./fixtures"
 
 const tabs = (page: import("@playwright/test").Page) =>
   page.getByRole("tablist", { name: "Open analyses" }).getByRole("tab")
@@ -10,7 +10,7 @@ test("? opens the shortcuts dialog", async ({ page }) => {
 })
 
 test("Alt+T opens a tab and Alt+W closes it, down to a prompt", async ({ page }) => {
-  await gotoShell(page, "/explore")
+  await gotoPlaceholderTab(page)
   await expect(tabs(page)).toHaveCount(1)
   await page.keyboard.press("Alt+KeyT")
   await expect(tabs(page)).toHaveCount(2)
@@ -21,7 +21,7 @@ test("Alt+T opens a tab and Alt+W closes it, down to a prompt", async ({ page })
 })
 
 test("Alt+digit switches tabs", async ({ page }) => {
-  await gotoShell(page, "/explore")
+  await gotoPlaceholderTab(page)
   await openTab(page)
   await expect(tabs(page).nth(1)).toHaveAttribute("aria-selected", "true")
   await page.keyboard.press("Alt+Digit1")
@@ -29,7 +29,7 @@ test("Alt+digit switches tabs", async ({ page }) => {
 })
 
 test("typing ] into a field does not toggle the panel", async ({ page }) => {
-  await gotoShell(page, "/explore")
+  await gotoPlaceholderTab(page)
   const panel = page.getByRole("complementary", { name: "Options" })
   await page.getByLabel("Note").pressSequentially("a]b")
   await expect(page.getByLabel("Note")).toHaveValue("a]b")

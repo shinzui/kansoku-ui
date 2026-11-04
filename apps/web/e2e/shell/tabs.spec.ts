@@ -1,10 +1,10 @@
-import { expect, gotoShell, openTab, test } from "./fixtures"
+import { expect, gotoPlaceholderTab, gotoShell, openTab, test } from "./fixtures"
 
 const tabs = (page: import("@playwright/test").Page) =>
   page.getByRole("tablist", { name: "Open analyses" }).getByRole("tab")
 
 test("tabs persist across a reload with their state", async ({ page }) => {
-  await gotoShell(page, "/explore")
+  await gotoPlaceholderTab(page)
   await expect(tabs(page)).toHaveCount(1)
   await openTab(page)
   await expect(tabs(page)).toHaveCount(2)
@@ -20,7 +20,7 @@ test("tabs persist across a reload with their state", async ({ page }) => {
 })
 
 test("a copied URL recreates the tab in a fresh context", async ({ page, browser }) => {
-  await gotoShell(page, "/explore")
+  await gotoPlaceholderTab(page)
   await page.getByLabel("Note").fill("shared text")
   await expect(page).toHaveURL(/note=shared/)
   const url = page.url()
@@ -37,11 +37,11 @@ test("an unknown tab with no state explains itself", async ({ page }) => {
   await gotoShell(page, "/explore/00000000-0000-4000-8000-000000000000")
   await expect(page.getByText("This tab no longer exists.")).toBeVisible()
   await page.getByRole("button", { name: "Open a new tab" }).click()
-  await expect(page.getByLabel("Note")).toBeVisible()
+  await expect(page.getByRole("tablist", { name: "Open analyses" }).getByRole("tab")).toHaveCount(1)
 })
 
 test("renames inline, on double click and from the menu", async ({ page }) => {
-  await gotoShell(page, "/explore")
+  await gotoPlaceholderTab(page)
   await tabs(page).first().dblclick()
   await page.getByLabel("Tab title").fill("Renamed")
   await page.keyboard.press("Enter")
@@ -55,7 +55,7 @@ test("renames inline, on double click and from the menu", async ({ page }) => {
 })
 
 test("duplicates a tab, with its state", async ({ page }) => {
-  await gotoShell(page, "/explore")
+  await gotoPlaceholderTab(page)
   await page.getByLabel("Note").fill("copied")
   await page.getByRole("button", { name: "Placeholder menu" }).click()
   await page.getByRole("menuitem", { name: "Duplicate" }).click()
@@ -66,7 +66,7 @@ test("duplicates a tab, with its state", async ({ page }) => {
 })
 
 test("reorders by dragging", async ({ page }) => {
-  await gotoShell(page, "/explore")
+  await gotoPlaceholderTab(page)
   await openTab(page)
   await tabs(page).nth(1).dblclick()
   await page.getByLabel("Tab title").fill("Second")
@@ -82,7 +82,7 @@ test("reorders by dragging", async ({ page }) => {
 })
 
 test("closing activates the neighbour, and the last leaves a prompt", async ({ page }) => {
-  await gotoShell(page, "/explore")
+  await gotoPlaceholderTab(page)
   await openTab(page)
   await expect(tabs(page)).toHaveCount(2)
   await page.getByRole("button", { name: "Close Placeholder" }).nth(1).click()
@@ -96,7 +96,7 @@ test("closing activates the neighbour, and the last leaves a prompt", async ({ p
 })
 
 test("splits two tabs side by side, and the panel follows the focused pane", async ({ page }) => {
-  await gotoShell(page, "/explore")
+  await gotoPlaceholderTab(page)
   await page.getByLabel("Note").fill("left")
   await tabs(page).first().dblclick()
   await page.getByLabel("Tab title").fill("Left")
@@ -121,7 +121,7 @@ test("splits two tabs side by side, and the panel follows the focused pane", asy
 })
 
 test("the server renders a skeleton and no tab titles", async ({ page }) => {
-  await gotoShell(page, "/explore")
+  await gotoPlaceholderTab(page)
   await page.getByLabel("Note").fill("x")
   const html = await (await page.request.get(page.url())).text()
   expect(html).toContain('data-testid="tabs-skeleton"')

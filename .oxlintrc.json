@@ -30,7 +30,7 @@
     "import/no-unassigned-import": [
       "warn",
       {
-        "allow": ["**/*.css", "@testing-library/jest-dom/vitest", "@/features", "@/**"]
+        "allow": ["**/*.css", "@testing-library/jest-dom/vitest", "@/**", "./**"]
       }
     ],
     "eslint/no-underscore-dangle": [

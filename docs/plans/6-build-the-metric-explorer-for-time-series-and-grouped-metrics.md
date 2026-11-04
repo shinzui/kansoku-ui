@@ -11,6 +11,12 @@ provenance:
     model: "claude-fable-5-1"
     harness: "claude-code"
     at: 2026-11-04T14:37:41Z
+  revisions:
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-04T17:13:21Z
+      mode: "implement"
+      note: "EP-6 implemented: query controls, metric tab, interactions, export, hand-off"
 ---
 
 # Build the metric explorer for time-series and grouped metrics
@@ -53,29 +59,42 @@ can reuse the filter editor and event picker.
 
 ## Progress
 
-- [ ] M1 — Query controls: `DateRangeControl`, `DimensionPicker`, `FilterEditor`, and
+- [x] M1 — Query controls: `DateRangeControl`, `DimensionPicker`, `FilterEditor`, and
   `EventPicker` under `apps/web/src/features/explore/` are unit-tested against the schema
   catalog fixture and `@kansoku-ui/api`'s limits; each produces a valid fragment of
   `MetricQuery` and refuses an invalid one with an inline message.
-- [ ] M2 — The `metric` tab kind: `QueryPanel` in the right sidebar and `ResultPanel` in
+  (2026-11-04: `features/explore/explore.test.tsx` covers the controls against the catalog fixture and limits, including the eight-by-eight bound and inline refusal.)
+- [x] M2 — The `metric` tab kind: `QueryPanel` in the right sidebar and `ResultPanel` in
   the tab body run a real query against the fake kansoku for every covered route, choose a
   default chart kind from `supportedKinds`, mirror the tab state into the URL, and render
   pre-flight and server problems; a Playwright spec builds a page-views-by-route query
   through the UI and sees a chart.
-- [ ] M3 — Interactions: brushing narrows the range in the tab state and URL, legend toggles
+  (2026-11-04: all twelve routes build their documented parameters; `build-query.spec.ts` builds page views by route and a copied URL renders the same chart in a fresh context.)
+- [x] M3 — Interactions: brushing narrows the range in the tab state and URL, legend toggles
   persist in the tab, a point opens the `point` sheet whose URL survives reload and whose
   actions add a filter or regroup, and "compare with previous period" overlays a dashed
   second series.
-- [ ] M4 — Table, export, hand-off, and the suite: the table kind and CSV/SVG/PNG export
+  (2026-11-04: `interactions.spec.ts` passes: brush by keyboard and by drag, legend persistence, the point sheet across a reload with both actions, the dashed comparison.)
+- [x] M4 — Table, export, hand-off, and the suite: the table kind and CSV/SVG/PNG export
   work from the result toolbar, "Save as metric definition" opens
   `/saved-metrics/new?from=…` with the query, "Open in new tab" and "Duplicate" create tabs,
   and `bun run test:e2e -- --project explore` passes against the fake, including the
   invalid-range and `metric_result_too_large` cases.
+  (2026-11-04: `results.spec.ts` passes: every kind, sort, CSV/SVG/PNG, tabs, the hand-off, no request for an invalid range, and `metric_result_too_large` with its hint and no Retry.)
 
 
 ## Surprises & Discoveries
 
-(None yet.)
+- d3-brush covers the plot with a capture layer that takes hover, tooltips, point selection, and (in this release) the legend away from the chart. `theme.css` leaves only the
+  brush's two handles interactive: dragging one or pressing arrows on its slider narrows the range, and everything else keeps working. Drawing a fresh range on the plot is given up
+  for that; the calendar and date fields cover it.
+- `metricQuerySearchSchema` is a discriminated union, which has no `.extend`, so `metricTabSearchSchema` is its intersection with the chart fields, and `queryOfState` parses chart
+  fields out so they reach neither a cache key nor the server.
+- A chart's keyboard focus could land on a filled bucket with no answer behind it. `barY` now skips gaps and `selectedPointOf` ignores anything without a source point (a filled bucket or a
+  folded series), so the sheet never opens on a point kansoku did not answer.
+- The URL mirror re-added a just-closed sheet from a stale render, so it reads `sheet` from the router's current search.
+- Grouped kinds appear only after the debounce, and a point chosen on the previous answer is not in the next; browser specs wait for the grouped result, and the sheet says when it is still loading.
+- Playwright's `--project` is variadic, so a test filter must come first (`playwright test dbg --project=explore`). A React Aria switch's input sits under its label, which takes the click.
 
 
 ## Decision Log
@@ -108,10 +127,21 @@ can reuse the filter editor and event picker.
   changes; two bounded queries are within budget and the overlay is purely presentational.
   Date: 2026-11-04
 
+- Decision: `DimensionPicker` and most controls use a shared `SimpleSelect` (`Select` with groups and typeahead) rather than the combobox the plan names; `EventPicker` is a filtered list of toggle
+  buttons rather than the `command` menu.
+  Rationale: Dimension lists are short and closed. A select with sections is accessible and needs no import of `react-aria-components` for `ComboBox`, which `packages/ui` re-exports only as a
+  bare primitive; the event list needs multi-selection plus free text, which the `command` menu does not offer.
+  Date: 2026-11-04
+
+- Decision: `validateBounds` covers the grain and namespace rules; `routeCapabilities` decides only what the panel shows.
+  Rationale: Fixed by this plan's guidance to reuse rather than duplicate; `validateFilterGroups` was exported so the filter editor shows its own bounds.
+  Date: 2026-11-04
+
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+Complete on 2026-11-04. An analyst can build, narrow, compare, inspect, and export any of the twelve time-series and grouped metrics from the right sidebar, with the tab mirrored in the URL. 18 browser specs and
+the unit suite cover it against the fake. The real-kansoku comparison is left to the Phase 3 gate. No friction entries were recorded under this plan.
 
 
 ## Context and Orientation

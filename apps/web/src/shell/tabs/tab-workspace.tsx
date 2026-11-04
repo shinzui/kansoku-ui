@@ -49,18 +49,19 @@ function useSearchMirror(tab: Tab | undefined, search: Record<string, unknown>) 
   const navigate = useNavigate()
   const mirror = tab ? tabSearchFrom(tab.kind, tab.state) : null
   const wanted = mirror ? stableStringify(mirror) : null
-  const { sheet, ...current } = search
+  const { sheet: _sheet, ...current } = search
   const currentText = stableStringify(current)
   useEffect(() => {
     if (!tab || wanted === null || wanted === currentText) return
     void navigate({
       ...links.explore(tab.id),
-      search: { ...mirror, sheet } as never,
+      // The sheet may have just closed: its current value is the router's, not this render's.
+      search: ((previous: { sheet?: string }) => ({ ...mirror, sheet: previous.sheet })) as never,
       replace: true,
     })
     // `mirror` is derived from `wanted`.
     // oxlint-disable-next-line react/exhaustive-deps
-  }, [tab?.id, wanted, currentText, sheet, navigate])
+  }, [tab?.id, wanted, currentText, navigate])
 }
 
 /** Stays on the same pane while another is focused; a click inside a pane focuses it. */
