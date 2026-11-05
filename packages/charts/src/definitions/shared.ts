@@ -1,4 +1,4 @@
-import type { MetricQuery, MetricResult, TimeGrain } from "@kansoku-ui/api"
+import type { MetricQuery, MetricResult, Reduction, TimeGrain } from "@kansoku-ui/api"
 import { ruleY, text } from "@tanstack/charts"
 import { tooltip } from "@tanstack/charts/tooltip"
 import { portal } from "@tanstack/charts/tooltip/portal"
@@ -41,6 +41,10 @@ export interface DrawContext extends DefinitionContext {
   comparison?: MetricResult | undefined
   width: number
   height: number
+  /** How this answer collapses to one number per group over the range. */
+  reduction: Reduction
+  /** Whether group values may be added up: each event falls in exactly one. */
+  additive: boolean
 }
 
 export function rowsOf(series: readonly Series[]): SeriesRow[] {

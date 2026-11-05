@@ -5,10 +5,10 @@ import { useEffect, useMemo, useState } from "react"
 import { useConnection } from "@/lib/connection"
 import { metricQuery } from "@/lib/queries"
 
-const DEBOUNCE_MS = 400
+export const DEBOUNCE_MS = 400
 
 /** The latest value after `delay` without change, identified by `key`. */
-function useDebounced<Value>(value: Value, key: string, delay: number): Value {
+export function useDebounced<Value>(value: Value, key: string, delay: number): Value {
   const [settled, setSettled] = useState({ key, value })
   useEffect(() => {
     if (settled.key === key) return

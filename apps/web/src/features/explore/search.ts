@@ -7,12 +7,15 @@ import {
 import { CHART_KINDS, type ChartKind } from "@kansoku-ui/charts"
 import { z } from "zod"
 
+import { type Compose, composeSchema } from "./composition"
+
 /** A chart's view of a metric tab, beside the query's flat fields. */
 const chartState = z.object({
   kind: z.enum(CHART_KINDS).optional(),
   hidden: z.array(z.string()).optional(),
   facet: z.boolean().optional(),
   compare: z.boolean().optional(),
+  compose: composeSchema.optional(),
 })
 
 export const metricTabSearchSchema = z.intersection(metricQuerySearchSchema, chartState)
@@ -22,6 +25,7 @@ export type MetricTabState = MetricQuerySearch & {
   hidden?: string[]
   facet?: boolean
   compare?: boolean
+  compose?: Compose
 }
 
 /** The query alone: chart options must not change a cache key or reach the server. */

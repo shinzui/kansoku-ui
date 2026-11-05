@@ -1,0 +1,796 @@
+{
+  "metric": "events",
+  "points": [
+    {
+      "bucket": "2026-06-01",
+      "group": {
+        "source": "web"
+      },
+      "value": 308
+    },
+    {
+      "bucket": "2026-06-01",
+      "group": {
+        "source": "app"
+      },
+      "value": 362
+    },
+    {
+      "bucket": "2026-06-01",
+      "group": {
+        "source": "service"
+      },
+      "value": 414
+    },
+    {
+      "bucket": "2026-06-01",
+      "group": {
+        "source": "worker"
+      },
+      "value": 369
+    },
+    {
+      "bucket": "2026-06-02",
+      "group": {
+        "source": "web"
+      },
+      "value": 290
+    },
+    {
+      "bucket": "2026-06-02",
+      "group": {
+        "source": "app"
+      },
+      "value": 377
+    },
+    {
+      "bucket": "2026-06-02",
+      "group": {
+        "source": "worker"
+      },
+      "value": 370
+    },
+    {
+      "bucket": "2026-06-03",
+      "group": {
+        "source": "web"
+      },
+      "value": 278
+    },
+    {
+      "bucket": "2026-06-03",
+      "group": {
+        "source": "app"
+      },
+      "value": 391
+    },
+    {
+      "bucket": "2026-06-03",
+      "group": {
+        "source": "service"
+      },
+      "value": 468
+    },
+    {
+      "bucket": "2026-06-03",
+      "group": {
+        "source": "worker"
+      },
+      "value": 368
+    },
+    {
+      "bucket": "2026-06-04",
+      "group": {
+        "source": "web"
+      },
+      "value": 317
+    },
+    {
+      "bucket": "2026-06-04",
+      "group": {
+        "source": "app"
+      },
+      "value": 355
+    },
+    {
+      "bucket": "2026-06-04",
+      "group": {
+        "source": "service"
+      },
+      "value": 508
+    },
+    {
+      "bucket": "2026-06-05",
+      "group": {
+        "source": "web"
+      },
+      "value": 325
+    },
+    {
+      "bucket": "2026-06-05",
+      "group": {
+        "source": "app"
+      },
+      "value": 369
+    },
+    {
+      "bucket": "2026-06-05",
+      "group": {
+        "source": "service"
+      },
+      "value": 504
+    },
+    {
+      "bucket": "2026-06-05",
+      "group": {
+        "source": "worker"
+      },
+      "value": 332
+    },
+    {
+      "bucket": "2026-06-06",
+      "group": {
+        "source": "web"
+      },
+      "value": 207
+    },
+    {
+      "bucket": "2026-06-06",
+      "group": {
+        "source": "app"
+      },
+      "value": 199
+    },
+    {
+      "bucket": "2026-06-06",
+      "group": {
+        "source": "service"
+      },
+      "value": 284
+    },
+    {
+      "bucket": "2026-06-06",
+      "group": {
+        "source": "worker"
+      },
+      "value": 191
+    },
+    {
+      "bucket": "2026-06-07",
+      "group": {
+        "source": "web"
+      },
+      "value": 211
+    },
+    {
+      "bucket": "2026-06-07",
+      "group": {
+        "source": "app"
+      },
+      "value": 247
+    },
+    {
+      "bucket": "2026-06-07",
+      "group": {
+        "source": "service"
+      },
+      "value": 257
+    },
+    {
+      "bucket": "2026-06-07",
+      "group": {
+        "source": "worker"
+      },
+      "value": 228
+    },
+    {
+      "bucket": "2026-06-08",
+      "group": {
+        "source": "web"
+      },
+      "value": 275
+    },
+    {
+      "bucket": "2026-06-08",
+      "group": {
+        "source": "app"
+      },
+      "value": 400
+    },
+    {
+      "bucket": "2026-06-08",
+      "group": {
+        "source": "service"
+      },
+      "value": 467
+    },
+    {
+      "bucket": "2026-06-08",
+      "group": {
+        "source": "worker"
+      },
+      "value": 349
+    },
+    {
+      "bucket": "2026-06-09",
+      "group": {
+        "source": "web"
+      },
+      "value": 308
+    },
+    {
+      "bucket": "2026-06-09",
+      "group": {
+        "source": "app"
+      },
+      "value": 429
+    },
+    {
+      "bucket": "2026-06-09",
+      "group": {
+        "source": "service"
+      },
+      "value": 493
+    },
+    {
+      "bucket": "2026-06-09",
+      "group": {
+        "source": "worker"
+      },
+      "value": 293
+    },
+    {
+      "bucket": "2026-06-10",
+      "group": {
+        "source": "web"
+      },
+      "value": 305
+    },
+    {
+      "bucket": "2026-06-10",
+      "group": {
+        "source": "app"
+      },
+      "value": 360
+    },
+    {
+      "bucket": "2026-06-10",
+      "group": {
+        "source": "worker"
+      },
+      "value": 293
+    },
+    {
+      "bucket": "2026-06-11",
+      "group": {
+        "source": "web"
+      },
+      "value": 329
+    },
+    {
+      "bucket": "2026-06-11",
+      "group": {
+        "source": "app"
+      },
+      "value": 346
+    },
+    {
+      "bucket": "2026-06-11",
+      "group": {
+        "source": "service"
+      },
+      "value": 463
+    },
+    {
+      "bucket": "2026-06-11",
+      "group": {
+        "source": "worker"
+      },
+      "value": 385
+    },
+    {
+      "bucket": "2026-06-12",
+      "group": {
+        "source": "web"
+      },
+      "value": 361
+    },
+    {
+      "bucket": "2026-06-12",
+      "group": {
+        "source": "app"
+      },
+      "value": 436
+    },
+    {
+      "bucket": "2026-06-12",
+      "group": {
+        "source": "service"
+      },
+      "value": 476
+    },
+    {
+      "bucket": "2026-06-12",
+      "group": {
+        "source": "worker"
+      },
+      "value": 338
+    },
+    {
+      "bucket": "2026-06-13",
+      "group": {
+        "source": "web"
+      },
+      "value": 166
+    },
+    {
+      "bucket": "2026-06-13",
+      "group": {
+        "source": "app"
+      },
+      "value": 250
+    },
+    {
+      "bucket": "2026-06-13",
+      "group": {
+        "source": "service"
+      },
+      "value": 311
+    },
+    {
+      "bucket": "2026-06-13",
+      "group": {
+        "source": "worker"
+      },
+      "value": 176
+    },
+    {
+      "bucket": "2026-06-14",
+      "group": {
+        "source": "web"
+      },
+      "value": 166
+    },
+    {
+      "bucket": "2026-06-14",
+      "group": {
+        "source": "app"
+      },
+      "value": 249
+    },
+    {
+      "bucket": "2026-06-14",
+      "group": {
+        "source": "service"
+      },
+      "value": 263
+    },
+    {
+      "bucket": "2026-06-14",
+      "group": {
+        "source": "worker"
+      },
+      "value": 204
+    },
+    {
+      "bucket": "2026-06-15",
+      "group": {
+        "source": "app"
+      },
+      "value": 440
+    },
+    {
+      "bucket": "2026-06-15",
+      "group": {
+        "source": "service"
+      },
+      "value": 506
+    },
+    {
+      "bucket": "2026-06-15",
+      "group": {
+        "source": "worker"
+      },
+      "value": 358
+    },
+    {
+      "bucket": "2026-06-16",
+      "group": {
+        "source": "web"
+      },
+      "value": 353
+    },
+    {
+      "bucket": "2026-06-16",
+      "group": {
+        "source": "service"
+      },
+      "value": 438
+    },
+    {
+      "bucket": "2026-06-16",
+      "group": {
+        "source": "worker"
+      },
+      "value": 302
+    },
+    {
+      "bucket": "2026-06-17",
+      "group": {
+        "source": "web"
+      },
+      "value": 335
+    },
+    {
+      "bucket": "2026-06-17",
+      "group": {
+        "source": "app"
+      },
+      "value": 387
+    },
+    {
+      "bucket": "2026-06-17",
+      "group": {
+        "source": "service"
+      },
+      "value": 511
+    },
+    {
+      "bucket": "2026-06-17",
+      "group": {
+        "source": "worker"
+      },
+      "value": 298
+    },
+    {
+      "bucket": "2026-06-18",
+      "group": {
+        "source": "web"
+      },
+      "value": 315
+    },
+    {
+      "bucket": "2026-06-18",
+      "group": {
+        "source": "app"
+      },
+      "value": 374
+    },
+    {
+      "bucket": "2026-06-18",
+      "group": {
+        "source": "service"
+      },
+      "value": 497
+    },
+    {
+      "bucket": "2026-06-18",
+      "group": {
+        "source": "worker"
+      },
+      "value": 361
+    },
+    {
+      "bucket": "2026-06-19",
+      "group": {
+        "source": "web"
+      },
+      "value": 333
+    },
+    {
+      "bucket": "2026-06-19",
+      "group": {
+        "source": "app"
+      },
+      "value": 390
+    },
+    {
+      "bucket": "2026-06-19",
+      "group": {
+        "source": "service"
+      },
+      "value": 481
+    },
+    {
+      "bucket": "2026-06-19",
+      "group": {
+        "source": "worker"
+      },
+      "value": 304
+    },
+    {
+      "bucket": "2026-06-20",
+      "group": {
+        "source": "web"
+      },
+      "value": 219
+    },
+    {
+      "bucket": "2026-06-20",
+      "group": {
+        "source": "app"
+      },
+      "value": 263
+    },
+    {
+      "bucket": "2026-06-20",
+      "group": {
+        "source": "service"
+      },
+      "value": 285
+    },
+    {
+      "bucket": "2026-06-20",
+      "group": {
+        "source": "worker"
+      },
+      "value": 226
+    },
+    {
+      "bucket": "2026-06-21",
+      "group": {
+        "source": "web"
+      },
+      "value": 191
+    },
+    {
+      "bucket": "2026-06-21",
+      "group": {
+        "source": "app"
+      },
+      "value": 210
+    },
+    {
+      "bucket": "2026-06-21",
+      "group": {
+        "source": "service"
+      },
+      "value": 286
+    },
+    {
+      "bucket": "2026-06-21",
+      "group": {
+        "source": "worker"
+      },
+      "value": 232
+    },
+    {
+      "bucket": "2026-06-22",
+      "group": {
+        "source": "web"
+      },
+      "value": 287
+    },
+    {
+      "bucket": "2026-06-22",
+      "group": {
+        "source": "app"
+      },
+      "value": 383
+    },
+    {
+      "bucket": "2026-06-22",
+      "group": {
+        "source": "service"
+      },
+      "value": 488
+    },
+    {
+      "bucket": "2026-06-22",
+      "group": {
+        "source": "worker"
+      },
+      "value": 341
+    },
+    {
+      "bucket": "2026-06-23",
+      "group": {
+        "source": "web"
+      },
+      "value": 307
+    },
+    {
+      "bucket": "2026-06-23",
+      "group": {
+        "source": "service"
+      },
+      "value": 503
+    },
+    {
+      "bucket": "2026-06-23",
+      "group": {
+        "source": "worker"
+      },
+      "value": 334
+    },
+    {
+      "bucket": "2026-06-24",
+      "group": {
+        "source": "web"
+      },
+      "value": 366
+    },
+    {
+      "bucket": "2026-06-24",
+      "group": {
+        "source": "app"
+      },
+      "value": 371
+    },
+    {
+      "bucket": "2026-06-24",
+      "group": {
+        "source": "worker"
+      },
+      "value": 354
+    },
+    {
+      "bucket": "2026-06-25",
+      "group": {
+        "source": "web"
+      },
+      "value": 304
+    },
+    {
+      "bucket": "2026-06-25",
+      "group": {
+        "source": "app"
+      },
+      "value": 352
+    },
+    {
+      "bucket": "2026-06-25",
+      "group": {
+        "source": "service"
+      },
+      "value": 473
+    },
+    {
+      "bucket": "2026-06-25",
+      "group": {
+        "source": "worker"
+      },
+      "value": 361
+    },
+    {
+      "bucket": "2026-06-26",
+      "group": {
+        "source": "web"
+      },
+      "value": 295
+    },
+    {
+      "bucket": "2026-06-26",
+      "group": {
+        "source": "app"
+      },
+      "value": 333
+    },
+    {
+      "bucket": "2026-06-26",
+      "group": {
+        "source": "service"
+      },
+      "value": 469
+    },
+    {
+      "bucket": "2026-06-26",
+      "group": {
+        "source": "worker"
+      },
+      "value": 314
+    },
+    {
+      "bucket": "2026-06-27",
+      "group": {
+        "source": "web"
+      },
+      "value": 199
+    },
+    {
+      "bucket": "2026-06-27",
+      "group": {
+        "source": "app"
+      },
+      "value": 205
+    },
+    {
+      "bucket": "2026-06-27",
+      "group": {
+        "source": "service"
+      },
+      "value": 300
+    },
+    {
+      "bucket": "2026-06-27",
+      "group": {
+        "source": "worker"
+      },
+      "value": 204
+    },
+    {
+      "bucket": "2026-06-28",
+      "group": {
+        "source": "web"
+      },
+      "value": 215
+    },
+    {
+      "bucket": "2026-06-28",
+      "group": {
+        "source": "app"
+      },
+      "value": 219
+    },
+    {
+      "bucket": "2026-06-28",
+      "group": {
+        "source": "service"
+      },
+      "value": 295
+    },
+    {
+      "bucket": "2026-06-28",
+      "group": {
+        "source": "worker"
+      },
+      "value": 230
+    },
+    {
+      "bucket": "2026-06-29",
+      "group": {
+        "source": "web"
+      },
+      "value": 348
+    },
+    {
+      "bucket": "2026-06-29",
+      "group": {
+        "source": "app"
+      },
+      "value": 403
+    },
+    {
+      "bucket": "2026-06-29",
+      "group": {
+        "source": "service"
+      },
+      "value": 435
+    },
+    {
+      "bucket": "2026-06-29",
+      "group": {
+        "source": "worker"
+      },
+      "value": 386
+    },
+    {
+      "bucket": "2026-06-30",
+      "group": {
+        "source": "web"
+      },
+      "value": 329
+    },
+    {
+      "bucket": "2026-06-30",
+      "group": {
+        "source": "app"
+      },
+      "value": 390
+    },
+    {
+      "bucket": "2026-06-30",
+      "group": {
+        "source": "service"
+      },
+      "value": 472
+    },
+    {
+      "bucket": "2026-06-30",
+      "group": {
+        "source": "worker"
+      },
+      "value": 386
+    }
+  ]
+}

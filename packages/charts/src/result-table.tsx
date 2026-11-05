@@ -18,7 +18,7 @@ import {
 import { useMemo, useState } from "react"
 
 import { formatBucket, formatValue, groupValueLabel, type ValueKind } from "./format"
-import { groupKeysOf } from "./group-keys"
+import { groupKeysOf, keyLabel } from "./group-keys"
 
 const features = tableFeatures({ rowSortingFeature, sortedRowModel: createSortedRowModel() })
 const column = createColumnHelper<typeof features, MetricPoint>()
@@ -58,7 +58,7 @@ export function ResultTable({
       ...keys.map((key) =>
         column.accessor((point) => groupValueLabel(point.group[key] ?? null), {
           id: `group:${key}`,
-          header: key,
+          header: keyLabel(key),
           sortFn: byText,
         }),
       ),
@@ -110,7 +110,7 @@ export function ResultTable({
                   ? "Value"
                   : header.column.id === "bucket"
                     ? "Bucket"
-                    : header.column.id.slice("group:".length)}
+                    : keyLabel(header.column.id.slice("group:".length))}
                 {current?.id === header.column.id ? (current.desc ? " ↓" : " ↑") : ""}
               </TableHead>
             ))}

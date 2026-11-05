@@ -1,3 +1,11 @@
+export {
+  COHORT_PART_KEY,
+  composeResults,
+  METRIC_PART_KEY,
+  partKeyOf,
+  type ResultPart,
+  splitParts,
+} from "./compose"
 export { toCsv } from "./export/csv"
 export { downloadBlob, toPng } from "./export/png"
 export { serializeSvg, toSvg } from "./export/svg"
@@ -14,6 +22,8 @@ export {
   type ChartKind,
   dimensionsOf,
   groupKeysOf,
+  isStructuralKey,
+  keyLabel,
   structuralKeys,
   supportedKinds,
 } from "./kinds"

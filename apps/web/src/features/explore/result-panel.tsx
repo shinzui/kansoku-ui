@@ -34,6 +34,7 @@ import { metricQuery } from "@/lib/queries"
 import type { Tab } from "@/shell/tabs/registry"
 import { duplicateTab, openTab } from "@/shell/tabs/store"
 
+import { activeComposition } from "./composition"
 import { KindPicker } from "./kind-picker"
 import { DEFINABLE_ROUTES, isCoveredRoute, routeCapabilities, valueKindFor } from "./routes"
 import type { MetricTabState } from "./search"
@@ -133,7 +134,7 @@ export function ResultPanel({
   state,
   query,
   result,
-  error,
+  failures,
   isFetching,
   isBlocked,
   onRetry,
@@ -144,7 +145,8 @@ export function ResultPanel({
   state: MetricTabState
   query: MetricQuery
   result: MetricResult | undefined
-  error: unknown
+  /** The parts that failed, named when the chart has several. */
+  failures: readonly { label: string; error: unknown }[]
   isFetching: boolean
   /** An invalid query: nothing was sent, and the panel explains the problem. */
   isBlocked: boolean
@@ -154,15 +156,17 @@ export function ResultPanel({
 }) {
   const { active } = useConnection()
   const chartHost = useRef<HTMLDivElement | null>(null)
+  const composing = activeComposition(state) !== null
+  const canCompare = !composing
   const kinds = useMemo(
-    () => (result ? supportedKinds(result, query, { canCompare: true }) : []),
-    [result, query],
+    () => (result ? supportedKinds(result, query, { canCompare }) : []),
+    [result, query, canCompare],
   )
   const kind = currentKindOf(state, kinds)
   const kindNeedsPrevious =
     result !== undefined &&
-    kindRequirements(kind, { result, query, canCompare: true }).comparison === true
-  const wantsPrevious = state.compare === true || kindNeedsPrevious
+    kindRequirements(kind, { result, query, canCompare }).comparison === true
+  const wantsPrevious = canCompare && (state.compare === true || kindNeedsPrevious)
   const previous = useMemo(() => previousPeriod(query), [query])
   const comparison = useQuery({
     ...metricQuery(active.id, previous),
@@ -229,17 +233,27 @@ export function ResultPanel({
           <Switch
             size="sm"
             className="text-xs"
-            isSelected={state.compare === true}
+            isSelected={state.compare === true && canCompare}
+            isDisabled={!canCompare}
             onChange={(compare) => onChange({ ...state, compare })}
           >
             Compare with previous period
           </Switch>
         </div>
       ) : null}
-      {error ? (
+      {failures.length > 0 ? (
         <div className="flex flex-col items-start gap-2">
-          <ErrorStateFor error={error} />
-          {error instanceof KansokuError && error.retryable ? (
+          {failures.map((failure, index) => (
+            <div
+              key={failure.label || index}
+              className="flex flex-col gap-1"
+              data-testid="part-failure"
+            >
+              {failure.label ? <span className="text-xs font-medium">{failure.label}</span> : null}
+              <ErrorStateFor error={failure.error} />
+            </div>
+          ))}
+          {failures.some(({ error }) => error instanceof KansokuError && error.retryable) ? (
             <Button size="xs" variant="outline" onPress={onRetry}>
               Retry
             </Button>

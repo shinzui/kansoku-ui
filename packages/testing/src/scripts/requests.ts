@@ -14,6 +14,11 @@ export const SUCCESS_REQUESTS: readonly FixtureRequest[] = [
   q("events", "/metrics/events"),
   q("events.grouped", "/metrics/events", "&groupBy=source"),
   q("events.grouped2", "/metrics/events", "&groupBy=source,prop:plan"),
+  // The period before `events.grouped`, for kinds that need a comparison.
+  {
+    name: "events.grouped.previous",
+    path: "/metrics/events?from=2026-06-01&to=2026-07-01&groupBy=source",
+  },
   q("page-views", "/metrics/page-views"),
   q("page-views.grouped", "/metrics/page-views", "&groupBy=source"),
   q("acquisition", "/metrics/acquisition"),

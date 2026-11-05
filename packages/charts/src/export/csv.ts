@@ -1,6 +1,6 @@
 import type { MetricResult } from "@kansoku-ui/api"
 
-import { groupKeysOf } from "../group-keys"
+import { groupKeysOf, keyLabel } from "../group-keys"
 
 function field(value: string | number | null): string {
   if (value === null) return ""
@@ -15,7 +15,7 @@ function field(value: string | number | null): string {
 export function toCsv(result: MetricResult): string {
   const keys = groupKeysOf(result)
   const lines = [
-    ["bucket", ...keys, "value"].map(field).join(","),
+    ["bucket", ...keys.map(keyLabel), "value"].map(field).join(","),
     ...result.points.map((point) =>
       [point.bucket, ...keys.map((key) => point.group[key] ?? null), point.value]
         .map(field)

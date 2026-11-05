@@ -1,4 +1,4 @@
-import type { MetricResult } from "@kansoku-ui/api"
+import type { MetricResult, Reduction } from "@kansoku-ui/api"
 
 import type { ValueKind } from "./format"
 
@@ -22,6 +22,10 @@ export interface ChartOptions {
   retentionValues?: "percent" | "count"
   /** A paths answer anchored on `end`: step 1 walks backward, and time still reads left to right. */
   flowBackward?: boolean
+  /** What a kind needs to know per part of a composed answer, by part label. */
+  partMeta?: Record<string, { valueKind?: ValueKind; reduction?: Reduction; axisLabel?: string }>
+  /** How this answer collapses over its range, when the query cannot say. */
+  reduction?: Reduction
   ariaLabel?: string
   ariaDescription?: string
 }

@@ -4,27 +4,27 @@ import {
   formatValue,
   groupKeysOf,
   groupValueLabel,
+  isStructuralKey,
+  keyLabel,
   seriesKeyOf,
-  structuralKeys,
 } from "@kansoku-ui/charts"
 import { Button } from "@kansoku-ui/ui/components/button"
 import { SheetDescription, SheetHeader, SheetTitle } from "@kansoku-ui/ui/components/sheet"
-import { useQuery } from "@tanstack/react-query"
 import { useMemo } from "react"
 
-import { useConnection } from "@/lib/connection"
-import { metricQuery } from "@/lib/queries"
 import { registerSheet, type SheetProps } from "@/shell/right-sheet"
 import { updateState, useTabs } from "@/shell/tabs/store"
 
+import { partQueriesOf, useCompositionLabels } from "./composition"
 import { decodePointRef } from "./point-ref"
 import { isCoveredRoute, valueKindFor } from "./routes"
 import { type MetricTabState, queryOfState } from "./search"
+import { useMetricResults } from "./use-metric-results"
 
 /** The filter that keeps only this point: one AND group per dimension, `unset` for a missing value. */
 export function filtersForPoint(point: Pick<MetricPoint, "group">): FilterGroup[] {
   return Object.entries(point.group)
-    .filter(([dimension]) => !structuralKeys.has(dimension))
+    .filter(([dimension]) => !isStructuralKey(dimension))
     .map(([dimension, value]) => ({
       terms: [
         value === null
@@ -35,17 +35,18 @@ export function filtersForPoint(point: Pick<MetricPoint, "group">): FilterGroup[
 }
 
 function PointSheet({ entityRef, close }: SheetProps) {
-  const { active } = useConnection()
   const { tabs } = useTabs()
   const reference = useMemo(() => decodePointRef(entityRef), [entityRef])
   const tab = tabs.find((candidate) => candidate.id === reference?.tabId)
   const state = tab?.state as MetricTabState | undefined
   const query = useMemo(() => (state ? queryOfState(state) : null), [state])
-  // The tab's cached answer, or the same query again after a reload.
-  const { data: result, isPending } = useQuery({
-    ...metricQuery(active.id, query as never),
-    enabled: query !== null,
-  })
+  const labels = useCompositionLabels(state?.compose)
+  const parts = useMemo(
+    () => (state && query ? partQueriesOf(state, query, labels) : []),
+    [state, query, labels],
+  )
+  // The tab's cached answers, or the same queries again after a reload.
+  const { composed: result, isPending } = useMetricResults(parts)
   const point = useMemo(() => {
     if (!result || !reference) return null
     const keys = groupKeysOf(result)
@@ -72,7 +73,7 @@ function PointSheet({ entityRef, close }: SheetProps) {
       </SheetHeader>
     )
   }
-  const dimensions = Object.keys(point.group).filter((key) => !structuralKeys.has(key))
+  const dimensions = Object.keys(point.group).filter((key) => !isStructuralKey(key))
   const route = isCoveredRoute(state.route) ? state.route : "events"
   const measure =
     state.route === "sessions" || state.route === "acquisition" ? state.measure : undefined
@@ -85,7 +86,7 @@ function PointSheet({ entityRef, close }: SheetProps) {
       <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-2 px-4 text-sm">
         {Object.entries(point.group).map(([key, value]) => (
           <div key={key} className="contents">
-            <dt className="text-muted-foreground">{key}</dt>
+            <dt className="text-muted-foreground">{keyLabel(key)}</dt>
             <dd data-testid={`point-${key}`}>{groupValueLabel(value)}</dd>
           </div>
         ))}

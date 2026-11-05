@@ -25,7 +25,7 @@ export const CHART_KINDS = [
 
 export type ChartKind = (typeof CHART_KINDS)[number]
 
-export { dimensionsOf, groupKeysOf, structuralKeys } from "./group-keys"
+export { dimensionsOf, groupKeysOf, isStructuralKey, keyLabel, structuralKeys } from "./group-keys"
 
 /**
  * The kinds a result's shape can render, in display order; the first is the default. `query` names

@@ -1,15 +1,16 @@
-import { type FilterGroup, type TimeGrain, todayUtc } from "@kansoku-ui/api"
+import { type FilterGroup, type MetricQuery, type TimeGrain, todayUtc } from "@kansoku-ui/api"
 import { Button } from "@kansoku-ui/ui/components/button"
 import { Input } from "@kansoku-ui/ui/components/input"
 import { Label } from "@kansoku-ui/ui/components/label"
 import { Switch } from "@kansoku-ui/ui/components/switch"
 import { useQuery } from "@tanstack/react-query"
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
 
 import { useConnection } from "@/lib/connection"
 import { definitionsQuery } from "@/lib/queries"
 import { hasSheetKind, useRightSheet } from "@/shell/right-sheet"
 
+import { activeComposition, type CompositionBy, registeredCompositions } from "./composition"
 import { DateRangeControl } from "./date-range-control"
 import { NO_DIMENSION, DimensionPicker } from "./dimension-picker"
 import { selectedEventsOf } from "./dimensions"
@@ -188,15 +189,68 @@ function RouteOptions({
   )
 }
 
+const NO_COMPOSITION = "__none__"
+
+/** Draw this query for several cohorts or beside another metric. Hidden while nothing is registered. */
+function CompareSection({
+  state,
+  query,
+  onChange,
+}: {
+  state: MetricTabState
+  query: MetricQuery
+  onChange: (state: MetricTabState) => void
+}) {
+  const compositions = registeredCompositions()
+  // A mode is chosen before its control has anything to put in the URL.
+  const [chosen, setChosen] = useState<CompositionBy | null>(null)
+  if (compositions.length === 0) return null
+  const by = activeComposition(state) ?? chosen
+  const active = compositions.find((composition) => composition.by === by)
+  const Control = active?.definition.Control as
+    | React.ComponentType<{
+        state: MetricTabState
+        query: MetricQuery
+        onChange: (state: MetricTabState) => void
+      }>
+    | undefined
+  return (
+    <div className="flex flex-col gap-1" data-testid="compare-section">
+      <span className="text-xs font-medium">Compare</span>
+      <SimpleSelect
+        label="Compare"
+        value={by ?? NO_COMPOSITION}
+        options={[
+          { id: NO_COMPOSITION, label: "Nothing" },
+          ...compositions.map((composition) => ({
+            id: composition.by,
+            label: composition.definition.label,
+          })),
+        ]}
+        onChange={(id) => {
+          setChosen(id === NO_COMPOSITION ? null : (id as CompositionBy))
+          if (state.compose && state.compose.by !== id) {
+            const { compose: _dropped, ...rest } = state
+            onChange(rest as MetricTabState)
+          }
+        }}
+      />
+      {Control ? <Control state={state} query={query} onChange={onChange} /> : null}
+    </div>
+  )
+}
+
 /** The right sidebar of a metric tab: every change replaces the tab's state. */
 export function QueryPanel({
   state,
+  query,
   onChange,
   problems,
   onRun,
   isFetching,
 }: {
   state: MetricTabState
+  query: MetricQuery
   onChange: (state: MetricTabState) => void
   problems: readonly { field: string; message: string }[]
   onRun: () => void
@@ -276,6 +330,7 @@ export function QueryPanel({
         />
       </div>
       <RouteOptions state={state} onChange={onChange} />
+      <CompareSection state={state} query={query} onChange={onChange} />
       {problems.length > 0 ? (
         <ul className="flex flex-col gap-1" data-testid="query-problems">
           {problems.map((problem) => (

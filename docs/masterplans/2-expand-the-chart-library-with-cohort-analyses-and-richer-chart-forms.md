@@ -372,9 +372,9 @@ Gates that belong to the initiative rather than to one child:
   the registry and `bun run test:e2e --project charts` passes. Done 2026-11-05; the only
   screenshot change is the `events.grouped` heatmap, which fixes a recorded defect (EP-11's
   Surprises & Discoveries).
-- [ ] Composed-input contract check (owner EP-11 M2): the gallery scenario
+- [x] Composed-input contract check (owner EP-11 M2): the gallery scenario
   `composed-cohorts` draws two fixtures as one multi-series line and its table and CSV carry
-  a `cohort` column.
+  a `cohort` column. Done 2026-11-05.
 - [ ] Release gate (owner: whoever completes the last child plan): `bun run check`,
   `bun run test`, and `bun run test:e2e` pass. Then one session against a real kansoku on a
   disposable stack, run as the "Phase 3 release gate" in

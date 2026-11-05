@@ -1,4 +1,11 @@
-import type { MetricPoint, MetricQuery, MetricResult, TimeGrain } from "@kansoku-ui/api"
+import {
+  isAdditiveAcrossGroups,
+  type MetricPoint,
+  type MetricQuery,
+  type MetricResult,
+  reductionOf,
+  type TimeGrain,
+} from "@kansoku-ui/api"
 import { Badge } from "@kansoku-ui/ui/components/badge"
 import { Button } from "@kansoku-ui/ui/components/button"
 import { defineChart } from "@tanstack/charts"
@@ -166,6 +173,8 @@ export function MetricChart({
       comparison: comparisonResult,
       width: INITIAL_WIDTH,
       height: chartHeight,
+      reduction: options.reduction ?? (query ? reductionOf(query) : "sum"),
+      additive: query ? isAdditiveAcrossGroups(query) : true,
       series,
       rows: rowsOf(series),
       bucketLabels: buckets,

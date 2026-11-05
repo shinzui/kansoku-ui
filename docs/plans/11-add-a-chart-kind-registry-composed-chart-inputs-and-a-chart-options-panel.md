@@ -60,12 +60,13 @@ kansoku the experiment conversion chart labelled every variant "0.0% converted".
   twenty-two of twenty-four screenshots unchanged, the two `events.grouped` heatmaps changed
   on purpose (see Surprises & Discoveries). The pin stays at 1.1.0: 1.2.0 was published
   2026-11-01 and is refused until 2026-11-08.
-- [ ] M2 — Composed inputs: reserved `@` group keys, `composeResults`, `reductionOf`,
+- [x] M2 — Composed inputs: reserved `@` group keys, `composeResults`, `reductionOf`,
   `isAdditiveAcrossGroups`, `reduceResult`, the `compose` tab-state slot with its resolver
   registry, `useMetricResults`, and gallery scenarios. Accepted when the scenario
   `composed-cohorts` draws two lines with a `cohort` column in its table, and a metric tab
   URL carrying an unregistered `compose` value loads, keeps the value, and draws the plain
-  answer.
+  answer. Done 2026-11-05: the scenario's screenshot was read (two named lines and a legend),
+  its table and CSV carry `cohort`, and `interactions.spec.ts` covers the unregistered value.
 - [ ] M3 — Chart options panel: the right sidebar of a metric tab has a "Chart" section
   whose "Display" options (series limit, data labels, points) change the chart and survive a
   reload through the URL. Accepted when `apps/web/e2e/explore/chart-options.spec.ts` passes.
@@ -97,6 +98,19 @@ kansoku the experiment conversion chart labelled every variant "0.0% converted".
 
 
 ## Decision Log
+
+- Decision: `partQueriesOf` tags a composition's parts with `partKey`, derived from `by`, and
+  `useMetricResults` composes only tagged parts.
+  Rationale: EP-12's overlap card runs several queries that are not a composition and reads them
+  one by one, so the hook cannot compose every multi-part call. `by` already decides the key, so
+  `registerComposition` keeps the shape the MasterPlan fixed.
+  Date: 2026-11-05
+
+- Decision: A scenario's table is drawn with `?scenario=<name>&kind=table`, and its figure caption
+  prints the CSV header.
+  Rationale: the plan asks one scenario to prove a line, a table, and a CSV. Reusing `?kind=` needs
+  no second scenario for each picture a plan wants to check.
+  Date: 2026-11-05
 
 - Decision: `structuralKeys`, `groupKeysOf`, and `dimensionsOf` live in
   `packages/charts/src/group-keys.ts`, and `kinds.ts` re-exports them.

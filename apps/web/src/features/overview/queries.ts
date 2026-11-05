@@ -1,6 +1,6 @@
 import type { CalendarDate } from "@internationalized/date"
 import type { MetricQuery, MetricResult } from "@kansoku-ui/api"
-import type { ChartKind, ValueKind } from "@kansoku-ui/charts"
+import { type ChartKind, reduceResult, type ValueKind } from "@kansoku-ui/charts"
 
 const DAYS = 30
 
@@ -82,21 +82,6 @@ export interface OverviewPanel {
   present?: (result: MetricResult) => MetricResult
 }
 
-/** One point per group over the whole range: kansoku's acquisition route always buckets. */
-export function sumByGroup(result: MetricResult): MetricResult {
-  const totals = new Map<string, { group: Record<string, string | null>; value: number }>()
-  for (const { group, value } of result.points) {
-    const key = JSON.stringify(group)
-    const entry = totals.get(key) ?? { group, value: 0 }
-    entry.value += value
-    totals.set(key, entry)
-  }
-  return {
-    metric: result.metric,
-    points: [...totals.values()].map(({ group, value }) => ({ bucket: null, group, value })),
-  }
-}
-
 export const OVERVIEW_PANELS: readonly OverviewPanel[] = [
   {
     id: "events-by-name",
@@ -116,7 +101,8 @@ export const OVERVIEW_PANELS: readonly OverviewPanel[] = [
       filters: [],
       groupBy: ["channel"],
     }),
-    present: sumByGroup,
+    // One point per group over the whole range: kansoku's acquisition route always buckets.
+    present: (result) => reduceResult(result, "sum"),
   },
   {
     id: "lifecycle",
