@@ -1,2 +1,5 @@
 [install]
 exact = true
+# Exempts this exact package from the 7-day minimumReleaseAge gate in ~/.bunfig.toml:
+# @tanstack/charts is deliberately pinned to a release younger than the gate allows.
+minimumReleaseAgeExcludes = ["@tanstack/charts"]

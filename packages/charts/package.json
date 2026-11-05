@@ -15,7 +15,7 @@
   "dependencies": {
     "@kansoku-ui/api": "workspace:*",
     "@kansoku-ui/ui": "workspace:*",
-    "@tanstack/charts": "1.1.0",
+    "@tanstack/charts": "1.2.0",
     "@tanstack/react-table": "9.3.1",
     "d3-scale": "4.0.2",
     "lucide-react": "1.63.0",

@@ -574,9 +574,9 @@
     url = "https://registry.npmjs.org/@tailwindcss/vite/-/vite-4.3.3.tgz";
     hash = "sha512-yYU8cogLeSh/ms2jh8Fj7jaba/EWa7Ja6GoUqYZaraEuCI5YS6ms6ObZgjjedm+jm6XZjdNRWBpPP6Z86oOxcw==";
   };
-  "@tanstack/charts@1.1.0" = fetchurl {
-    url = "https://registry.npmjs.org/@tanstack/charts/-/charts-1.1.0.tgz";
-    hash = "sha512-0mb05yZMrBUzjHBohcKtK1XcTKJH9b8LS2uT0iYjDiLU+QR2jo0hrUJramAgg/AfBLMu2DY5fOgKe5bsqd6z4Q==";
+  "@tanstack/charts@1.2.0" = fetchurl {
+    url = "https://registry.npmjs.org/@tanstack/charts/-/charts-1.2.0.tgz";
+    hash = "sha512-78NMKZsFsIbaIeZp9J6zKeJKdjNbiPGYHX8naUXkIjaFJsmn+xNwOSLMNy7PRr+zaO549iS0Y/BPaFn868Hynw==";
   };
   "@tanstack/devtools-event-client@0.4.4" = fetchurl {
     url = "https://registry.npmjs.org/@tanstack/devtools-event-client/-/devtools-event-client-0.4.4.tgz";
