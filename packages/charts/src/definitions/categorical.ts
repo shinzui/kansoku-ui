@@ -5,6 +5,7 @@ import { scaleLinear } from "@tanstack/charts/scales/linear"
 
 import { formatBucket, formatValue } from "../format"
 import { seriesColor, seriesColorScale } from "../interactions"
+import type { ChartKindDefinition } from "../registry"
 import type { Series } from "../transform/series"
 import { chartTooltip, type DefinitionContext, type SeriesRow, valueTicks } from "./shared"
 
@@ -41,8 +42,9 @@ export function heatmapDefinition(context: DefinitionContext) {
     ],
     scales: {
       x: {
-        // Explicit: absent cells would otherwise leave buckets out of time order.
-        scale: () => scaleBand<string>().domain(context.bucketLabels).padding(0.05),
+        // An instance, because a factory's domain is inferred from the cells, and absent cells
+        // would leave buckets out of time order.
+        scale: scaleBand<string>().domain(context.bucketLabels).padding(0.05),
         axis: { ticks: { format: (value: unknown) => formatBucket(String(value), grain) } },
       },
       y: { scale: () => scaleBand<string>().padding(0.05) },
@@ -145,3 +147,31 @@ export function donutDefinition(context: DefinitionContext) {
     },
   } as never)
 }
+
+export const categoricalKinds: ChartKindDefinition[] = [
+  {
+    id: "heatmap",
+    label: "Heatmap",
+    family: "pattern",
+    order: { "grouped-series": 80, measures: 80, lifecycle: 80 },
+    draw: heatmapDefinition,
+  },
+  {
+    id: "bar",
+    label: "Bar",
+    family: "compare",
+    order: { values: 10 },
+    draw: barDefinition,
+  },
+  {
+    id: "donut",
+    label: "Donut",
+    family: "share",
+    order: { values: 20 },
+    draw: donutDefinition,
+    notice: ({ series }) =>
+      series.length > DONUT_WARNING_SLICES
+        ? `${series.length} slices are hard to compare; a bar chart may read better`
+        : null,
+  },
+]

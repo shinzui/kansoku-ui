@@ -98,7 +98,7 @@ export function experimentsConversion(query: ParsedQuery): Answer {
       points.push(
         row("exposed", exposed),
         row("converted", converted),
-        row("rate", round4(converted / exposed)),
+        row("conversion_rate", round4(converted / exposed)),
       )
     }
   }

@@ -178,7 +178,7 @@ function validateDefinition(body: unknown): CustomDefinition {
   return definition
 }
 
-const now = () => new Date().toISOString().replace(/\.\d+Z$/, "Z")
+const stamp = (date: Date) => date.toISOString().replace(/\.\d+Z$/, "Z")
 const byId = <Row extends { id: string }>(rows: Iterable<Row>) =>
   [...rows].toSorted((left, right) => left.id.localeCompare(right.id))
 
@@ -187,6 +187,16 @@ export class Store {
   private readonly cohorts = new Map<string, Cohort>()
   private readonly members = new Map<string, string[]>()
   private readonly definitions = new Map<string, SavedMetric>()
+  private readonly now: () => string
+  private readonly newId: () => string
+
+  /** `now` and `newId` default to the real ones; fixtures pin them so a rerun is byte-identical. */
+  constructor(
+    options: { now?: (() => Date) | undefined; newId?: (() => string) | undefined } = {},
+  ) {
+    this.now = () => stamp((options.now ?? (() => new Date()))())
+    this.newId = options.newId ?? (() => crypto.randomUUID())
+  }
 
   reset(): void {
     this.cohorts.clear()
@@ -207,8 +217,8 @@ export class Store {
   createCohort(body: unknown): Cohort {
     const definition = validateCohort(body)
     this.assertCohortNameFree(definition.name)
-    const at = now()
-    const cohort = { id: crypto.randomUUID(), definition, createdAt: at, updatedAt: at }
+    const at = this.now()
+    const cohort = { id: this.newId(), definition, createdAt: at, updatedAt: at }
     this.cohorts.set(cohort.id, cohort)
     return cohort
   }
@@ -220,7 +230,7 @@ export class Store {
       throw invalidCohort("updating a definition preserves its kind")
     }
     this.assertCohortNameFree(definition.name, id)
-    const updated = { ...existing, definition, updatedAt: now() }
+    const updated = { ...existing, definition, updatedAt: this.now() }
     this.cohorts.set(id, updated)
     return updated
   }
@@ -292,8 +302,8 @@ export class Store {
   createDefinition(body: unknown): SavedMetric {
     const definition = validateDefinition(body)
     this.assertDefinitionNameFree(definition.name)
-    const at = now()
-    const saved = { id: crypto.randomUUID(), definition, createdAt: at, updatedAt: at }
+    const at = this.now()
+    const saved = { id: this.newId(), definition, createdAt: at, updatedAt: at }
     this.definitions.set(saved.id, saved)
     return saved
   }
@@ -302,7 +312,7 @@ export class Store {
     const existing = this.getDefinition(id)
     const definition = validateDefinition(body)
     this.assertDefinitionNameFree(definition.name, id)
-    const updated = { ...existing, definition, updatedAt: now() }
+    const updated = { ...existing, definition, updatedAt: this.now() }
     this.definitions.set(id, updated)
     return updated
   }

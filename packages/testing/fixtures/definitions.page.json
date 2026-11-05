@@ -2,7 +2,31 @@
   "edges": [
     {
       "node": {
-        "id": "af53272b-1496-4757-95b6-de263447e64b",
+        "id": "00000000-0000-4000-8000-000000000003",
+        "definition": {
+          "name": "paid_revenue",
+          "description": "Revenue from paid plans",
+          "eventNames": [
+            "payment_completed"
+          ],
+          "aggregation": "sum",
+          "aggregationProperty": "amount",
+          "filters": [
+            "prop:plan:eq:pro|prop:plan:eq:enterprise"
+          ],
+          "groupBy": [
+            "prop:plan"
+          ],
+          "timeGrain": "day"
+        },
+        "createdAt": "2026-11-04T16:48:11Z",
+        "updatedAt": "2026-11-04T16:48:11Z"
+      },
+      "cursor": "ZDowMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDM"
+    },
+    {
+      "node": {
+        "id": "00000000-0000-4000-8000-000000000004",
         "definition": {
           "name": "paid_share",
           "numerator": {
@@ -34,37 +58,13 @@
         "createdAt": "2026-11-04T16:48:11Z",
         "updatedAt": "2026-11-04T16:48:11Z"
       },
-      "cursor": "ZDphZjUzMjcyYi0xNDk2LTQ3NTctOTViNi1kZTI2MzQ0N2U2NGI"
-    },
-    {
-      "node": {
-        "id": "e9493c18-b290-46df-90ff-cc5b7e543625",
-        "definition": {
-          "name": "paid_revenue",
-          "description": "Revenue from paid plans",
-          "eventNames": [
-            "payment_completed"
-          ],
-          "aggregation": "sum",
-          "aggregationProperty": "amount",
-          "filters": [
-            "prop:plan:eq:pro|prop:plan:eq:enterprise"
-          ],
-          "groupBy": [
-            "prop:plan"
-          ],
-          "timeGrain": "day"
-        },
-        "createdAt": "2026-11-04T16:48:11Z",
-        "updatedAt": "2026-11-04T16:48:11Z"
-      },
-      "cursor": "ZDplOTQ5M2MxOC1iMjkwLTQ2ZGYtOTBmZi1jYzViN2U1NDM2MjU"
+      "cursor": "ZDowMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDQ"
     }
   ],
   "pageInfo": {
     "hasNextPage": false,
     "hasPreviousPage": false,
-    "startCursor": "ZDphZjUzMjcyYi0xNDk2LTQ3NTctOTViNi1kZTI2MzQ0N2U2NGI",
-    "endCursor": "ZDplOTQ5M2MxOC1iMjkwLTQ2ZGYtOTBmZi1jYzViN2U1NDM2MjU"
+    "startCursor": "ZDowMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDM",
+    "endCursor": "ZDowMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDQ"
   }
 }

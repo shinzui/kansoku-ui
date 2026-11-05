@@ -11,23 +11,14 @@ import {
 } from "@kansoku-ui/charts"
 import { Button } from "@kansoku-ui/ui/components/button"
 import { Skeleton } from "@kansoku-ui/ui/components/skeleton"
-import { ToggleGroup, ToggleGroupItem } from "@kansoku-ui/ui/components/toggle-group"
 import { DownloadIcon } from "lucide-react"
 import { useCallback, useMemo } from "react"
 
 import { useMetricResult } from "@/features/explore"
+import { KindPicker } from "@/features/explore/kind-picker"
 import { encodePointRef } from "@/features/explore/point-ref"
 import { formatDateRange, formatNumber } from "@/lib/format"
 import { useRightSheet } from "@/shell/right-sheet"
-
-const LABELS: Partial<Record<ChartKind, string>> = {
-  funnel: "Funnel",
-  "retention-matrix": "Matrix",
-  "retention-curves": "Curves",
-  flow: "Flow",
-  variants: "Variants",
-  table: "Table",
-}
 
 /** The answer a builder's query produces: the shared body of every behavioural analysis. */
 export function useAnalysis(query: MetricQuery) {
@@ -134,25 +125,7 @@ export function AnalysisResult({
         ) : null}
       </header>
       {result && kinds.length > 1 ? (
-        <ToggleGroup
-          aria-label="Chart kind"
-          selectionMode="single"
-          disallowEmptySelection
-          size="sm"
-          variant="outline"
-          spacing={1}
-          selectedKeys={[current]}
-          onSelectionChange={(keys) => {
-            const [next] = [...keys]
-            if (next) onKindChange(next as ChartKind)
-          }}
-        >
-          {kinds.map((candidate) => (
-            <ToggleGroupItem key={candidate} id={candidate} className="text-xs">
-              {LABELS[candidate] ?? candidate}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
+        <KindPicker kinds={kinds} value={current} onChange={onKindChange} />
       ) : null}
       {caption}
       {error ? (
@@ -173,6 +146,7 @@ export function AnalysisResult({
           result={result}
           kind={current}
           grain={(query.timeGrain ?? "day") as TimeGrain}
+          query={query}
           {...(options ? { options } : {})}
           onPointSelect={onPointSelect}
         />

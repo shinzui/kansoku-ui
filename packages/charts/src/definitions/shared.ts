@@ -1,4 +1,4 @@
-import type { TimeGrain } from "@kansoku-ui/api"
+import type { MetricQuery, MetricResult, TimeGrain } from "@kansoku-ui/api"
 import { ruleY, text } from "@tanstack/charts"
 import { tooltip } from "@tanstack/charts/tooltip"
 import { portal } from "@tanstack/charts/tooltip/portal"
@@ -31,6 +31,16 @@ export interface DefinitionContext {
   /** Labels of the series the legend has hidden. */
   hidden: readonly string[]
   setHidden: (next: string[]) => void
+}
+
+/** What a kind draws from: the series and options, and the answer they came from. */
+export interface DrawContext extends DefinitionContext {
+  result: MetricResult
+  query?: MetricQuery | undefined
+  /** The previous period's answer, when the screen has loaded one. */
+  comparison?: MetricResult | undefined
+  width: number
+  height: number
 }
 
 export function rowsOf(series: readonly Series[]): SeriesRow[] {

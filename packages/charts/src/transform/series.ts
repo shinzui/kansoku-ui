@@ -1,7 +1,7 @@
 import type { MetricPoint, MetricResult, TimeGrain } from "@kansoku-ui/api"
 
 import { groupValueLabel, parseBucket } from "../format"
-import { groupKeysOf } from "../kinds"
+import { groupKeysOf } from "../group-keys"
 
 export interface SeriesPoint {
   /** The bucket text as kansoku spelled it; null for an unbucketed answer. */

@@ -55,7 +55,7 @@ export function toVariantSeries(result: MetricResult): VariantShape {
     const row = rows.get(variant) ?? { variant, exposed: 0, converted: 0, rate: 0 }
     if (group.measure === "exposed") row.exposed = value
     else if (group.measure === "converted") row.converted = value
-    else if (group.measure === "rate") row.rate = value
+    else if (group.measure === "conversion_rate") row.rate = value
     rows.set(variant, row)
   }
   return { shape: "conversion", rows: [...rows.values()] }

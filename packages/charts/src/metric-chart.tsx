@@ -1,4 +1,4 @@
-import type { MetricPoint, MetricResult, TimeGrain } from "@kansoku-ui/api"
+import type { MetricPoint, MetricQuery, MetricResult, TimeGrain } from "@kansoku-ui/api"
 import { Badge } from "@kansoku-ui/ui/components/badge"
 import { Button } from "@kansoku-ui/ui/components/button"
 import { defineChart } from "@tanstack/charts"
@@ -6,33 +6,16 @@ import { brushX } from "@tanstack/charts/interaction/brush"
 import { controlledSignal } from "@tanstack/charts/interaction/signal"
 import { Chart } from "@tanstack/charts/react"
 import { keyedSelection } from "@tanstack/charts/selection"
-import { useCallback, useMemo, useState } from "react"
+import { createElement, useCallback, useMemo, useState } from "react"
 
-import {
-  conversionDefinition,
-  diagnosticsDefinition,
-  flowDefinition,
-  funnelDefinition,
-  retentionCurvesDefinition,
-  retentionMatrixDefinition,
-  retentionMatrixHeight,
-} from "./definitions/analysis"
-import {
-  barDefinition,
-  DONUT_WARNING_SLICES,
-  donutDefinition,
-  heatmapDefinition,
-} from "./definitions/categorical"
-import { rowsOf, type SeriesRow } from "./definitions/shared"
-import { TEMPORAL_KINDS, temporalDefinition, type TemporalKind } from "./definitions/temporal"
+import { type DrawContext, rowsOf, type SeriesRow } from "./definitions/shared"
 import { bucketEnd, formatBucket, parseBucket, type ValueKind } from "./format"
-import { type ChartKind, dimensionsOf, groupKeysOf } from "./kinds"
+import { dimensionsOf, groupKeysOf } from "./group-keys"
+import type { ChartKind } from "./kinds"
 import type { ChartOptions } from "./options"
-import { ResultTable } from "./result-table"
-import { StatTile } from "./stat-tile"
+import { chartKind, kindRequirements } from "./registry"
 import { EmptyState } from "./states"
 import { type Series, seriesKeyOf, toSeries } from "./transform/series"
-import { toVariantSeries } from "./transform/variants"
 
 export interface SelectedPoint {
   bucket: string | null
@@ -46,6 +29,8 @@ export interface MetricChartProps {
   kind: ChartKind
   options?: ChartOptions
   grain?: TimeGrain
+  /** The query behind the result, when there is one: kinds read how its metric behaves from it. */
+  query?: MetricQuery
   onBrush?: (range: { from: Date; to: Date }) => void
   onPointSelect?: (point: SelectedPoint) => void
   /** Persist what the legend hides; `options.hiddenSeries` seeds it. */
@@ -57,13 +42,6 @@ const NO_OPTIONS: ChartOptions = {}
 const DEFAULT_HEIGHT = 320
 const INITIAL_WIDTH = 720
 
-const STACKED: ReadonlySet<ChartKind> = new Set([
-  "area-stacked",
-  "area-normalized",
-  "column-stacked",
-  "column-normalized",
-])
-
 function seriesFor(
   result: MetricResult,
   kind: ChartKind,
@@ -74,8 +52,7 @@ function seriesFor(
     ...(grain ? { grain } : {}),
     topN: options.topN === undefined ? 12 : options.topN,
     ...(options.otherLabel ? { otherLabel: options.otherLabel } : {}),
-    // A stack cannot hold a gap: zeros are forced, and nothing else invents them.
-    fillMissing: STACKED.has(kind) ? "zero" : (options.fillMissing ?? "gap"),
+    fillMissing: chartKind(kind).fillMissing ?? options.fillMissing ?? "gap",
   })
 }
 
@@ -116,6 +93,17 @@ function isDefined<Value>(value: Value | null | undefined): value is Value {
   return value !== null && value !== undefined
 }
 
+/** The same object until a field changes, so a new option needs no edit to this file's memos. */
+function useStableOptions(options: ChartOptions): ChartOptions {
+  const [stable, setStable] = useState(options)
+  const previous = stable as Record<string, unknown>
+  const next = options as Record<string, unknown>
+  const keys = new Set([...Object.keys(previous), ...Object.keys(next)])
+  if ([...keys].every((key) => previous[key] === next[key])) return stable
+  setStable(options)
+  return options
+}
+
 interface BrushState {
   /** A brush belongs to the answer it was drawn on; a new answer has its own buckets. */
   result: MetricResult
@@ -130,13 +118,16 @@ interface BrushState {
 export function MetricChart({
   result,
   kind,
-  options = NO_OPTIONS,
+  options: givenOptions = NO_OPTIONS,
   grain,
+  query,
   onBrush,
   onPointSelect,
   onHiddenSeriesChange,
   height = DEFAULT_HEIGHT,
 }: MetricChartProps) {
+  const options = useStableOptions(givenOptions)
+  const kindDefinition = chartKind(kind)
   const valueKind: ValueKind = options.valueKind ?? "count"
   const series = useMemo(
     () => seriesFor(result, kind, options, grain),
@@ -163,12 +154,18 @@ export function MetricChart({
     [result],
   )
 
-  const chartHeight = kind === "retention-matrix" ? retentionMatrixHeight(result, height) : height
-  const definition = useMemo(() => {
+  const chartHeight = kindDefinition.height?.(result, height) ?? height
+  const comparisonResult = options.comparison?.result
+  const drawContext = useMemo((): DrawContext => {
     const comparison = options.comparison
       ? seriesFor(options.comparison.result, kind, options, grain)
       : undefined
-    const context = {
+    return {
+      result,
+      query,
+      comparison: comparisonResult,
+      width: INITIAL_WIDTH,
+      height: chartHeight,
       series,
       rows: rowsOf(series),
       bucketLabels: buckets,
@@ -179,40 +176,34 @@ export function MetricChart({
       hidden,
       setHidden,
     }
-    let built: unknown
-    if (TEMPORAL_KINDS.has(kind)) built = temporalDefinition(kind as TemporalKind, context)
-    else if (kind === "heatmap") built = heatmapDefinition(context)
-    else if (kind === "bar") built = barDefinition(context)
-    else if (kind === "donut") built = donutDefinition(context)
-    else if (kind === "funnel") built = funnelDefinition(result, context)
-    else if (kind === "retention-matrix")
-      built = retentionMatrixDefinition(
-        result,
-        INITIAL_WIDTH,
-        chartHeight,
-        options.retentionValues === "count",
-      )
-    else if (kind === "retention-curves") built = retentionCurvesDefinition(result)
-    else if (kind === "flow") built = flowDefinition(result, options.flowBackward === true)
-    else if (kind === "variants") {
-      const shape = toVariantSeries(result)
-      if (shape.shape === "funnel") built = funnelDefinition(result, context)
-      else if (shape.shape === "conversion") built = conversionDefinition(shape.rows, context)
-      else if (shape.shape === "diagnostics") built = diagnosticsDefinition(shape.rows, context)
-      else {
-        const variantSeries = toSeries(result, { topN: null })
-        built = temporalDefinition("line", {
-          ...context,
-          series: variantSeries,
-          rows: rowsOf(variantSeries),
-          facetBy: undefined,
-        })
-      }
-    } else return null
+  }, [
+    result,
+    query,
+    kind,
+    options,
+    comparisonResult,
+    chartHeight,
+    series,
+    buckets,
+    grain,
+    valueKind,
+    hidden,
+    setHidden,
+  ])
+  const needsComparison = kindRequirements(kind, {
+    result,
+    query,
+    comparison: comparisonResult,
+    canCompare: true,
+  }).comparison
+  const waiting = needsComparison === true && !options.comparison
+  const definition = useMemo(() => {
+    if (!kindDefinition.draw || waiting) return null
+    const built = kindDefinition.draw(drawContext)
 
     const extensions: Record<string, unknown> = {}
-    if (onBrush && TEMPORAL_KINDS.has(kind) && buckets.length > 1) {
-      const band = kind.startsWith("column")
+    if (onBrush && kindDefinition.brush && buckets.length > 1) {
+      const band = kindDefinition.brush === "band"
       const candidates = band ? buckets : buckets.map(parseBucket)
       const first = candidates[0]
       const last = candidates.at(-1)
@@ -247,7 +238,7 @@ export function MetricChart({
         } as never),
       ]
     }
-    if (onPointSelect && kind !== "flow") {
+    if (onPointSelect && kindDefinition.select !== false) {
       extensions.selection = keyedSelection({
         selected: controlledSignal(selected, (next: string | null) => setSelected(next)),
         key: (datum: unknown) => {
@@ -257,29 +248,17 @@ export function MetricChart({
       } as never)
     }
     return defineChart(built as never, extensions as never)
-    // `options` is compared by the fields that shape a definition.
-    // oxlint-disable-next-line react/exhaustive-deps
   }, [
     result,
-    kind,
-    series,
+    kindDefinition,
+    drawContext,
+    waiting,
     buckets,
     grain,
-    valueKind,
-    hidden,
-    setHidden,
     brush,
     selected,
     onBrush,
     onPointSelect,
-    options.comparison,
-    options.facet,
-    options.dataLabels,
-    options.points,
-    options.referenceLines,
-    options.retentionValues,
-    options.flowBackward,
-    chartHeight,
   ])
 
   const onSelect = useCallback(
@@ -292,23 +271,25 @@ export function MetricChart({
   )
 
   if (result.points.length === 0) return <EmptyState />
-  if (kind === "stat") {
-    return <StatTile result={result} options={options} grain={grain} />
+  if (waiting) {
+    return (
+      <p className="text-sm text-muted-foreground" data-testid="chart-waiting">
+        Loading the previous period…
+      </p>
+    )
   }
-  if (kind === "table") {
-    return <ResultTable result={result} grain={grain} valueKind={valueKind} />
+  if (kindDefinition.component) {
+    return createElement(kindDefinition.component, { result, options, grain, valueKind })
   }
   if (!definition) return null
 
-  const description =
-    options.ariaDescription ??
-    (kind === "retention-matrix" ? "Offsets not yet observable are blank." : undefined)
-  const showDonutWarning = kind === "donut" && series.length > DONUT_WARNING_SLICES
+  const description = options.ariaDescription ?? kindDefinition.description
+  const notice = kindDefinition.notice?.(drawContext)
   return (
     <div className="ks-chart flex flex-col gap-2" data-chart-kind={kind}>
-      {showDonutWarning ? (
-        <Badge variant="outline" className="self-start" data-testid="donut-warning">
-          {series.length} slices are hard to compare; a bar chart may read better
+      {notice ? (
+        <Badge variant="outline" className="self-start" data-testid={`${kind}-warning`}>
+          {notice}
         </Badge>
       ) : null}
       <Chart

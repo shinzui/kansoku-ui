@@ -286,7 +286,7 @@ describe("metric routes", () => {
       await (await call(`/metrics/experiments/conversion?${RANGE}&experiment=x&event=y`)).json(),
     )
     const measures = new Set(conversion.points.map((point) => point.group.measure))
-    expect(measures).toEqual(new Set(["exposed", "converted", "rate"]))
+    expect(measures).toEqual(new Set(["exposed", "converted", "conversion_rate"]))
     const diagnostics = metricResult.parse(
       await (await call(`/metrics/experiments?${RANGE}&measure=diagnostics`)).json(),
     )

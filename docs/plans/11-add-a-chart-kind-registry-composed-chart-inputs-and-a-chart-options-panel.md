@@ -11,6 +11,12 @@ provenance:
     model: "claude-fable-5-1"
     harness: "claude-code"
     at: 2026-11-05T03:19:50Z
+  revisions:
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-05T05:05:46Z
+      mode: "implement"
+      note: "Implemented EP-11"
 ---
 
 # Add a chart kind registry, composed chart inputs, and a chart options panel
@@ -44,13 +50,16 @@ kansoku the experiment conversion chart labelled every variant "0.0% converted".
 
 ## Progress
 
-- [ ] M1 — Kind registry: `packages/charts/src/registry.ts` and `shape.ts` exist, all
+- [x] M1 — Kind registry: `packages/charts/src/registry.ts` and `shape.ts` exist, all
   seventeen existing kinds are registered definitions, `MetricChart` dispatches through the
   registry, both result panels take labels from it, the kind picker is one shared component
   ordered by family, a kind can require the previous period, the experiment conversion
   measure is read as `conversion_rate`, and the TanStack Charts pin is current. Accepted when
   `bun run check`, `bun run test`, and `bun run test:e2e --project charts` pass with no
-  screenshot change.
+  screenshot change. Done 2026-11-05: `check` clean, 410 unit tests, all 148 Playwright tests;
+  twenty-two of twenty-four screenshots unchanged, the two `events.grouped` heatmaps changed
+  on purpose (see Surprises & Discoveries). The pin stays at 1.1.0: 1.2.0 was published
+  2026-11-01 and is refused until 2026-11-08.
 - [ ] M2 — Composed inputs: reserved `@` group keys, `composeResults`, `reductionOf`,
   `isAdditiveAcrossGroups`, `reduceResult`, the `compose` tab-state slot with its resolver
   registry, `useMetricResults`, and gallery scenarios. Accepted when the scenario
@@ -67,10 +76,40 @@ kansoku the experiment conversion chart labelled every variant "0.0% converted".
 
 ## Surprises & Discoveries
 
-(None yet.)
+- 2026-11-05: `bun run test:e2e --project explore` failed before any change here, on the
+  default date range. A grouped `column` chart with a gap in its top series threw "The x-axis
+  interaction values must map to strictly monotone positions" and took the result panel with
+  it. The range moves with today, so the suite passed on 2026-11-04 and failed on 2026-11-05.
+  Cause: `scale: () => scaleBand()` is a factory, whose domain the library infers from the rows
+  in first-seen order, and a `.domain()` set inside a factory is overwritten. A configured
+  instance keeps its domain, so both `temporal.ts` and `categorical.ts` now pass one.
+- 2026-11-05: the heatmap's comment already claimed an explicit domain, but it was a factory, so
+  the domain never applied. The `events.grouped` heatmap baselines from MasterPlan 1 recorded
+  the defect: Jul 16 sat at the far right, after Jul 28, and the `web` gap sat at the end. Both
+  baselines were read and replaced; the new ones run Jul 1 to Jul 30 with the gap on Jul 16.
+- 2026-11-05: the fake is not deterministic for saved records: `cohort.*`, `definition.*`, and
+  their page fixtures took a random UUID and the current time on each run, which contradicts the
+  MasterPlan's "existing fixtures must come back byte-identical". `Store`, `createFakeHandler`,
+  and `startFake` now accept `now` and `newId`, and `scripts/fixtures.ts` pins them. Those six
+  fixtures changed once; two consecutive runs are now byte-identical.
+- 2026-11-05: the guide mismatch is filed as
+  `mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-3` (kansoku commit aaf84df).
 
 
 ## Decision Log
+
+- Decision: `structuralKeys`, `groupKeysOf`, and `dimensionsOf` live in
+  `packages/charts/src/group-keys.ts`, and `kinds.ts` re-exports them.
+  Rationale: `kinds.ts` now imports the registry, which imports the definitions and transforms;
+  those imported `kinds.ts` for these helpers. A leaf module removes the cycle, and every existing
+  importer of `kinds.ts` keeps working.
+  Date: 2026-11-05
+
+- Decision: `MetricChart` compares options field by field (`useStableOptions`) instead of listing
+  the fields that shape a definition, and a definition may carry a `description`.
+  Rationale: the list in `metric-chart.tsx` would have been a shared edit for EP-13, EP-14, and
+  EP-17 alike, which is what the registry exists to prevent.
+  Date: 2026-11-05
 
 - Decision: Kinds are declared against **result shapes**, not with one free predicate each.
   Rationale: The existing matrix (`UNGROUPED_SERIES`, `GROUPED_SERIES`, `GROUPED_VALUES`,

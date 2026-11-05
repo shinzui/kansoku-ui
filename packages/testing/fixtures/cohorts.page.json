@@ -2,7 +2,7 @@
   "edges": [
     {
       "node": {
-        "id": "253c1585-ab00-432e-9fa4-fed3b32b12e6",
+        "id": "00000000-0000-4000-8000-000000000001",
         "definition": {
           "name": "power_users",
           "kind": "behavioural",
@@ -35,11 +35,11 @@
         "createdAt": "2026-11-04T16:48:11Z",
         "updatedAt": "2026-11-04T16:48:11Z"
       },
-      "cursor": "YzoyNTNjMTU4NS1hYjAwLTQzMmUtOWZhNC1mZWQzYjMyYjEyZTY"
+      "cursor": "YzowMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDE"
     },
     {
       "node": {
-        "id": "9b6acacc-088e-42a7-b63d-03ff9a8ff50d",
+        "id": "00000000-0000-4000-8000-000000000002",
         "definition": {
           "name": "q3_beta",
           "kind": "static"
@@ -47,13 +47,13 @@
         "createdAt": "2026-11-04T16:48:11Z",
         "updatedAt": "2026-11-04T16:48:11Z"
       },
-      "cursor": "Yzo5YjZhY2FjYy0wODhlLTQyYTctYjYzZC0wM2ZmOWE4ZmY1MGQ"
+      "cursor": "YzowMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDI"
     }
   ],
   "pageInfo": {
     "hasNextPage": false,
     "hasPreviousPage": false,
-    "startCursor": "YzoyNTNjMTU4NS1hYjAwLTQzMmUtOWZhNC1mZWQzYjMyYjEyZTY",
-    "endCursor": "Yzo5YjZhY2FjYy0wODhlLTQyYTctYjYzZC0wM2ZmOWE4ZmY1MGQ"
+    "startCursor": "YzowMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDE",
+    "endCursor": "YzowMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDI"
   }
 }

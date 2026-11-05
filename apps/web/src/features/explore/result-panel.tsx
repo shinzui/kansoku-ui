@@ -2,7 +2,9 @@ import type { MetricQuery, MetricResult, TimeGrain } from "@kansoku-ui/api"
 import { KansokuError, toSearch } from "@kansoku-ui/api"
 import {
   type ChartKind,
+  chartKind,
   ErrorState,
+  kindRequirements,
   MetricChart,
   type SelectedPoint,
   downloadBlob,
@@ -20,7 +22,6 @@ import {
 import { Skeleton } from "@kansoku-ui/ui/components/skeleton"
 import { toast } from "@kansoku-ui/ui/components/sonner"
 import { Switch } from "@kansoku-ui/ui/components/switch"
-import { ToggleGroup, ToggleGroupItem } from "@kansoku-ui/ui/components/toggle-group"
 import { useQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { DownloadIcon, EllipsisIcon } from "lucide-react"
@@ -33,39 +34,10 @@ import { metricQuery } from "@/lib/queries"
 import type { Tab } from "@/shell/tabs/registry"
 import { duplicateTab, openTab } from "@/shell/tabs/store"
 
+import { KindPicker } from "./kind-picker"
 import { DEFINABLE_ROUTES, isCoveredRoute, routeCapabilities, valueKindFor } from "./routes"
 import type { MetricTabState } from "./search"
 import { previousPeriod } from "./use-metric-result"
-
-const KIND_LABELS: Record<ChartKind, string> = {
-  line: "Line",
-  area: "Area",
-  "area-stacked": "Stacked area",
-  "area-normalized": "100% area",
-  column: "Column",
-  "column-stacked": "Stacked column",
-  "column-normalized": "100% column",
-  bar: "Bar",
-  donut: "Donut",
-  heatmap: "Heatmap",
-  stat: "Stat",
-  table: "Table",
-  funnel: "Funnel",
-  "retention-matrix": "Matrix",
-  "retention-curves": "Curves",
-  flow: "Flow",
-  variants: "Variants",
-}
-
-const FACETABLE: ReadonlySet<ChartKind> = new Set([
-  "line",
-  "area",
-  "area-stacked",
-  "area-normalized",
-  "column",
-  "column-stacked",
-  "column-normalized",
-])
 
 function currentKindOf(state: MetricTabState, kinds: readonly ChartKind[]): ChartKind {
   return state.kind && kinds.includes(state.kind) ? state.kind : (kinds[0] ?? "table")
@@ -182,16 +154,23 @@ export function ResultPanel({
 }) {
   const { active } = useConnection()
   const chartHost = useRef<HTMLDivElement | null>(null)
+  const kinds = useMemo(
+    () => (result ? supportedKinds(result, query, { canCompare: true }) : []),
+    [result, query],
+  )
+  const kind = currentKindOf(state, kinds)
+  const kindNeedsPrevious =
+    result !== undefined &&
+    kindRequirements(kind, { result, query, canCompare: true }).comparison === true
+  const wantsPrevious = state.compare === true || kindNeedsPrevious
   const previous = useMemo(() => previousPeriod(query), [query])
   const comparison = useQuery({
     ...metricQuery(active.id, previous),
-    enabled: state.compare === true && !isBlocked,
+    enabled: wantsPrevious && !isBlocked,
   })
   const route = isCoveredRoute(state.route) ? state.route : "events"
   const label = routeCapabilities[route].label
   const grain = query.timeGrain as TimeGrain | undefined
-  const kinds = useMemo(() => (result ? supportedKinds(result, query) : []), [result, query])
-  const kind = currentKindOf(state, kinds)
 
   const options = useMemo(
     () => ({
@@ -199,11 +178,11 @@ export function ResultPanel({
       topN: routeCapabilities[route].measureStructured ? null : 12,
       ...(state.hidden ? { hiddenSeries: state.hidden } : {}),
       ...(state.facet ? { facet: true } : {}),
-      ...(state.compare && comparison.data
+      ...(wantsPrevious && comparison.data
         ? { comparison: { result: comparison.data, label: "previous period" } }
         : {}),
     }),
-    [route, state, comparison.data],
+    [route, state, wantsPrevious, comparison.data],
   )
 
   return (
@@ -232,27 +211,12 @@ export function ResultPanel({
       </header>
       {result && kinds.length > 1 ? (
         <div className="flex flex-wrap items-center gap-3">
-          <ToggleGroup
-            aria-label="Chart kind"
-            selectionMode="single"
-            disallowEmptySelection
-            size="sm"
-            variant="outline"
-            spacing={1}
-            className="flex-wrap"
-            selectedKeys={[kind]}
-            onSelectionChange={(keys) => {
-              const [next] = [...keys]
-              if (next) onChange({ ...state, kind: next as ChartKind })
-            }}
-          >
-            {kinds.map((candidate) => (
-              <ToggleGroupItem key={candidate} id={candidate} className="text-xs">
-                {KIND_LABELS[candidate]}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-          {FACETABLE.has(kind) && kinds.includes("column-stacked") ? (
+          <KindPicker
+            kinds={kinds}
+            value={kind}
+            onChange={(next) => onChange({ ...state, kind: next })}
+          />
+          {chartKind(kind).facet && kinds.includes("column-stacked") ? (
             <Switch
               size="sm"
               className="text-xs"
@@ -291,8 +255,8 @@ export function ResultPanel({
             result={result}
             kind={kind}
             options={options}
+            query={query}
             {...(grain ? { grain } : {})}
-            {...(state.route !== "custom" || state.metric === undefined ? {} : {})}
             onBrush={({ from, to }) => {
               const next = rangeFromBrush(from, to)
               const stepped = stepGrainDown(grain, next)

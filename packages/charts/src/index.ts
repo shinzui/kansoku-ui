@@ -19,7 +19,21 @@ export {
 } from "./kinds"
 export { MetricChart, type MetricChartProps, type SelectedPoint } from "./metric-chart"
 export type { ChartOptions } from "./options"
+export {
+  type ChartFamily,
+  type ChartKindDefinition,
+  chartKind,
+  type DrawContext,
+  FAMILY_ORDER,
+  KIND_DEFINITIONS,
+  type KindComponentProps,
+  type KindContext,
+  kindFamily,
+  kindLabel,
+  kindRequirements,
+} from "./registry"
 export { ResultTable } from "./result-table"
 export { headlineOf, StatTile } from "./stat-tile"
+export { type ResultShape, shapeOf } from "./shape"
 export { EmptyState, ErrorState } from "./states"
 export * from "./transform"

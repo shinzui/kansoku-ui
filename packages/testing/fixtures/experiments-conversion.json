@@ -20,7 +20,7 @@
     {
       "bucket": null,
       "group": {
-        "measure": "rate",
+        "measure": "conversion_rate",
         "variant": "control"
       },
       "value": 0.1473
@@ -44,7 +44,7 @@
     {
       "bucket": null,
       "group": {
-        "measure": "rate",
+        "measure": "conversion_rate",
         "variant": "treatment"
       },
       "value": 0.0924

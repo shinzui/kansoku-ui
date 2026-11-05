@@ -10,6 +10,12 @@ provenance:
     model: "claude-fable-5-1"
     harness: "claude-code"
     at: 2026-11-05T03:19:50Z
+  revisions:
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-05T05:05:46Z
+      mode: "implement"
+      note: "Coordinated implementation of the child plans"
 ---
 
 # Expand the chart library with cohort analyses and richer chart forms
@@ -168,7 +174,7 @@ that project's `docs/adr/`):
 
 | # | Title | Path | Hard Deps | Soft Deps | Status |
 |---|-------|------|-----------|-----------|--------|
-| 11 | Add a chart kind registry, composed chart inputs, and a chart options panel | docs/plans/11-add-a-chart-kind-registry-composed-chart-inputs-and-a-chart-options-panel.md | None | None | Not Started |
+| 11 | Add a chart kind registry, composed chart inputs, and a chart options panel | docs/plans/11-add-a-chart-kind-registry-composed-chart-inputs-and-a-chart-options-panel.md | None | None | In Progress |
 | 12 | Compare saved cohorts in the explorer and add cohort profile charts | docs/plans/12-compare-saved-cohorts-in-the-explorer-and-add-cohort-profile-charts.md | EP-11 | None | Not Started |
 | 13 | Deepen the retention views with cohort sizes, segment curves, and a day-N trend | docs/plans/13-deepen-the-retention-views-with-cohort-sizes-segment-curves-and-a-day-n-trend.md | EP-11 M1 | None | Not Started |
 | 14 | Add multi-measure charts: paired panels and a two-metric scatter | docs/plans/14-add-multi-measure-charts-paired-panels-and-a-two-metric-scatter.md | EP-11 | None | Not Started |
@@ -357,12 +363,15 @@ EP-12 records the cohort-membership anchor and its caption rule if it proves dur
 
 ## Progress
 
-No child plan has started. EP-11 is the only plan that can begin; the other six wait on it.
+EP-11 is in progress and its M1 is accepted, so EP-13 may now start; the other five wait on all
+of EP-11.
 
 Gates that belong to the initiative rather than to one child:
 
-- [ ] Registry contract check (owner EP-11 M1): all seventeen existing kinds draw through
-  the registry and `bun run test:e2e --project charts` passes with no screenshot change.
+- [x] Registry contract check (owner EP-11 M1): all seventeen existing kinds draw through
+  the registry and `bun run test:e2e --project charts` passes. Done 2026-11-05; the only
+  screenshot change is the `events.grouped` heatmap, which fixes a recorded defect (EP-11's
+  Surprises & Discoveries).
 - [ ] Composed-input contract check (owner EP-11 M2): the gallery scenario
   `composed-cohorts` draws two fixtures as one multi-series line and its table and CSV carry
   a `cohort` column.
@@ -393,8 +402,13 @@ Gates that belong to the initiative rather than to one child:
   requested scope and is included because every later plan's screenshots pass through the
   same code.
 - 2026-11-04: `mina ci` could not create an intention (its ssh hop to `100.66.155.64`
-  timed out twice), so these plans carry no `intention` field yet. Add it to the frontmatter
-  of this file and of every child plan when the id exists.
+  timed out twice), so these plans first carried no `intention` field. Resolved 2026-11-05:
+  the id is in the frontmatter of this file and every child plan.
+- 2026-11-05: a `scale: () => scaleBand()` factory has its domain inferred from the rows, and a
+  `.domain()` inside the factory is overwritten; only a configured instance keeps one. Any new
+  kind with a band x-axis over buckets (EP-15's calendar and punchcard, EP-16's waterfall) must
+  pass an instance, or a gap puts buckets out of order. The fake's saved records are also now
+  deterministic only because the fixture script pins `now` and `newId` (EP-11).
 
 
 ## Decision Log

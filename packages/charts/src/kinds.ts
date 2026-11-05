@@ -1,5 +1,8 @@
 import type { MetricQuery, MetricResult } from "@kansoku-ui/api"
 
+import { KIND_DEFINITIONS, type KindContext } from "./registry"
+import { shapeOf } from "./shape"
+
 export const CHART_KINDS = [
   "line",
   "area",
@@ -22,70 +25,27 @@ export const CHART_KINDS = [
 
 export type ChartKind = (typeof CHART_KINDS)[number]
 
-/** Group keys routes add themselves, as opposed to dimensions a query grouped by. */
-export const structuralKeys: ReadonlySet<string> = new Set([
-  "step",
-  "index",
-  "measure",
-  "status",
-  "cohort",
-  "offset",
-  "from",
-  "to",
-  "variant",
-  "experiment",
-])
-
-/** Every group key of a result, in first-seen order. */
-export function groupKeysOf(result: MetricResult): string[] {
-  const keys = new Set<string>()
-  for (const { group } of result.points) {
-    for (const key of Object.keys(group)) keys.add(key)
-  }
-  return [...keys]
-}
-
-/** The dimensions a query grouped by: the group keys minus the structural ones. */
-export function dimensionsOf(result: MetricResult): string[] {
-  return groupKeysOf(result).filter((key) => !structuralKeys.has(key))
-}
-
-const UNGROUPED_SERIES: readonly ChartKind[] = ["line", "area", "column", "stat", "table"]
-const GROUPED_SERIES: readonly ChartKind[] = [
-  "line",
-  "area",
-  "area-stacked",
-  "area-normalized",
-  "column",
-  "column-stacked",
-  "column-normalized",
-  "heatmap",
-  "table",
-]
-const GROUPED_VALUES: readonly ChartKind[] = ["bar", "donut", "table"]
-
-const BY_ANALYSIS: Readonly<Record<string, readonly ChartKind[]>> = {
-  funnel: ["funnel", "table"],
-  experiment_funnel: ["funnel", "table"],
-  retention: ["retention-matrix", "retention-curves", "table"],
-  paths: ["flow", "table"],
-  experiment_exposures: ["variants", "table"],
-  experiment_conversion: ["variants", "table"],
-  experiment_diagnostics: ["variants", "table"],
-}
+export { dimensionsOf, groupKeysOf, structuralKeys } from "./group-keys"
 
 /**
  * The kinds a result's shape can render, in display order; the first is the default. `query` names
- * a route when the result's metric cannot (a saved custom metric is named after itself).
+ * a route when the result's metric cannot. A kind that needs the previous period is offered only
+ * where the screen can load one (`canCompare`).
  */
-export function supportedKinds(result: MetricResult, query?: MetricQuery): readonly ChartKind[] {
-  const byMetric = BY_ANALYSIS[result.metric]
-  if (byMetric) return byMetric
-  const byRoute = query ? BY_ANALYSIS[query.route.replace("/", "_")] : undefined
-  if (byRoute) return byRoute
-  if (result.points.length === 0) return ["table"]
-  const bucketed = result.points.some((point) => point.bucket !== null)
-  const grouped = groupKeysOf(result).length > 0
-  if (bucketed) return grouped ? GROUPED_SERIES : UNGROUPED_SERIES
-  return grouped ? GROUPED_VALUES : ["stat", "table"]
+export function supportedKinds(
+  result: MetricResult,
+  query?: MetricQuery,
+  extra?: { canCompare?: boolean },
+): readonly ChartKind[] {
+  const shape = shapeOf(result, query)
+  const context: KindContext = { result, query, canCompare: extra?.canCompare === true }
+  return KIND_DEFINITIONS.flatMap((definition) => {
+    const order = definition.order[shape]
+    if (order === undefined) return []
+    if (definition.when && !definition.when(context)) return []
+    if (definition.requires?.(context).comparison && !context.canCompare) return []
+    return [{ id: definition.id, order }]
+  })
+    .toSorted((left, right) => left.order - right.order)
+    .map((entry) => entry.id)
 }

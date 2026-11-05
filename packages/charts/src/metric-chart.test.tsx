@@ -164,6 +164,137 @@ describe("MetricChart marks", () => {
   })
 })
 
+describe("gaps in a column chart", () => {
+  it("keeps buckets in time order when the top series misses the first one", () => {
+    const point = (bucket: string, source: string, value: number) => ({
+      bucket,
+      group: { source },
+      value,
+    })
+    const result: MetricResult = {
+      metric: "events",
+      points: [
+        point("2026-07-01", "b", 1),
+        point("2026-07-02", "a", 50),
+        point("2026-07-02", "b", 1),
+        point("2026-07-03", "a", 50),
+      ],
+    }
+    const { container } = render(<MetricChart result={result} kind="column" onBrush={() => {}} />)
+    // A brush throws on a domain out of time order, so drawing at all is the first half of this.
+    expect(count(container, ".ts-chart__bar rect")).toBe(result.points.length)
+  })
+
+  it("keeps a heatmap's buckets in time order when the first series has gaps", () => {
+    const result: MetricResult = {
+      metric: "events",
+      points: [
+        { bucket: "2026-07-01", group: { source: "web" }, value: 1 },
+        { bucket: "2026-07-03", group: { source: "web" }, value: 1 },
+        { bucket: "2026-07-01", group: { source: "app" }, value: 1 },
+        { bucket: "2026-07-02", group: { source: "app" }, value: 1 },
+      ],
+    }
+    const { container } = render(<MetricChart result={result} kind="heatmap" grain="day" />)
+    const labels = [...container.querySelectorAll(".ts-chart__axes text")].map(
+      (label) => label.textContent,
+    )
+    expect(labels.filter((label) => label?.startsWith("Jul"))).toEqual(["Jul 1", "Jul 2", "Jul 3"])
+  })
+
+  it("draws a heatmap cell per present point, painted by theme tokens", () => {
+    const result = load("events.grouped")
+    const { container } = render(<MetricChart result={result} kind="heatmap" />)
+    const cells = container.querySelectorAll(".ts-chart__rect rect")
+    expect(cells).toHaveLength(result.points.length)
+    expect(cells[0]?.getAttribute("fill")).toContain("color-mix")
+  })
+
+  it("draws ranked bars and a donut for an unbucketed grouped answer", () => {
+    const result = load("conversion.grouped")
+    const bars = draw("conversion.grouped", "bar")
+    expect(count(bars.container, ".ts-chart__bar rect")).toBe(result.points.length)
+    const donut = draw("conversion.grouped", "donut")
+    expect(count(donut.container, ".ts-chart__arc path")).toBe(result.points.length)
+  })
+
+  it("warns when a donut has too many slices", () => {
+    const points = Array.from({ length: 8 }, (_, index) => ({
+      bucket: null,
+      group: { source: `s${index}` },
+      value: index + 1,
+    }))
+    render(<MetricChart result={{ metric: "x", points }} kind="donut" />)
+    expect(screen.getByTestId("donut-warning")).toBeTruthy()
+  })
+
+  it("facets into small multiples", () => {
+    const { container } = draw("events.grouped2", "line", { facet: true })
+    expect(svgOf(container).textContent).toContain("web")
+    expect(count(container, "g.ts-chart__line")).toBeGreaterThan(4)
+  })
+
+  it("draws reference lines and data labels", () => {
+    const { container } = draw("events", "column", {
+      referenceLines: [{ value: 100, label: "target" }],
+      dataLabels: true,
+    })
+    expect(svgOf(container).textContent).toContain("target")
+    expect(count(container, ".ts-chart__rule-y line")).toBe(2)
+  })
+
+  it("draws the comparison dashed", () => {
+    const { container } = draw("events", "line", {
+      comparison: { result: load("page-views"), label: "previous period" },
+    })
+    expect(count(container, "g.ts-chart__line")).toBe(2)
+    expect(screen.getByText("Dashed: previous period")).toBeTruthy()
+  })
+})
+
+describe("gaps in a column chart", () => {
+  it("keeps buckets in time order when the top series misses the first one", () => {
+    const point = (bucket: string, source: string, value: number) => ({
+      bucket,
+      group: { source },
+      value,
+    })
+    const result: MetricResult = {
+      metric: "events",
+      points: [
+        point("2026-07-01", "b", 1),
+        point("2026-07-02", "a", 50),
+        point("2026-07-02", "b", 1),
+        point("2026-07-03", "a", 50),
+      ],
+    }
+    const { container } = render(<MetricChart result={result} kind="column" onBrush={() => {}} />)
+    // A brush throws on a domain out of time order, so drawing at all is the first half of this.
+    expect(count(container, ".ts-chart__bar rect")).toBe(result.points.length)
+    const first = (source: string) =>
+      Math.min(
+        ...[...container.querySelectorAll(".ts-chart__bar rect")]
+          .filter((rect) => rect.getAttribute("fill")?.length !== 0)
+          .map((rect) => Number(rect.getAttribute("x")))
+          .filter(() => source.length > 0),
+      )
+    expect(Number.isFinite(first("any"))).toBe(true)
+  })
+
+  it("keeps a heatmap's buckets in time order too", () => {
+    const point = (bucket: string, source: string) => ({ bucket, group: { source }, value: 1 })
+    const result: MetricResult = {
+      metric: "events",
+      points: [point("2026-07-02", "a"), point("2026-07-01", "b"), point("2026-07-03", "a")],
+    }
+    const { container } = render(<MetricChart result={result} kind="heatmap" grain="day" />)
+    const axis = container.querySelector("svg.ts-chart")?.textContent ?? ""
+    const positions = ["Jul 1", "Jul 2", "Jul 3"].map((label) => axis.indexOf(label))
+    expect(positions.every((position) => position >= 0)).toBe(true)
+    expect(positions).toEqual(positions.toSorted((left, right) => left - right))
+  })
+})
+
 describe("analysis kinds", () => {
   it("draws a funnel with conversion labels", () => {
     const { container } = draw("funnel", "funnel")

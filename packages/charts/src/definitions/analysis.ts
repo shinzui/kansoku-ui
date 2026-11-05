@@ -17,12 +17,25 @@ import { scaleLinear } from "@tanstack/charts/scales/linear"
 
 import { formatValue } from "../format"
 import { seriesColorScale } from "../interactions"
+import type { ChartKindDefinition } from "../registry"
 import { toFlow } from "../transform/flow"
 import { type FunnelSeries, toFunnelSteps } from "../transform/funnel"
 import { type RetentionCell, type RetentionMatrix, toRetentionMatrix } from "../transform/retention"
-import type { VariantConversion, VariantDiagnostic } from "../transform/variants"
+import { toSeries } from "../transform/series"
+import {
+  toVariantSeries,
+  type VariantConversion,
+  type VariantDiagnostic,
+} from "../transform/variants"
 import { intensityColor, intensityLevel } from "./categorical"
-import { chartTooltip, type DefinitionContext, valueTicks } from "./shared"
+import {
+  chartTooltip,
+  type DefinitionContext,
+  type DrawContext,
+  rowsOf,
+  valueTicks,
+} from "./shared"
+import { temporalDefinition } from "./temporal"
 
 interface FunnelRow {
   rowKey: string
@@ -483,3 +496,61 @@ export function diagnosticsDefinition(
     },
   } as never)
 }
+
+/** An experiment answer takes the form of what it holds: a funnel, counts, or series over time. */
+function variantsDefinition(context: DrawContext) {
+  const { result } = context
+  const shape = toVariantSeries(result)
+  if (shape.shape === "funnel") return funnelDefinition(result, context)
+  if (shape.shape === "conversion") return conversionDefinition(shape.rows, context)
+  if (shape.shape === "diagnostics") return diagnosticsDefinition(shape.rows, context)
+  const series = toSeries(result, { topN: null })
+  return temporalDefinition("line", {
+    ...context,
+    series,
+    rows: rowsOf(series),
+    facetBy: undefined,
+  })
+}
+
+export const analysisKinds: ChartKindDefinition[] = [
+  {
+    id: "funnel",
+    label: "Funnel",
+    family: "behaviour",
+    order: { funnel: 10 },
+    draw: (context) => funnelDefinition(context.result, context),
+  },
+  {
+    id: "retention-matrix",
+    label: "Matrix",
+    family: "behaviour",
+    order: { retention: 10 },
+    height: retentionMatrixHeight,
+    description: "Offsets not yet observable are blank.",
+    draw: ({ result, width, height, options }) =>
+      retentionMatrixDefinition(result, width, height, options.retentionValues === "count"),
+  },
+  {
+    id: "retention-curves",
+    label: "Curves",
+    family: "behaviour",
+    order: { retention: 20 },
+    draw: ({ result }) => retentionCurvesDefinition(result),
+  },
+  {
+    id: "flow",
+    label: "Flow",
+    family: "behaviour",
+    order: { paths: 10 },
+    select: false,
+    draw: ({ result, options }) => flowDefinition(result, options.flowBackward === true),
+  },
+  {
+    id: "variants",
+    label: "Variants",
+    family: "compare",
+    order: { variants: 10 },
+    draw: variantsDefinition,
+  },
+]

@@ -17,6 +17,7 @@ import { scaleUtc } from "d3-scale"
 import { formatBucket, formatValue, groupValueLabel } from "../format"
 import { seriesColorScale } from "../interactions"
 import type { ChartKind } from "../kinds"
+import type { ChartKindDefinition } from "../registry"
 import {
   chartTooltip,
   type DefinitionContext,
@@ -191,7 +192,9 @@ function scalesOf(kind: TemporalKind, context: DefinitionContext) {
   return isBand(kind)
     ? {
         x: {
-          scale: () => scaleBand<string>().padding(0.15),
+          // An instance, because a factory's domain is inferred from the rows: a gap in the top
+          // series would leave buckets out of time order, and a brush refuses that.
+          scale: scaleBand<string>().domain(context.bucketLabels).padding(0.15),
           axis: { ticks: { format: (value: unknown) => formatBucket(String(value), grain) } },
         },
         y,
@@ -299,12 +302,36 @@ export function temporalDefinition(kind: TemporalKind, context: DefinitionContex
   } as never)
 }
 
-export const TEMPORAL_KINDS: ReadonlySet<ChartKind> = new Set([
-  "line",
-  "area",
-  "area-stacked",
-  "area-normalized",
-  "column",
-  "column-stacked",
-  "column-normalized",
-])
+const GROUPED = (order: number) => ({
+  "grouped-series": order,
+  measures: order,
+  lifecycle: order,
+})
+
+function temporalKind(
+  id: TemporalKind,
+  label: string,
+  order: ChartKindDefinition["order"],
+  extra: Pick<ChartKindDefinition, "fillMissing"> = {},
+): ChartKindDefinition {
+  return {
+    id,
+    label,
+    family: "trend",
+    order,
+    facet: true,
+    brush: isBand(id) ? "band" : "time",
+    draw: (context) => temporalDefinition(id, context),
+    ...extra,
+  }
+}
+
+export const temporalKinds: ChartKindDefinition[] = [
+  temporalKind("line", "Line", { series: 10, ...GROUPED(10) }),
+  temporalKind("area", "Area", { series: 20, ...GROUPED(20) }),
+  temporalKind("area-stacked", "Stacked area", GROUPED(30), { fillMissing: "zero" }),
+  temporalKind("area-normalized", "100% area", GROUPED(40), { fillMissing: "zero" }),
+  temporalKind("column", "Column", { series: 50, ...GROUPED(50) }),
+  temporalKind("column-stacked", "Stacked column", GROUPED(60), { fillMissing: "zero" }),
+  temporalKind("column-normalized", "100% column", GROUPED(70), { fillMissing: "zero" }),
+]

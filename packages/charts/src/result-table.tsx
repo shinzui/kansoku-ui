@@ -18,7 +18,7 @@ import {
 import { useMemo, useState } from "react"
 
 import { formatBucket, formatValue, groupValueLabel, type ValueKind } from "./format"
-import { groupKeysOf } from "./kinds"
+import { groupKeysOf } from "./group-keys"
 
 const features = tableFeatures({ rowSortingFeature, sortedRowModel: createSortedRowModel() })
 const column = createColumnHelper<typeof features, MetricPoint>()

@@ -1,6 +1,6 @@
 import type { MetricResult } from "@kansoku-ui/api"
 
-import { groupKeysOf } from "../kinds"
+import { groupKeysOf } from "../group-keys"
 
 function field(value: string | number | null): string {
   if (value === null) return ""
