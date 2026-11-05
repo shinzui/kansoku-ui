@@ -20,6 +20,10 @@ export interface ChartOptions {
   comparison?: { result: MetricResult; label: string }
   /** What a retention matrix prints in its cells. Default "percent". */
   retentionValues?: "percent" | "count"
+  /** What a retention curve is drawn per. Default: segments when the answer has them. */
+  retentionCurves?: "cohorts" | "segments"
+  /** Which day-N a grouped retention trend shows. Default: the smallest non-zero offset. */
+  retentionTrendOffset?: number
   /** A paths answer anchored on `end`: step 1 walks backward, and time still reads left to right. */
   flowBackward?: boolean
   /** What a kind needs to know per part of a composed answer, by part label. */

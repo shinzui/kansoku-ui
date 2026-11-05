@@ -94,9 +94,13 @@ export function RetentionTab({ tab, update }: TabKindProps<RetentionState>) {
     () => ({
       retentionValues: percent ? ("percent" as const) : ("count" as const),
       ariaDescription: "Offsets not yet observable are blank.",
+      ...(state.curves ? { retentionCurves: state.curves } : {}),
+      ...(state.trendOffset ? { retentionTrendOffset: state.trendOffset } : {}),
     }),
-    [percent],
+    [percent, state.curves, state.trendOffset],
   )
+  const grouped = (state.groupBy?.length ?? 0) > 0
+  const days = state.days ?? DEFAULT_OFFSETS
   const organizations = state.aggregate === "organizations"
   return (
     <>
@@ -206,7 +210,28 @@ export function RetentionTab({ tab, update }: TabKindProps<RetentionState>) {
         onKindChange={(kind) => patch({ kind })}
         options={options}
         caption={
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            {grouped && state.kind === "retention-curves" ? (
+              <ChoiceToggle
+                label="Lines"
+                value={state.curves ?? "segments"}
+                options={[
+                  { id: "cohorts", label: "Cohort days" },
+                  { id: "segments", label: "Segments" },
+                ]}
+                onChange={(curves) => patch({ curves })}
+              />
+            ) : null}
+            {grouped && state.kind === "retention-trend" ? (
+              <Section label="Offset">
+                <SimpleSelect
+                  label="Offset"
+                  value={String(state.trendOffset ?? days[0] ?? "")}
+                  options={days.map((day) => ({ id: String(day), label: `Day ${day}` }))}
+                  onChange={(id) => patch({ trendOffset: Number(id) })}
+                />
+              </Section>
+            ) : null}
             <Switch
               size="sm"
               className="text-xs"

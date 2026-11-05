@@ -46,12 +46,14 @@ export function retention(query: ParsedQuery): Answer {
     /** An offset exists only when its whole UTC day has closed by `to` (the immature rule). */
     const mature = (offset: number) => start + (offset + 1) * DAY_MS <= query.to.getTime()
     for (const [groupIndex, group] of groups.entries()) {
+      // Segments retain differently, or a chart comparing them would have nothing to show.
+      const segment = groups.length > 1 ? between(0.7, 1.3, query.seed, "segment", groupIndex) : 1
       const size = Math.round(between(40, 400, query.seed, "size", cohortIndex, groupIndex))
       points.push({ bucket: null, group: { ...group, cohort, offset: "0" }, value: size })
       for (const offset of offsets) {
         if (!(cumulative ? mature(horizon) : mature(offset))) continue
         const noise = between(0.9, 1.1, query.seed, "offset", cohortIndex, groupIndex, offset)
-        const value = Math.round(size * Math.min(1, retained(offset, cumulative) * noise))
+        const value = Math.round(size * Math.min(1, retained(offset, cumulative) * segment * noise))
         points.push({ bucket: null, group: { ...group, cohort, offset: String(offset) }, value })
       }
     }

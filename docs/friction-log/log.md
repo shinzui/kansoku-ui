@@ -1,6 +1,7 @@
 # Bundle Update Log
 
 ## 2026-11-05
+* **Update**: FRIC-2 accepted: The factory form behaves as designed, so this is accepted rather than promoted.
 * **Addition**: FRIC-2 records detour interface friction with mori://TanStack/charts: A band scale factory silently overwrites a domain set inside it
 
 ## 2026-11-04

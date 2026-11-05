@@ -1,0 +1,3533 @@
+{
+  "metric": "retention",
+  "points": [
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-01",
+        "offset": "0"
+      },
+      "value": 331
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-01",
+        "offset": "1"
+      },
+      "value": 196
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-01",
+        "offset": "7"
+      },
+      "value": 109
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-01",
+        "offset": "14"
+      },
+      "value": 73
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-01",
+        "offset": "0"
+      },
+      "value": 46
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-01",
+        "offset": "1"
+      },
+      "value": 23
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-01",
+        "offset": "7"
+      },
+      "value": 14
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-01",
+        "offset": "14"
+      },
+      "value": 12
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-01",
+        "offset": "0"
+      },
+      "value": 312
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-01",
+        "offset": "1"
+      },
+      "value": 152
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-01",
+        "offset": "7"
+      },
+      "value": 85
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-01",
+        "offset": "14"
+      },
+      "value": 65
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-01",
+        "offset": "0"
+      },
+      "value": 308
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-01",
+        "offset": "1"
+      },
+      "value": 147
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-01",
+        "offset": "7"
+      },
+      "value": 80
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-01",
+        "offset": "14"
+      },
+      "value": 66
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-02",
+        "offset": "0"
+      },
+      "value": 51
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-02",
+        "offset": "1"
+      },
+      "value": 30
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-02",
+        "offset": "7"
+      },
+      "value": 16
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-02",
+        "offset": "14"
+      },
+      "value": 13
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-02",
+        "offset": "0"
+      },
+      "value": 83
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-02",
+        "offset": "1"
+      },
+      "value": 43
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-02",
+        "offset": "7"
+      },
+      "value": 25
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-02",
+        "offset": "14"
+      },
+      "value": 20
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-02",
+        "offset": "0"
+      },
+      "value": 84
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-02",
+        "offset": "1"
+      },
+      "value": 42
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-02",
+        "offset": "7"
+      },
+      "value": 22
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-02",
+        "offset": "14"
+      },
+      "value": 17
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-02",
+        "offset": "0"
+      },
+      "value": 237
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-02",
+        "offset": "1"
+      },
+      "value": 113
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-02",
+        "offset": "7"
+      },
+      "value": 53
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-02",
+        "offset": "14"
+      },
+      "value": 48
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-03",
+        "offset": "0"
+      },
+      "value": 94
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-03",
+        "offset": "1"
+      },
+      "value": 52
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-03",
+        "offset": "7"
+      },
+      "value": 27
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-03",
+        "offset": "14"
+      },
+      "value": 23
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-03",
+        "offset": "0"
+      },
+      "value": 108
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-03",
+        "offset": "1"
+      },
+      "value": 65
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-03",
+        "offset": "7"
+      },
+      "value": 32
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-03",
+        "offset": "14"
+      },
+      "value": 26
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-03",
+        "offset": "0"
+      },
+      "value": 202
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-03",
+        "offset": "1"
+      },
+      "value": 97
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-03",
+        "offset": "7"
+      },
+      "value": 48
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-03",
+        "offset": "14"
+      },
+      "value": 41
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-03",
+        "offset": "0"
+      },
+      "value": 76
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-03",
+        "offset": "1"
+      },
+      "value": 35
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-03",
+        "offset": "7"
+      },
+      "value": 20
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-03",
+        "offset": "14"
+      },
+      "value": 15
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-04",
+        "offset": "0"
+      },
+      "value": 267
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-04",
+        "offset": "1"
+      },
+      "value": 136
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-04",
+        "offset": "7"
+      },
+      "value": 88
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-04",
+        "offset": "14"
+      },
+      "value": 65
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-04",
+        "offset": "0"
+      },
+      "value": 221
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-04",
+        "offset": "1"
+      },
+      "value": 115
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-04",
+        "offset": "7"
+      },
+      "value": 69
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-04",
+        "offset": "14"
+      },
+      "value": 53
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-04",
+        "offset": "0"
+      },
+      "value": 189
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-04",
+        "offset": "1"
+      },
+      "value": 97
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-04",
+        "offset": "7"
+      },
+      "value": 46
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-04",
+        "offset": "14"
+      },
+      "value": 42
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-04",
+        "offset": "0"
+      },
+      "value": 116
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-04",
+        "offset": "1"
+      },
+      "value": 58
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-04",
+        "offset": "7"
+      },
+      "value": 29
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-04",
+        "offset": "14"
+      },
+      "value": 21
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-05",
+        "offset": "0"
+      },
+      "value": 277
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-05",
+        "offset": "1"
+      },
+      "value": 155
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-05",
+        "offset": "7"
+      },
+      "value": 83
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-05",
+        "offset": "14"
+      },
+      "value": 67
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-05",
+        "offset": "0"
+      },
+      "value": 195
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-05",
+        "offset": "1"
+      },
+      "value": 118
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-05",
+        "offset": "7"
+      },
+      "value": 63
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-05",
+        "offset": "14"
+      },
+      "value": 46
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-05",
+        "offset": "0"
+      },
+      "value": 250
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-05",
+        "offset": "1"
+      },
+      "value": 120
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-05",
+        "offset": "7"
+      },
+      "value": 59
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-05",
+        "offset": "14"
+      },
+      "value": 51
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-05",
+        "offset": "0"
+      },
+      "value": 335
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-05",
+        "offset": "1"
+      },
+      "value": 166
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-05",
+        "offset": "7"
+      },
+      "value": 78
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-05",
+        "offset": "14"
+      },
+      "value": 64
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-06",
+        "offset": "0"
+      },
+      "value": 275
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-06",
+        "offset": "1"
+      },
+      "value": 170
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-06",
+        "offset": "7"
+      },
+      "value": 82
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-06",
+        "offset": "14"
+      },
+      "value": 64
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-06",
+        "offset": "0"
+      },
+      "value": 217
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-06",
+        "offset": "1"
+      },
+      "value": 113
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-06",
+        "offset": "7"
+      },
+      "value": 62
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-06",
+        "offset": "14"
+      },
+      "value": 49
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-06",
+        "offset": "0"
+      },
+      "value": 223
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-06",
+        "offset": "1"
+      },
+      "value": 100
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-06",
+        "offset": "7"
+      },
+      "value": 55
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-06",
+        "offset": "14"
+      },
+      "value": 49
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-06",
+        "offset": "0"
+      },
+      "value": 195
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-06",
+        "offset": "1"
+      },
+      "value": 92
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-06",
+        "offset": "7"
+      },
+      "value": 47
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-06",
+        "offset": "14"
+      },
+      "value": 41
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-07",
+        "offset": "0"
+      },
+      "value": 89
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-07",
+        "offset": "1"
+      },
+      "value": 55
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-07",
+        "offset": "7"
+      },
+      "value": 29
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-07",
+        "offset": "14"
+      },
+      "value": 24
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-07",
+        "offset": "0"
+      },
+      "value": 282
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-07",
+        "offset": "1"
+      },
+      "value": 163
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-07",
+        "offset": "7"
+      },
+      "value": 92
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-07",
+        "offset": "14"
+      },
+      "value": 72
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-07",
+        "offset": "0"
+      },
+      "value": 396
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-07",
+        "offset": "1"
+      },
+      "value": 182
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-07",
+        "offset": "7"
+      },
+      "value": 97
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-07",
+        "offset": "14"
+      },
+      "value": 75
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-07",
+        "offset": "0"
+      },
+      "value": 101
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-07",
+        "offset": "1"
+      },
+      "value": 44
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-07",
+        "offset": "7"
+      },
+      "value": 23
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-07",
+        "offset": "14"
+      },
+      "value": 18
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-08",
+        "offset": "0"
+      },
+      "value": 210
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-08",
+        "offset": "1"
+      },
+      "value": 128
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-08",
+        "offset": "7"
+      },
+      "value": 66
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-08",
+        "offset": "14"
+      },
+      "value": 48
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-08",
+        "offset": "0"
+      },
+      "value": 98
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-08",
+        "offset": "1"
+      },
+      "value": 50
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-08",
+        "offset": "7"
+      },
+      "value": 31
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-08",
+        "offset": "14"
+      },
+      "value": 21
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-08",
+        "offset": "0"
+      },
+      "value": 283
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-08",
+        "offset": "1"
+      },
+      "value": 149
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-08",
+        "offset": "7"
+      },
+      "value": 69
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-08",
+        "offset": "14"
+      },
+      "value": 55
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-08",
+        "offset": "0"
+      },
+      "value": 315
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-08",
+        "offset": "1"
+      },
+      "value": 154
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-08",
+        "offset": "7"
+      },
+      "value": 75
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-08",
+        "offset": "14"
+      },
+      "value": 65
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-09",
+        "offset": "0"
+      },
+      "value": 335
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-09",
+        "offset": "1"
+      },
+      "value": 201
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-09",
+        "offset": "7"
+      },
+      "value": 106
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-09",
+        "offset": "14"
+      },
+      "value": 80
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-09",
+        "offset": "0"
+      },
+      "value": 267
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-09",
+        "offset": "1"
+      },
+      "value": 162
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-09",
+        "offset": "7"
+      },
+      "value": 82
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-09",
+        "offset": "14"
+      },
+      "value": 65
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-09",
+        "offset": "0"
+      },
+      "value": 199
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-09",
+        "offset": "1"
+      },
+      "value": 97
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-09",
+        "offset": "7"
+      },
+      "value": 55
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-09",
+        "offset": "14"
+      },
+      "value": 38
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-09",
+        "offset": "0"
+      },
+      "value": 278
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-09",
+        "offset": "1"
+      },
+      "value": 121
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-09",
+        "offset": "7"
+      },
+      "value": 71
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-09",
+        "offset": "14"
+      },
+      "value": 55
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-10",
+        "offset": "0"
+      },
+      "value": 178
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-10",
+        "offset": "1"
+      },
+      "value": 95
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-10",
+        "offset": "7"
+      },
+      "value": 53
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-10",
+        "offset": "14"
+      },
+      "value": 43
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-10",
+        "offset": "0"
+      },
+      "value": 89
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-10",
+        "offset": "1"
+      },
+      "value": 48
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-10",
+        "offset": "7"
+      },
+      "value": 24
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-10",
+        "offset": "14"
+      },
+      "value": 20
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-10",
+        "offset": "0"
+      },
+      "value": 363
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-10",
+        "offset": "1"
+      },
+      "value": 177
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-10",
+        "offset": "7"
+      },
+      "value": 101
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-10",
+        "offset": "14"
+      },
+      "value": 68
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-10",
+        "offset": "0"
+      },
+      "value": 159
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-10",
+        "offset": "1"
+      },
+      "value": 66
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-10",
+        "offset": "7"
+      },
+      "value": 41
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-10",
+        "offset": "14"
+      },
+      "value": 33
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-11",
+        "offset": "0"
+      },
+      "value": 262
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-11",
+        "offset": "1"
+      },
+      "value": 153
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-11",
+        "offset": "7"
+      },
+      "value": 74
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-11",
+        "offset": "14"
+      },
+      "value": 63
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-11",
+        "offset": "0"
+      },
+      "value": 389
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-11",
+        "offset": "1"
+      },
+      "value": 209
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-11",
+        "offset": "7"
+      },
+      "value": 107
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-11",
+        "offset": "14"
+      },
+      "value": 92
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-11",
+        "offset": "0"
+      },
+      "value": 195
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-11",
+        "offset": "1"
+      },
+      "value": 98
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-11",
+        "offset": "7"
+      },
+      "value": 46
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-11",
+        "offset": "14"
+      },
+      "value": 39
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-11",
+        "offset": "0"
+      },
+      "value": 312
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-11",
+        "offset": "1"
+      },
+      "value": 150
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-11",
+        "offset": "7"
+      },
+      "value": 77
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-11",
+        "offset": "14"
+      },
+      "value": 64
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-12",
+        "offset": "0"
+      },
+      "value": 218
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-12",
+        "offset": "1"
+      },
+      "value": 123
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-12",
+        "offset": "7"
+      },
+      "value": 71
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-12",
+        "offset": "14"
+      },
+      "value": 54
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-12",
+        "offset": "0"
+      },
+      "value": 192
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-12",
+        "offset": "1"
+      },
+      "value": 106
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-12",
+        "offset": "7"
+      },
+      "value": 58
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-12",
+        "offset": "14"
+      },
+      "value": 41
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-12",
+        "offset": "0"
+      },
+      "value": 156
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-12",
+        "offset": "1"
+      },
+      "value": 79
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-12",
+        "offset": "7"
+      },
+      "value": 36
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-12",
+        "offset": "14"
+      },
+      "value": 32
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-12",
+        "offset": "0"
+      },
+      "value": 49
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-12",
+        "offset": "1"
+      },
+      "value": 22
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-12",
+        "offset": "7"
+      },
+      "value": 11
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-12",
+        "offset": "14"
+      },
+      "value": 10
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-13",
+        "offset": "0"
+      },
+      "value": 377
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-13",
+        "offset": "1"
+      },
+      "value": 228
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-13",
+        "offset": "7"
+      },
+      "value": 108
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-13",
+        "offset": "14"
+      },
+      "value": 91
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-13",
+        "offset": "0"
+      },
+      "value": 151
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-13",
+        "offset": "1"
+      },
+      "value": 86
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-13",
+        "offset": "7"
+      },
+      "value": 48
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-13",
+        "offset": "14"
+      },
+      "value": 33
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-13",
+        "offset": "0"
+      },
+      "value": 86
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-13",
+        "offset": "1"
+      },
+      "value": 40
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-13",
+        "offset": "7"
+      },
+      "value": 24
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-13",
+        "offset": "14"
+      },
+      "value": 17
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-13",
+        "offset": "0"
+      },
+      "value": 88
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-13",
+        "offset": "1"
+      },
+      "value": 37
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-13",
+        "offset": "7"
+      },
+      "value": 21
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-13",
+        "offset": "14"
+      },
+      "value": 18
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-14",
+        "offset": "0"
+      },
+      "value": 296
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-14",
+        "offset": "1"
+      },
+      "value": 165
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-14",
+        "offset": "7"
+      },
+      "value": 92
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-14",
+        "offset": "14"
+      },
+      "value": 69
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-14",
+        "offset": "0"
+      },
+      "value": 136
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-14",
+        "offset": "1"
+      },
+      "value": 78
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-14",
+        "offset": "7"
+      },
+      "value": 39
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-14",
+        "offset": "14"
+      },
+      "value": 35
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-14",
+        "offset": "0"
+      },
+      "value": 137
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-14",
+        "offset": "1"
+      },
+      "value": 72
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-14",
+        "offset": "7"
+      },
+      "value": 37
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-14",
+        "offset": "14"
+      },
+      "value": 26
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-14",
+        "offset": "0"
+      },
+      "value": 72
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-14",
+        "offset": "1"
+      },
+      "value": 31
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-14",
+        "offset": "7"
+      },
+      "value": 18
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-14",
+        "offset": "14"
+      },
+      "value": 15
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-15",
+        "offset": "0"
+      },
+      "value": 44
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-15",
+        "offset": "1"
+      },
+      "value": 22
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-15",
+        "offset": "7"
+      },
+      "value": 14
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-15",
+        "offset": "14"
+      },
+      "value": 11
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-15",
+        "offset": "0"
+      },
+      "value": 107
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-15",
+        "offset": "1"
+      },
+      "value": 64
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-15",
+        "offset": "7"
+      },
+      "value": 31
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-15",
+        "offset": "14"
+      },
+      "value": 23
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-15",
+        "offset": "0"
+      },
+      "value": 124
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-15",
+        "offset": "1"
+      },
+      "value": 64
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-15",
+        "offset": "7"
+      },
+      "value": 31
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-15",
+        "offset": "14"
+      },
+      "value": 27
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-15",
+        "offset": "0"
+      },
+      "value": 362
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-15",
+        "offset": "1"
+      },
+      "value": 181
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-15",
+        "offset": "7"
+      },
+      "value": 90
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-15",
+        "offset": "14"
+      },
+      "value": 65
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-16",
+        "offset": "0"
+      },
+      "value": 294
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-16",
+        "offset": "1"
+      },
+      "value": 161
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-16",
+        "offset": "7"
+      },
+      "value": 85
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-16",
+        "offset": "14"
+      },
+      "value": 74
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-16",
+        "offset": "0"
+      },
+      "value": 371
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-16",
+        "offset": "1"
+      },
+      "value": 186
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-16",
+        "offset": "7"
+      },
+      "value": 109
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-16",
+        "offset": "14"
+      },
+      "value": 96
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-16",
+        "offset": "0"
+      },
+      "value": 54
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-16",
+        "offset": "1"
+      },
+      "value": 26
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-16",
+        "offset": "7"
+      },
+      "value": 13
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-16",
+        "offset": "14"
+      },
+      "value": 11
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-16",
+        "offset": "0"
+      },
+      "value": 224
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-16",
+        "offset": "1"
+      },
+      "value": 100
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-16",
+        "offset": "7"
+      },
+      "value": 55
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-16",
+        "offset": "14"
+      },
+      "value": 43
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-17",
+        "offset": "0"
+      },
+      "value": 142
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-17",
+        "offset": "1"
+      },
+      "value": 85
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-17",
+        "offset": "7"
+      },
+      "value": 46
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-17",
+        "offset": "0"
+      },
+      "value": 254
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-17",
+        "offset": "1"
+      },
+      "value": 151
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-17",
+        "offset": "7"
+      },
+      "value": 82
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-17",
+        "offset": "0"
+      },
+      "value": 299
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-17",
+        "offset": "1"
+      },
+      "value": 157
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-17",
+        "offset": "7"
+      },
+      "value": 70
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-17",
+        "offset": "0"
+      },
+      "value": 339
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-17",
+        "offset": "1"
+      },
+      "value": 145
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-17",
+        "offset": "7"
+      },
+      "value": 84
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-18",
+        "offset": "0"
+      },
+      "value": 278
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-18",
+        "offset": "1"
+      },
+      "value": 150
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-18",
+        "offset": "7"
+      },
+      "value": 83
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-18",
+        "offset": "0"
+      },
+      "value": 395
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-18",
+        "offset": "1"
+      },
+      "value": 233
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-18",
+        "offset": "7"
+      },
+      "value": 106
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-18",
+        "offset": "0"
+      },
+      "value": 385
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-18",
+        "offset": "1"
+      },
+      "value": 182
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-18",
+        "offset": "7"
+      },
+      "value": 104
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-18",
+        "offset": "0"
+      },
+      "value": 44
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-18",
+        "offset": "1"
+      },
+      "value": 20
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-18",
+        "offset": "7"
+      },
+      "value": 12
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-19",
+        "offset": "0"
+      },
+      "value": 369
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-19",
+        "offset": "1"
+      },
+      "value": 198
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-19",
+        "offset": "7"
+      },
+      "value": 117
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-19",
+        "offset": "0"
+      },
+      "value": 202
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-19",
+        "offset": "1"
+      },
+      "value": 103
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-19",
+        "offset": "7"
+      },
+      "value": 60
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-19",
+        "offset": "0"
+      },
+      "value": 392
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-19",
+        "offset": "1"
+      },
+      "value": 191
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-19",
+        "offset": "7"
+      },
+      "value": 99
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-19",
+        "offset": "0"
+      },
+      "value": 379
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-19",
+        "offset": "1"
+      },
+      "value": 158
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-19",
+        "offset": "7"
+      },
+      "value": 87
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-20",
+        "offset": "0"
+      },
+      "value": 105
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-20",
+        "offset": "1"
+      },
+      "value": 57
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-20",
+        "offset": "7"
+      },
+      "value": 31
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-20",
+        "offset": "0"
+      },
+      "value": 232
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-20",
+        "offset": "1"
+      },
+      "value": 138
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-20",
+        "offset": "7"
+      },
+      "value": 71
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-20",
+        "offset": "0"
+      },
+      "value": 233
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-20",
+        "offset": "1"
+      },
+      "value": 118
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-20",
+        "offset": "7"
+      },
+      "value": 59
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-20",
+        "offset": "0"
+      },
+      "value": 270
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-20",
+        "offset": "1"
+      },
+      "value": 133
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-20",
+        "offset": "7"
+      },
+      "value": 63
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-21",
+        "offset": "0"
+      },
+      "value": 197
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-21",
+        "offset": "1"
+      },
+      "value": 111
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-21",
+        "offset": "7"
+      },
+      "value": 64
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-21",
+        "offset": "0"
+      },
+      "value": 193
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-21",
+        "offset": "1"
+      },
+      "value": 106
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-21",
+        "offset": "7"
+      },
+      "value": 52
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-21",
+        "offset": "0"
+      },
+      "value": 183
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-21",
+        "offset": "1"
+      },
+      "value": 94
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-21",
+        "offset": "7"
+      },
+      "value": 43
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-21",
+        "offset": "0"
+      },
+      "value": 288
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-21",
+        "offset": "1"
+      },
+      "value": 129
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-21",
+        "offset": "7"
+      },
+      "value": 68
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-22",
+        "offset": "0"
+      },
+      "value": 349
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-22",
+        "offset": "1"
+      },
+      "value": 210
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-22",
+        "offset": "7"
+      },
+      "value": 103
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-22",
+        "offset": "0"
+      },
+      "value": 113
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-22",
+        "offset": "1"
+      },
+      "value": 62
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-22",
+        "offset": "7"
+      },
+      "value": 35
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-22",
+        "offset": "0"
+      },
+      "value": 252
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-22",
+        "offset": "1"
+      },
+      "value": 133
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-22",
+        "offset": "7"
+      },
+      "value": 63
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-22",
+        "offset": "0"
+      },
+      "value": 335
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-22",
+        "offset": "1"
+      },
+      "value": 153
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-22",
+        "offset": "7"
+      },
+      "value": 86
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-23",
+        "offset": "0"
+      },
+      "value": 292
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-23",
+        "offset": "1"
+      },
+      "value": 180
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-23",
+        "offset": "7"
+      },
+      "value": 85
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-23",
+        "offset": "0"
+      },
+      "value": 59
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-23",
+        "offset": "1"
+      },
+      "value": 33
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-23",
+        "offset": "7"
+      },
+      "value": 19
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-23",
+        "offset": "0"
+      },
+      "value": 119
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-23",
+        "offset": "1"
+      },
+      "value": 53
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-23",
+        "offset": "7"
+      },
+      "value": 29
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-23",
+        "offset": "0"
+      },
+      "value": 169
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-23",
+        "offset": "1"
+      },
+      "value": 84
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-23",
+        "offset": "7"
+      },
+      "value": 39
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-24",
+        "offset": "0"
+      },
+      "value": 116
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-24",
+        "offset": "1"
+      },
+      "value": 64
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-24",
+        "offset": "0"
+      },
+      "value": 209
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-24",
+        "offset": "1"
+      },
+      "value": 107
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-24",
+        "offset": "0"
+      },
+      "value": 42
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-24",
+        "offset": "1"
+      },
+      "value": 20
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-24",
+        "offset": "0"
+      },
+      "value": 189
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-24",
+        "offset": "1"
+      },
+      "value": 91
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-25",
+        "offset": "0"
+      },
+      "value": 182
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-25",
+        "offset": "1"
+      },
+      "value": 98
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-25",
+        "offset": "0"
+      },
+      "value": 207
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-25",
+        "offset": "1"
+      },
+      "value": 121
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-25",
+        "offset": "0"
+      },
+      "value": 218
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-25",
+        "offset": "1"
+      },
+      "value": 110
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-25",
+        "offset": "0"
+      },
+      "value": 115
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-25",
+        "offset": "1"
+      },
+      "value": 54
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-26",
+        "offset": "0"
+      },
+      "value": 69
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-26",
+        "offset": "1"
+      },
+      "value": 36
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-26",
+        "offset": "0"
+      },
+      "value": 280
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-26",
+        "offset": "1"
+      },
+      "value": 169
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-26",
+        "offset": "0"
+      },
+      "value": 146
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-26",
+        "offset": "1"
+      },
+      "value": 73
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-26",
+        "offset": "0"
+      },
+      "value": 198
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-26",
+        "offset": "1"
+      },
+      "value": 96
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-27",
+        "offset": "0"
+      },
+      "value": 337
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-27",
+        "offset": "1"
+      },
+      "value": 193
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-27",
+        "offset": "0"
+      },
+      "value": 97
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-27",
+        "offset": "1"
+      },
+      "value": 59
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-27",
+        "offset": "0"
+      },
+      "value": 83
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-27",
+        "offset": "1"
+      },
+      "value": 40
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-27",
+        "offset": "0"
+      },
+      "value": 62
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-27",
+        "offset": "1"
+      },
+      "value": 27
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-28",
+        "offset": "0"
+      },
+      "value": 293
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-28",
+        "offset": "1"
+      },
+      "value": 161
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-28",
+        "offset": "0"
+      },
+      "value": 278
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-28",
+        "offset": "1"
+      },
+      "value": 143
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-28",
+        "offset": "0"
+      },
+      "value": 282
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-28",
+        "offset": "1"
+      },
+      "value": 144
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-28",
+        "offset": "0"
+      },
+      "value": 320
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-28",
+        "offset": "1"
+      },
+      "value": 146
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-29",
+        "offset": "0"
+      },
+      "value": 151
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-29",
+        "offset": "1"
+      },
+      "value": 93
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-29",
+        "offset": "0"
+      },
+      "value": 313
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-29",
+        "offset": "1"
+      },
+      "value": 180
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-29",
+        "offset": "0"
+      },
+      "value": 50
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-29",
+        "offset": "1"
+      },
+      "value": 25
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-29",
+        "offset": "0"
+      },
+      "value": 54
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-29",
+        "offset": "1"
+      },
+      "value": 24
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "web",
+        "cohort": "2026-07-30",
+        "offset": "0"
+      },
+      "value": 216
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "app",
+        "cohort": "2026-07-30",
+        "offset": "0"
+      },
+      "value": 329
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "service",
+        "cohort": "2026-07-30",
+        "offset": "0"
+      },
+      "value": 262
+    },
+    {
+      "bucket": null,
+      "group": {
+        "source": "worker",
+        "cohort": "2026-07-30",
+        "offset": "0"
+      },
+      "value": 195
+    }
+  ]
+}

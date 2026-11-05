@@ -19,6 +19,7 @@ export const CHART_KINDS = [
   "funnel",
   "retention-matrix",
   "retention-curves",
+  "retention-trend",
   "flow",
   "variants",
 ] as const

@@ -11,6 +11,12 @@ provenance:
     model: "claude-fable-5-1"
     harness: "claude-code"
     at: 2026-11-05T03:19:50Z
+  revisions:
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-05T05:38:13Z
+      mode: "implement"
+      note: "Implemented EP-13"
 ---
 
 # Deepen the retention views with cohort sizes, segment curves, and a day-N trend
@@ -46,15 +52,15 @@ Matrix, Curves, and Trend; add a grouping and look at Curves again.
 
 ## Progress
 
-- [ ] M1 — Matrix with sizes and an all-cohorts row: the first column shows counts under the
+- [x] M1 — Matrix with sizes and an all-cohorts row: the first column shows counts under the
   header "Size", the first row is the weighted "All cohorts" row, and immature cells stay
   blank. Accepted when the new transform tests pass and the two retention-matrix screenshots
   have been read and updated.
-- [ ] M2 — Curves by segment: a grouped answer draws one weighted curve per segment with a
+- [x] M2 — Curves by segment: a grouped answer draws one weighted curve per segment with a
   toggling legend, an ungrouped answer keeps its per-cohort lines with a weighted mean, and
   the tab offers the choice. Accepted when `retention.spec.ts` covers the toggle and the new
   grouped screenshots have been read.
-- [ ] M3 — Trend: the kind `retention-trend` is registered, draws a line per offset over
+- [x] M3 — Trend: the kind `retention-trend` is registered, draws a line per offset over
   cohort days (or a line per segment for one chosen offset), and breaks where an offset is
   not yet observable. Accepted when its unit tests, its screenshots, and the Retention
   tab's spec pass.
@@ -62,7 +68,16 @@ Matrix, Curves, and Trend; add a grouping and look at Curves again.
 
 ## Surprises & Discoveries
 
-(None yet.)
+- 2026-11-05: a grouped matrix was painted by hue, not intensity: a facet's child chart does not
+  inherit the parent's `color`, so the ten levels fell through to the categorical palette. No
+  assertion caught it; reading the new `retention.grouped` screenshot did. The child spec now names
+  `intensityColor`.
+- 2026-11-05: the fake gave every segment the same retention, so the segment curves drew as one
+  line and could not be reviewed. It now scales a grouped answer per segment; an ungrouped answer's
+  values are unchanged, so `retention.json` stayed byte-identical.
+- 2026-11-05: `retention as retention-curves` did not fail its baseline as the plan predicted. The
+  weighted mean differs from the plain one by under the 1% pixel threshold on this fixture, so that
+  baseline stays. `weightedCurve`'s unit tests carry the proof.
 
 
 ## Decision Log
@@ -90,7 +105,15 @@ Matrix, Curves, and Trend; add a grouping and look at Curves again.
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+Complete on 2026-11-05. The matrix's first column is "Size" and its first row a weighted "All
+cohorts"; for `retention.json` it reads 312 for 2026-07-01 and 46.2% at +1, and immature cells stay
+blank. Grouped curves draw one toggling weighted line per segment, with "Lines" returning to the
+grey cohort days. "Trend" draws day-N over cohort days, with Day 14 ending at 2026-07-16 and Day 1
+at 2026-07-29, or one line per segment at the offset chosen in the tab.
+
+The summary row's gap is one empty band rather than extra padding, because a band scale's padding
+is uniform; it reads clearly at a cost of one row's height. Every new or changed screenshot was read
+in both themes, and the reading found the grouped matrix's paint defect.
 
 
 ## Context and Orientation

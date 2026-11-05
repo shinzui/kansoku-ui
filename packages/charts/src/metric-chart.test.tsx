@@ -223,7 +223,9 @@ describe("analysis kinds", () => {
   it("leaves immature retention cells undrawn", () => {
     const result = load("retention")
     const { container } = render(<MetricChart result={result} kind="retention-matrix" />)
-    expect(count(container, ".ts-chart__rect rect")).toBe(result.points.length)
+    const offsets = new Set(result.points.map((point) => point.group.offset))
+    // One cell per answered point, and the All cohorts row across every offset.
+    expect(count(container, ".ts-chart__rect rect")).toBe(result.points.length + offsets.size)
   })
 
   it("draws one retention curve per cohort plus the mean", () => {

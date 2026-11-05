@@ -32,6 +32,7 @@ export const SUCCESS_REQUESTS: readonly FixtureRequest[] = [
   q("stickiness", "/metrics/stickiness"),
   q("lifecycle", "/metrics/lifecycle"),
   q("retention", "/metrics/retention", "&days=1,7,14"),
+  q("retention.grouped", "/metrics/retention", "&days=1,7,14&groupBy=source"),
   q("funnel", "/metrics/funnel", "&steps=signup_started,signup_completed,payment_completed"),
   q(
     "funnel.grouped",

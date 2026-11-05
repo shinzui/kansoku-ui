@@ -83,3 +83,58 @@ test("organizations reveal attribution", async ({ page }) => {
   await expect(page.getByRole("button", { name: /Attribution/ })).toBeVisible()
   await expect(page).toHaveURL(/aggregate=organizations/)
 })
+
+const FIXED = "from=2026-07-01&to=2026-07-31"
+const GROUPED = `route=retention&${FIXED}&timeGrain=day&filters=%5B%5D&days=%5B1%2C7%2C14%5D&groupBy=%5B%22source%22%5D`
+
+test("the matrix has a Size column and an All cohorts row", async ({ page }) => {
+  await expect(chart(page)).toBeVisible()
+  await expect(chart(page)).toContainText("Size")
+  await expect(chart(page)).toContainText("All cohorts")
+  await expect(chart(page)).not.toContainText("+0")
+})
+
+test("grouped curves draw one toggling line per segment, or the cohort days", async ({ page }) => {
+  await page.goto(
+    `/explore/00000000-0000-4000-8000-0000000000cc?tabKind=retention&${GROUPED}&kind=retention-curves`,
+  )
+  await expect(chart(page)).toBeVisible()
+  const legend = panel(page).getByRole("group", { name: "Series visibility" }).getByRole("button")
+  await expect(legend).toHaveCount(4)
+  const lines = panel(page).locator("g.ts-chart__line")
+  const strokes = () =>
+    lines
+      .locator("path")
+      .evaluateAll((paths) => new Set(paths.map((path) => path.getAttribute("stroke"))).size)
+  await expect.poll(strokes).toBe(4)
+  await legend.first().click()
+  await expect.poll(strokes).toBe(3)
+
+  await page
+    .getByRole("radiogroup", { name: "Lines" })
+    .getByRole("radio", { name: "Cohort days" })
+    .click()
+  await expect(page).toHaveURL(/curves=cohorts/)
+  await expect(legend).toHaveCount(0)
+})
+
+test("the trend draws day-N lines and survives a reload", async ({ page }) => {
+  await expect(chart(page)).toBeVisible()
+  await page.getByRole("radio", { name: "Trend" }).click()
+  await expect(page).toHaveURL(/kind=retention-trend/)
+  await expect(panel(page).locator("g.ts-chart__line").first()).toBeVisible()
+  await page.reload()
+  await expect(panel(page).locator("g.ts-chart__line").first()).toBeVisible()
+  await expect(page.getByRole("radio", { name: "Trend" })).toBeChecked()
+})
+
+test("a grouped trend shows one offset, chosen in the tab", async ({ page }) => {
+  await page.goto(
+    `/explore/00000000-0000-4000-8000-0000000000cd?tabKind=retention&${GROUPED}&kind=retention-trend`,
+  )
+  await expect(chart(page)).toBeVisible()
+  await page.getByRole("button", { name: /Offset/ }).click()
+  await page.getByRole("option", { name: "Day 7" }).click()
+  await expect(page).toHaveURL(/trendOffset=7/)
+  await expect(panel(page).locator("g.ts-chart__line").first()).toBeVisible()
+})

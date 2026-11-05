@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest"
 
 import { toFlow } from "./flow"
 import { toFunnelSteps } from "./funnel"
-import { toRetentionMatrix } from "./retention"
+import { pooledCurve, toRetentionMatrix, toRetentionTrend, weightedCurve } from "./retention"
 import { seriesKeys, toSeries } from "./series"
 import { toVariantSeries } from "./variants"
 
@@ -118,6 +118,122 @@ describe("toRetentionMatrix", () => {
     const late = matrix.cells.at(-1)
     expect(late?.value).toBeNull()
     expect(late?.ratio).toBeNull()
+  })
+})
+
+describe("weightedCurve", () => {
+  const cell = (cohort: string, offset: number, value: number) => ({
+    bucket: null,
+    group: { cohort, offset: String(offset) },
+    value,
+  })
+  // A large cohort retaining 10% and a small one retaining 50%; the small one lacks offset 7.
+  const result = {
+    metric: "retention",
+    points: [
+      cell("2026-07-01", 0, 1000),
+      cell("2026-07-01", 1, 100),
+      cell("2026-07-01", 7, 50),
+      cell("2026-07-02", 0, 10),
+      cell("2026-07-02", 1, 5),
+    ],
+  }
+
+  it("weights by size, where a plain mean of ratios would say 30%", () => {
+    const [matrix] = toRetentionMatrix(result)
+    if (!matrix) throw new Error("no matrix")
+    const curve = weightedCurve(matrix)
+    expect(curve[1]).toEqual({ offset: 1, value: 105, size: 1010, ratio: 105 / 1010 })
+  })
+
+  it("keeps a cohort that lacks an offset out of that offset's denominator", () => {
+    const [matrix] = toRetentionMatrix(result)
+    if (!matrix) throw new Error("no matrix")
+    expect(weightedCurve(matrix)[2]).toEqual({ offset: 7, value: 50, size: 1000, ratio: 0.05 })
+  })
+
+  it("makes offset zero the total size at a ratio of one", () => {
+    const [matrix] = toRetentionMatrix(result)
+    if (!matrix) throw new Error("no matrix")
+    expect(weightedCurve(matrix)[0]).toEqual({ offset: 0, value: 1010, size: 1010, ratio: 1 })
+  })
+
+  it("leaves out an offset no cohort has", () => {
+    const [matrix] = toRetentionMatrix(result)
+    if (!matrix) throw new Error("no matrix")
+    expect(weightedCurve(matrix).map((point) => point.offset)).toEqual([0, 1, 7])
+  })
+
+  it("carries the weighted row on every matrix, without a source point", () => {
+    const [matrix] = toRetentionMatrix(result)
+    expect(matrix?.summary.map((one) => one.cohort)).toEqual([
+      "All cohorts",
+      "All cohorts",
+      "All cohorts",
+    ])
+    expect(matrix?.summary[1]).toMatchObject({ value: 105, size: 1010, point: null })
+  })
+
+  it("pools several matrices by counts, not by their ratios", () => {
+    const matrices = toRetentionMatrix({
+      metric: "retention",
+      points: result.points.flatMap((point, index) => [
+        { ...point, group: { ...point.group, source: index < 3 ? "web" : "app" } },
+      ]),
+    })
+    expect(matrices).toHaveLength(2)
+    expect(pooledCurve(matrices)[1]).toEqual({
+      offset: 1,
+      value: 105,
+      size: 1010,
+      ratio: 105 / 1010,
+    })
+  })
+})
+
+describe("toRetentionTrend", () => {
+  it("draws one series per non-zero offset, each ending where it becomes immature", () => {
+    const rows = toRetentionTrend(load("retention"))
+    const series = [...new Set(rows.map((row) => row.series))]
+    expect(series).toEqual(["Day 1", "Day 7", "Day 14"])
+    const lastOf = (name: string) => rows.filter((row) => row.series === name).at(-1)?.cohort
+    expect(lastOf("Day 14")).toBe("2026-07-16")
+    expect(lastOf("Day 1")).toBe("2026-07-29")
+  })
+
+  it("draws one series per segment at the requested offset", () => {
+    const result = load("retention.grouped")
+    const rows = toRetentionTrend(result, { offset: 7 })
+    expect(new Set(rows.map((row) => row.offset))).toEqual(new Set([7]))
+    const segments = new Set(result.points.map((point) => point.group.source))
+    expect(new Set(rows.map((row) => row.series))).toEqual(segments)
+  })
+
+  it("falls back to the smallest non-zero offset for a grouped answer", () => {
+    const result = load("retention.grouped")
+    expect(new Set(toRetentionTrend(result).map((row) => row.offset))).toEqual(new Set([1]))
+    expect(new Set(toRetentionTrend(result, { offset: 99 }).map((row) => row.offset))).toEqual(
+      new Set([1]),
+    )
+  })
+
+  it("breaks a line at a day with no answer, without inventing a value", () => {
+    const point = (cohort: string, offset: number, value: number) => ({
+      bucket: null,
+      group: { cohort, offset: String(offset), source: "web" },
+      value,
+    })
+    const rows = toRetentionTrend({
+      metric: "retention",
+      points: [
+        point("2026-07-01", 0, 10),
+        point("2026-07-01", 1, 5),
+        point("2026-07-02", 0, 10),
+        point("2026-07-03", 0, 10),
+        point("2026-07-03", 1, 2),
+      ],
+    })
+    expect(rows.map((row) => row.ratio)).toEqual([0.5, null, 0.2])
   })
 })
 

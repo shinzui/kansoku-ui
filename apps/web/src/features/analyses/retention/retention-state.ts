@@ -4,7 +4,16 @@ import { z } from "zod"
 
 export type RetentionQuerySearch = Extract<MetricQuerySearch, { route: "retention" }>
 
-export type RetentionState = RetentionQuerySearch & { kind?: ChartKind; percent?: boolean }
+export type RetentionCurvesMode = "cohorts" | "segments"
+
+export type RetentionState = RetentionQuerySearch & {
+  kind?: ChartKind
+  percent?: boolean
+  /** What the curves view draws a line per, for a grouped query. */
+  curves?: RetentionCurvesMode
+  /** Which day-N a grouped trend shows. */
+  trendOffset?: number
+}
 
 export const DEFAULT_OFFSETS = [1, 7, 14, 30]
 
@@ -12,7 +21,12 @@ export const retentionSearchSchema = z.intersection(
   metricQuerySearchSchema.refine((query) => query.route === "retention", {
     message: "a retention tab holds a retention query",
   }),
-  z.object({ kind: z.enum(CHART_KINDS).optional(), percent: z.boolean().optional() }),
+  z.object({
+    kind: z.enum(CHART_KINDS).optional(),
+    percent: z.boolean().optional(),
+    curves: z.enum(["cohorts", "segments"]).optional(),
+    trendOffset: z.number().int().min(1).max(365).optional(),
+  }),
 )
 
 export function createDefaultRetention(): RetentionState {

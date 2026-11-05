@@ -3,6 +3,7 @@ import {
   barY,
   cell,
   defineChart,
+  dot,
   facet,
   group,
   link,
@@ -14,13 +15,23 @@ import {
 import { sankeyDiagram } from "@tanstack/charts/network/sankey"
 import { scaleBand } from "@tanstack/charts/scales/band"
 import { scaleLinear } from "@tanstack/charts/scales/linear"
+import { scaleUtc } from "d3-scale"
 
-import { formatValue } from "../format"
+import { formatBucket, formatValue } from "../format"
 import { seriesColorScale } from "../interactions"
 import type { ChartKindDefinition } from "../registry"
 import { toFlow } from "../transform/flow"
 import { type FunnelSeries, toFunnelSteps } from "../transform/funnel"
-import { type RetentionCell, type RetentionMatrix, toRetentionMatrix } from "../transform/retention"
+import {
+  ALL_COHORTS_LABEL,
+  pooledCurve,
+  type RetentionCell,
+  type RetentionMatrix,
+  type RetentionTrendRow,
+  toRetentionMatrix,
+  toRetentionTrend,
+  weightedCurve,
+} from "../transform/retention"
 import { toSeries } from "../transform/series"
 import {
   toVariantSeries,
@@ -151,25 +162,31 @@ const CELL_LABEL_MIN_HEIGHT = 16
 const MATRIX_ROW_HEIGHT = 20
 const MATRIX_CHROME_HEIGHT = 48
 
-/** Tall enough that every cohort's row can carry its percentage. */
+const SUMMARY_GAP = "\u2007"
+
+/** Tall enough that every cohort's row, the summary, and the gap below it can carry text. */
 export function retentionMatrixHeight(result: MetricResult, minimum: number): number {
   const cohorts = new Set(result.points.map((point) => point.group.cohort)).size
-  return Math.max(minimum, MATRIX_CHROME_HEIGHT + cohorts * MATRIX_ROW_HEIGHT)
+  return Math.max(minimum, MATRIX_CHROME_HEIGHT + (cohorts + 2) * MATRIX_ROW_HEIGHT)
 }
 
 interface MatrixRow extends RetentionCell {
   rowKey: string
   group: string
   offsetLabel: string
+  size: number | null
 }
 
+const offsetLabelOf = (offset: number) => (offset === 0 ? "Size" : `+${offset}`)
+
+/** A cohort's first column is a count, so "100%" and a full paint would carry nothing. */
 function matrixMarks(rows: readonly MatrixRow[], labels: boolean, counts: boolean) {
   return [
     cell(rows, {
       x: "offsetLabel",
       y: "cohort",
       key: "rowKey",
-      color: (row: MatrixRow) => intensityLevel(row.ratio ?? 0),
+      color: (row: MatrixRow) => intensityLevel(row.offset === 0 ? 0 : (row.ratio ?? 0)),
     }),
     ...(labels
       ? [
@@ -177,7 +194,9 @@ function matrixMarks(rows: readonly MatrixRow[], labels: boolean, counts: boolea
             x: "offsetLabel",
             y: "cohort",
             text: (row: MatrixRow) =>
-              counts ? formatValue(row.value, "count") : formatValue(row.ratio, "ratio"),
+              counts || row.offset === 0
+                ? formatValue(row.value, "count")
+                : formatValue(row.ratio, "ratio"),
             anchor: "middle",
             fill: "currentColor",
             fontSize: 10,
@@ -187,9 +206,34 @@ function matrixMarks(rows: readonly MatrixRow[], labels: boolean, counts: boolea
   ]
 }
 
-const matrixScales = {
-  x: { scale: () => scaleBand<string>().padding(0.04) },
-  y: { scale: () => scaleBand<string>().padding(0.04) },
+/** Instances, because a factory's domain is inferred from the rows, in first-seen order. */
+function matrixScales(matrix: Pick<RetentionMatrix, "offsets" | "cohorts">) {
+  return {
+    x: { scale: scaleBand<string>().domain(matrix.offsets.map(offsetLabelOf)).padding(0.04) },
+    y: {
+      // An empty band under the summary sets it apart from the cohort days.
+      scale: scaleBand<string>()
+        .domain([ALL_COHORTS_LABEL, SUMMARY_GAP, ...matrix.cohorts])
+        .padding(0.04),
+      axis: { ticks: { values: [ALL_COHORTS_LABEL, ...matrix.cohorts] } },
+    },
+  }
+}
+
+function matrixRowsOf(matrix: RetentionMatrix): MatrixRow[] {
+  const rowOf = (one: RetentionCell, size: number | null): MatrixRow => ({
+    ...one,
+    group: matrix.group,
+    rowKey: `${matrix.group}|${one.cohort}|${one.offset}`,
+    offsetLabel: offsetLabelOf(one.offset),
+    size,
+  })
+  return [
+    ...matrix.summary.map((one) => rowOf(one, one.size)),
+    ...matrix.cells.flatMap((one) =>
+      one.ratio === null ? [] : [rowOf(one, matrix.sizes[one.cohort] ?? null)],
+    ),
+  ]
 }
 
 /** Immature offsets are absent from the answer, so they are drawn as nothing rather than zero. */
@@ -200,40 +244,37 @@ export function retentionMatrixDefinition(
   counts = false,
 ) {
   const matrices = toRetentionMatrix(result)
-  const rows = matrices.flatMap((matrix: RetentionMatrix) =>
-    matrix.cells.flatMap((one): MatrixRow[] =>
-      one.ratio === null
-        ? []
-        : [
-            {
-              ...one,
-              group: matrix.group,
-              rowKey: `${matrix.group}|${one.cohort}|${one.offset}`,
-              offsetLabel: `+${one.offset}`,
-            },
-          ],
-    ),
-  )
+  const rows = matrices.flatMap(matrixRowsOf)
   const offsets = matrices[0]?.offsets.length ?? 1
   const cohorts = matrices[0]?.cohorts.length ?? 1
   const labels =
     width / (offsets + 1) >= CELL_LABEL_MIN_WIDTH &&
-    (height - MATRIX_CHROME_HEIGHT) / cohorts >= CELL_LABEL_MIN_HEIGHT
+    (height - MATRIX_CHROME_HEIGHT) / (cohorts + 2) >= CELL_LABEL_MIN_HEIGHT
   const tooltip = {
     ...chartTooltip,
     format(point: { datum: unknown }) {
       const row = point.datum as MatrixRow
-      return `${row.cohort} ${row.offsetLabel}\n${formatValue(row.value, "count")} · ${formatValue(row.ratio, "ratio")}`
+      if (row.offset === 0) return `${row.cohort}\nSize: ${formatValue(row.value, "count")}`
+      return `${row.cohort} ${row.offsetLabel}: ${formatValue(row.value, "count")} of ${formatValue(row.size, "count")} · ${formatValue(row.ratio, "ratio")}`
     },
   }
   if (matrices.length > 1) {
+    const byGroup = new Map(matrices.map((matrix) => [matrix.group, matrix]))
     return defineChart({
       marks: [
         facet(rows, {
           by: "group",
           axes: "cell",
-          chart: (cells) => ({ marks: matrixMarks(cells, false, counts), scales: matrixScales }),
-        }),
+          chart: (cells: readonly MatrixRow[]) => {
+            const matrix = byGroup.get(cells[0]?.group ?? "")
+            return {
+              marks: matrixMarks(cells, false, counts),
+              // A facet's chart does not inherit this; without it, levels become hues.
+              color: intensityColor,
+              ...(matrix ? { scales: matrixScales(matrix) } : {}),
+            }
+          },
+        } as never),
       ],
       scales: { x: null, y: null },
       guides: false,
@@ -241,9 +282,10 @@ export function retentionMatrixDefinition(
       tooltip,
     } as never)
   }
+  const [only] = matrices
   return defineChart({
     marks: matrixMarks(rows, labels, counts),
-    scales: matrixScales,
+    scales: only ? matrixScales(only) : {},
     color: intensityColor,
     tooltip,
   } as never)
@@ -257,8 +299,60 @@ interface CurveRow {
   ratio: number
 }
 
-export function retentionCurvesDefinition(result: MetricResult) {
-  const matrices = toRetentionMatrix(result)
+interface SegmentRow {
+  rowKey: string
+  segment: string
+  offset: number
+  value: number
+  size: number
+  ratio: number
+  point: null
+}
+
+const CURVE_X_AXIS = { scale: scaleLinear, axis: { label: "Days since first activity" } }
+const RATIO_Y_AXIS = { scale: scaleLinear, nice: true, grid: true, axis: valueTicks("ratio") }
+const WEIGHTED_LABEL = "All cohorts (weighted)"
+
+/** One weighted curve per segment, which the legend toggles. */
+function segmentCurvesDefinition(matrices: readonly RetentionMatrix[], context: DrawContext) {
+  const labels = matrices.map((matrix) => matrix.group)
+  const rows = matrices.flatMap((matrix) =>
+    weightedCurve(matrix).map((point): SegmentRow => ({
+      ...point,
+      rowKey: `${matrix.group}|${point.offset}`,
+      segment: matrix.group,
+      point: null,
+    })),
+  )
+  // `color` alone splits the series: a separate `z` would make the legend's toggles paint-only.
+  return defineChart({
+    marks: [
+      lineY(rows, { x: "offset", y: "ratio", key: "rowKey", color: "segment" }),
+      dot(rows, { x: "offset", y: "ratio", key: "rowKey", r: 2.5, color: "segment" }),
+    ],
+    scales: { x: CURVE_X_AXIS, y: RATIO_Y_AXIS },
+    color: seriesColorScale(labels, context.hidden, context.setHidden),
+    focus: "group-x",
+    maxFocusDistance: Number.POSITIVE_INFINITY,
+    tooltip: {
+      ...chartTooltip,
+      formatGroup(points: readonly { datum: unknown }[]) {
+        const segments = points.map((point) => point.datum as SegmentRow)
+        return [
+          `+${segments[0]?.offset ?? ""}`,
+          ...segments.map((row) => `${row.segment}: ${formatValue(row.ratio, "ratio")}`),
+        ].join("\n")
+      },
+      format(point: { datum: unknown }) {
+        const row = point.datum as SegmentRow
+        return `${row.segment} +${row.offset}\n${formatValue(row.ratio, "ratio")}`
+      },
+    },
+  } as never)
+}
+
+/** A grey line per cohort day, and the weighted line through them all. */
+function cohortCurvesDefinition(matrices: readonly RetentionMatrix[]) {
   const rows = matrices.flatMap((matrix) =>
     matrix.cells.flatMap((one): CurveRow[] =>
       one.ratio === null
@@ -274,11 +368,11 @@ export function retentionCurvesDefinition(result: MetricResult) {
           ],
     ),
   )
-  const offsets = [...new Set(rows.map((row) => row.offset))].toSorted((a, b) => a - b)
-  const mean = offsets.map((offset) => {
-    const ratios = rows.filter((row) => row.offset === offset).map((row) => row.ratio)
-    return { offset, ratio: ratios.reduce((sum, ratio) => sum + ratio, 0) / ratios.length }
-  })
+  const weighted = pooledCurve(matrices).map((point) => ({
+    offset: point.offset,
+    ratio: point.ratio,
+    cohort: WEIGHTED_LABEL,
+  }))
   return defineChart({
     marks: [
       lineY(rows, {
@@ -289,23 +383,64 @@ export function retentionCurvesDefinition(result: MetricResult) {
         stroke: "currentColor",
         strokeOpacity: 0.2,
       }),
-      lineY(mean, {
-        id: "mean",
+      lineY(weighted, {
+        id: "weighted",
         x: "offset",
         y: "ratio",
         stroke: "var(--chart-1)",
         strokeWidth: 3,
       }),
     ],
-    scales: {
-      x: { scale: scaleLinear, axis: { label: "Days since first activity" } },
-      y: { scale: scaleLinear, nice: true, grid: true, axis: valueTicks("ratio") },
-    },
+    scales: { x: CURVE_X_AXIS, y: RATIO_Y_AXIS },
     tooltip: {
       ...chartTooltip,
       format(point: { datum: unknown }) {
         const row = point.datum as CurveRow
-        return `${row.cohort ?? "Mean"} +${row.offset}\n${formatValue(row.ratio, "ratio")}`
+        return `${row.cohort} +${row.offset}\n${formatValue(row.ratio, "ratio")}`
+      },
+    },
+  } as never)
+}
+
+export function retentionCurvesDefinition(context: DrawContext) {
+  const matrices = toRetentionMatrix(context.result)
+  const segmented = matrices.length > 1 || (matrices[0]?.group ?? "") !== ""
+  const mode = context.options.retentionCurves ?? (segmented ? "segments" : "cohorts")
+  return mode === "segments" && segmented
+    ? segmentCurvesDefinition(matrices, context)
+    : cohortCurvesDefinition(matrices)
+}
+
+/** Day-N retention over cohort days: a rising line is the answer to "is it improving?". */
+export function retentionTrendDefinition(context: DrawContext) {
+  const rows = toRetentionTrend(context.result, { offset: context.options.retentionTrendOffset })
+  const labels = [...new Set(rows.map((row) => row.series))]
+  const multi = labels.length > 1
+  const colored = multi ? { color: "series" as const } : {}
+  return defineChart({
+    marks: [
+      lineY(rows, { x: "date", y: "ratio", key: "rowKey", ...colored }),
+      dot(
+        rows.filter((row) => row.ratio !== null),
+        { x: "date", y: "ratio", key: "rowKey", r: 2, ...colored },
+      ),
+    ],
+    scales: { x: { scale: scaleUtc }, y: RATIO_Y_AXIS },
+    ...(multi ? { color: seriesColorScale(labels, context.hidden, context.setHidden) } : {}),
+    focus: "group-x",
+    maxFocusDistance: Number.POSITIVE_INFINITY,
+    tooltip: {
+      ...chartTooltip,
+      formatGroup(points: readonly { datum: unknown }[]) {
+        const present = points.map((point) => point.datum as RetentionTrendRow)
+        return [
+          formatBucket(present[0]?.cohort ?? null, "day"),
+          ...present.map((row) => `${row.series}: ${formatValue(row.ratio, "ratio")}`),
+        ].join("\n")
+      },
+      format(point: { datum: unknown }) {
+        const row = point.datum as RetentionTrendRow
+        return `${formatBucket(row.cohort, "day")}\n${row.series}: ${formatValue(row.ratio, "ratio")}`
       },
     },
   } as never)
@@ -536,7 +671,16 @@ export const analysisKinds: ChartKindDefinition[] = [
     label: "Curves",
     family: "behaviour",
     order: { retention: 20 },
-    draw: ({ result }) => retentionCurvesDefinition(result),
+    draw: retentionCurvesDefinition,
+  },
+  {
+    id: "retention-trend",
+    label: "Trend",
+    family: "behaviour",
+    order: { retention: 30 },
+    // A trend needs somewhere to go.
+    when: ({ result }) => new Set(result.points.map((point) => point.group.cohort)).size >= 2,
+    draw: retentionTrendDefinition,
   },
   {
     id: "flow",
