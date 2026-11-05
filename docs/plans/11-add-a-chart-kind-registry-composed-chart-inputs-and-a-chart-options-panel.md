@@ -97,7 +97,7 @@ kansoku the experiment conversion chart labelled every variant "0.0% converted".
 - 2026-11-05: the fake is not deterministic for saved records: `cohort.*`, `definition.*`, and
   their page fixtures took a random UUID and the current time on each run, which contradicts the
   MasterPlan's "existing fixtures must come back byte-identical". `Store`, `createFakeHandler`,
-  and `startFake` now accept `now` and `newId`, and `scripts/fixtures.ts` pins them. Those six
+  and `startFake` now accept a pinned clock, `scripts/fixtures.ts` pins it, and ids count up from a reset (EP-12 replaced an injected id generator with that). Those six
   fixtures changed once; two consecutive runs are now byte-identical.
 - 2026-11-05: the guide mismatch is filed as
   `mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-3` (kansoku commit aaf84df).

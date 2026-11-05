@@ -4,20 +4,25 @@ import { Skeleton } from "@kansoku-ui/ui/components/skeleton"
 import { useQuery } from "@tanstack/react-query"
 import { useMemo, useState } from "react"
 
-import { DateRangeControl } from "@/features/explore"
 import { useConnection } from "@/lib/connection"
 import { formatNumber } from "@/lib/format"
 import { cohortMembersQuery, cohortSizeQuery } from "@/lib/queries"
 import { PageControls, pageFromSearch, type RelaySearch } from "@/lib/relay"
 
-import { defaultCohortRange } from "./range"
-
-/** The cohort's size and one page of members for a range; the page's URL stays about the cohort. */
-export function MembersPreview({ id }: { id: string }) {
+/**
+ * The cohort's size and one page of members for a range the page's one control sets; the page's URL
+ * stays about the cohort.
+ */
+export function MembersPreview({ id, range }: { id: string; range: { from: string; to: string } }) {
   const { active } = useConnection()
-  const [range, setRange] = useState(defaultCohortRange)
   const [search, setSearch] = useState<RelaySearch>({})
   const page = useMemo(() => pageFromSearch(search), [search])
+  // A page of one range's members means nothing in another's.
+  const [pagedRange, setPagedRange] = useState(range)
+  if (pagedRange !== range) {
+    setPagedRange(range)
+    setSearch({})
+  }
   const size = useQuery(cohortSizeQuery(active.id, id, range))
   const members = useQuery(cohortMembersQuery(active.id, id, { ...range, page }))
   return (
@@ -25,16 +30,6 @@ export function MembersPreview({ id }: { id: string }) {
       <h2 id="members-heading" className="text-sm font-medium">
         Members
       </h2>
-      <div className="max-w-sm">
-        <DateRangeControl
-          route="funnel"
-          value={range}
-          onChange={({ from, to }) => {
-            setRange({ from, to })
-            setSearch({})
-          }}
-        />
-      </div>
       {size.error ? <ErrorState error={size.error} /> : null}
       <p className="text-2xl font-semibold" data-testid="cohort-size-headline">
         {size.data ? formatNumber(size.data.size, { compact: false }) : "—"}

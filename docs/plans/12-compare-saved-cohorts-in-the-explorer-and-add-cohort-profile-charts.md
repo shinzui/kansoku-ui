@@ -61,7 +61,7 @@ two new specs.
   series per part, the membership caption is shown, and a deleted cohort is reported by
   name. Accepted when `apps/web/e2e/saved/cohort-compare.spec.ts` passes and its screenshot
   has been read.
-- [ ] M3 — Cohort profile charts: `/cohorts/$id` shows active members over time,
+- [x] M3 — Cohort profile charts: `/cohorts/$id` shows active members over time,
   composition by a chosen dimension, and overlap with other cohorts, all driven by the
   page's range. Accepted when `apps/web/e2e/saved/cohort-profile.spec.ts` passes and its
   screenshot has been read.
@@ -113,7 +113,20 @@ two new specs.
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+Complete on 2026-11-05. An analyst compares up to six saved cohorts and everyone on any explorer
+metric, in every series kind, with `cohort` in the table and CSV and a caption anchoring membership
+at the range's end. A cohort's page shows active members, composition by a chosen dimension, and
+overlap with up to seven other cohorts, all driven by one range control. The fake now tells a
+coherent story, so a cohort is never larger than everyone and `in` plus `out` is the total.
+
+Every fixture stayed byte-identical through M1 and M2. Reading the screenshots confirmed the cohort
+lines sit below Everyone with a legible legend; the real work was in the hook, where a loading name
+and the query debounce together drew known cohorts as unknown. Two claims still rest on kansoku's
+guide rather than on a real answer, and the MasterPlan's release gate checks both: a one-day
+`window=rolling30` query returning one point per group, and a cohort filter with a cohort grouping
+returning `in` and `out`.
+
+The anchor rule and both recipes are in [ADR-8](../adr/0008-a-chart-may-combine-several-aggregate-answers.md).
 
 
 ## Context and Orientation

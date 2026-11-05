@@ -7,7 +7,7 @@ status: Accepted
 date: 2026-11-04
 generated:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-05T05:16:59Z
+  at: 2026-11-05T05:55:03Z
 ---
 
 # A chart may combine several aggregate answers
@@ -35,6 +35,14 @@ A chart may be drawn from several aggregate answers, on these terms:
   as "daily average", using the one rule in [ADR-3](0003-metricchart-is-the-single-chart-boundary.md).
 - **Comparing is one slot.** A tab's `compose` state holds cohorts or metrics, not both, and is mirrored to the URL per
   [ADR-2](0002-the-shell-owns-layout-sheets-and-the-tab-workspace.md).
+
+- **A cohort series says when membership was judged.** `mori://shinzui/kansoku/okf/adrs/concepts/ADR-19` computes
+  membership once per request, anchored on its `to`, so a bucket early in a range shows the activity of those who are
+  members at the range's end, not of those who were members then. Every chart of a cohort says so in a caption.
+- **Two recipes answer what kansoku has no route for.** One closed day of a rolling window (`from = to − 1`,
+  `window=rolling30`) is an exact count per group, which gives a cohort's composition. A cohort as the filter with
+  another as the grouping (`cohort:<uuid>`, values `in` and `out`) gives their overlap, two cohorts at a time; a request
+  for more would need a route kansoku does not have.
 
 ## Consequences
 

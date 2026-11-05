@@ -175,7 +175,7 @@ that project's `docs/adr/`):
 | # | Title | Path | Hard Deps | Soft Deps | Status |
 |---|-------|------|-----------|-----------|--------|
 | 11 | Add a chart kind registry, composed chart inputs, and a chart options panel | docs/plans/11-add-a-chart-kind-registry-composed-chart-inputs-and-a-chart-options-panel.md | None | None | Complete |
-| 12 | Compare saved cohorts in the explorer and add cohort profile charts | docs/plans/12-compare-saved-cohorts-in-the-explorer-and-add-cohort-profile-charts.md | EP-11 | None | Not Started |
+| 12 | Compare saved cohorts in the explorer and add cohort profile charts | docs/plans/12-compare-saved-cohorts-in-the-explorer-and-add-cohort-profile-charts.md | EP-11 | None | Complete |
 | 13 | Deepen the retention views with cohort sizes, segment curves, and a day-N trend | docs/plans/13-deepen-the-retention-views-with-cohort-sizes-segment-curves-and-a-day-n-trend.md | EP-11 M1 | None | Complete |
 | 14 | Add multi-measure charts: paired panels and a two-metric scatter | docs/plans/14-add-multi-measure-charts-paired-panels-and-a-two-metric-scatter.md | EP-11 | None | Not Started |
 | 15 | Add time-pattern charts: calendar, punchcard, bump, and slope | docs/plans/15-add-time-pattern-charts-calendar-punchcard-bump-and-slope.md | EP-11 | None | Not Started |
@@ -363,8 +363,8 @@ EP-12 records the cohort-membership anchor and its caption rule if it proves dur
 
 ## Progress
 
-EP-11 and EP-13 are complete. The remaining feature plans are unblocked and independent, and
-proceed in the order the Dependency Graph gives: EP-12, EP-14, EP-16, EP-15, EP-17.
+EP-11, EP-13, and EP-12 are complete. The remaining feature plans are unblocked and independent,
+and proceed in the order the Dependency Graph gives: EP-14, EP-16, EP-15, EP-17.
 
 Gates that belong to the initiative rather than to one child:
 

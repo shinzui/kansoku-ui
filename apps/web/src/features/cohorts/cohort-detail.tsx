@@ -16,7 +16,7 @@ import { useQuery } from "@tanstack/react-query"
 import { Link, useNavigate } from "@tanstack/react-router"
 import { useMemo, useState } from "react"
 
-import { createDefaultMetricState, queryOfState } from "@/features/explore"
+import { createDefaultMetricState, DateRangeControl, queryOfState } from "@/features/explore"
 import { useConnection } from "@/lib/connection"
 import { formatRelativeTime } from "@/lib/format"
 import { links } from "@/lib/links"
@@ -24,8 +24,10 @@ import { cohortQuery, definitionsQuery, useDeleteCohort } from "@/lib/queries"
 import { openTab } from "@/shell/tabs/store"
 
 import { CohortFormDialog } from "./cohort-form"
+import { CohortProfile } from "./cohort-profile"
 import { describeCondition, fromWireDefinition } from "./cohort-schemas"
 import { MembersPreview } from "./members-preview"
+import { defaultCohortRange } from "./range"
 import { StaticMembersEditor } from "./static-members-editor"
 
 /** Saved definitions whose filters name this cohort; a deletion breaks them. */
@@ -116,6 +118,7 @@ export function CohortDetail({ id }: { id: string }) {
   const navigate = useNavigate()
   const { data: cohort, error, isPending } = useQuery(cohortQuery(active.id, id))
   const [editing, setEditing] = useState(false)
+  const [range, setRange] = useState(defaultCohortRange)
   if (isPending) return <Skeleton className="m-4 h-40" />
   if (error || !cohort) {
     return (
@@ -171,8 +174,16 @@ export function CohortDetail({ id }: { id: string }) {
         </div>
       </header>
       <CohortDefinitionSummary definition={cohort.definition} />
+      <div className="max-w-sm" data-testid="cohort-range">
+        <DateRangeControl
+          route="funnel"
+          value={range}
+          onChange={({ from, to }) => setRange({ from, to })}
+        />
+      </div>
+      <CohortProfile id={id} range={range} />
       {kind === "static" ? <StaticMembersEditor id={id} /> : null}
-      <MembersPreview id={id} />
+      <MembersPreview id={id} range={range} />
       <CohortFormDialog cohort={cohort} isOpen={editing} onOpenChange={setEditing} />
     </div>
   )
