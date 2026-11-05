@@ -15,6 +15,15 @@ test("the probe answers without HTML", async ({ request }) => {
   expect(await response.json()).toEqual({ status: "ok" })
 })
 
+test("every stylesheet a page links is published", async ({ page, request }) => {
+  await page.goto("/")
+  const links = await page
+    .locator('link[rel="stylesheet"]')
+    .evaluateAll((found) => found.map((link) => (link as HTMLLinkElement).href))
+  expect(links.length).toBeGreaterThan(0)
+  for (const link of links) expect((await request.get(link)).status(), link).toBe(200)
+})
+
 test("development routes are absent", async ({ request }) => {
   expect((await request.get("/dev/charts")).status()).toBe(404)
   expect((await request.get("/dev/api")).status()).toBe(404)
