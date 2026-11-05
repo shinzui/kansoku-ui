@@ -32,10 +32,13 @@ function PlaceholderTab({ tab, update }: TabKindProps<PlaceholderState>) {
   )
 }
 
-registerTabKind("placeholder", {
-  label: "Placeholder",
-  icon: FileQuestionIcon,
-  searchSchema: stateSchema,
-  component: PlaceholderTab,
-  createDefault: () => ({ note: "" }),
-})
+// A fixture for the shell's own tests, which run on the dev server; nobody analyses anything with it.
+if (import.meta.env.DEV) {
+  registerTabKind("placeholder", {
+    label: "Placeholder",
+    icon: FileQuestionIcon,
+    searchSchema: stateSchema,
+    component: PlaceholderTab,
+    createDefault: () => ({ note: "" }),
+  })
+}
