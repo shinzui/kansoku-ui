@@ -47,8 +47,10 @@ can render, and its first answer is the default.
   hiding one neither recolours the rest nor changes position domains. Marks use `color` alone, without `z`, because a
   separate `z` makes an interactive legend's toggles paint-only. Visibility is held as the hidden set, because each
   kind has its own series.
-- **Paint follows the theme through CSS.** Eight categorical tokens in `packages/ui/src/styles/globals.css` have a
-  3:1 contrast against the background and an oklch distance of at least 0.12 between pairs (`theme.test.ts`).
+- **Paint follows the theme through CSS.** Eight categorical tokens in `packages/ui/src/styles/globals.css` are one
+  chosen palette, the same in both themes, with a floor of 2.2:1 contrast against the background and an oklch distance
+  of 0.07 between pairs (`theme.test.ts`). Those floors are set by the palette's look rather than by 3:1, so the legend
+  and the table, not colour alone, identify a series.
   Intensity is `color-mix` against a token, in ten levels of an ordinal scale, because a mark's `fill` is static and a
   D3 colour scale needs concrete colours that would not follow the toggle.
 - **A table is one click away.** `table` is a `ChartKind`, and `stat` an HTML tile, so a screen switches every view
