@@ -1,5 +1,6 @@
 import { foundationScenarios } from "./foundation"
 import { multiMeasureScenarios } from "./multi-measure"
+import { overlayScenarios } from "./overlays"
 import { partToWholeScenarios } from "./part-to-whole"
 import { timePatternScenarios } from "./time-patterns"
 import type { Scenario } from "./types"
@@ -12,4 +13,5 @@ export const SCENARIOS: Scenario[] = [
   ...multiMeasureScenarios,
   ...partToWholeScenarios,
   ...timePatternScenarios,
+  ...overlayScenarios,
 ]

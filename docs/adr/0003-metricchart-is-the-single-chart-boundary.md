@@ -7,7 +7,7 @@ status: Accepted
 date: 2026-11-04
 generated:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-05T06:10:00Z
+  at: 2026-11-05T06:47:25Z
 ---
 
 # MetricChart is the single chart boundary
@@ -37,6 +37,9 @@ can render, and its first answer is the default.
   (sum, average, or last) and `isAdditiveAcrossGroups(query)` whether group values may be added. No chart reduces on
   its own, because summing daily unique users or averaging totals produces a number kansoku never answered.
 
+- **A derived series says what it is.** A moving average never spans a gap, a running total exists only for metrics
+  `reductionOf` says may be summed, and each is named in the tooltip and a caption. Neither is a fitted line: a
+  regression or forecast is an inference, which [ADR-7](0007-what-the-ui-deliberately-does-not-do.md) keeps out.
 - **Absent data stays absent.** A missing bucket is a gap (`null`), never the neighbouring value. Only stacked and
   normalized kinds use zeros, because a stack cannot hold a gap; `toSeries`'s `fillMissing` makes that explicit. A
   retention cell kansoku omitted is drawn as nothing, and `null` and `""` become the labels `(missing)` and `(empty)`.

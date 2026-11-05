@@ -180,7 +180,7 @@ that project's `docs/adr/`):
 | 14 | Add multi-measure charts: paired panels and a two-metric scatter | docs/plans/14-add-multi-measure-charts-paired-panels-and-a-two-metric-scatter.md | EP-11 | None | Complete |
 | 15 | Add time-pattern charts: calendar, punchcard, bump, and slope | docs/plans/15-add-time-pattern-charts-calendar-punchcard-bump-and-slope.md | EP-11 | None | Complete |
 | 16 | Add part-to-whole and change charts: treemap, diverging lifecycle, and waterfall | docs/plans/16-add-part-to-whole-and-change-charts-treemap-diverging-lifecycle-and-waterfall.md | EP-11 | None | Complete |
-| 17 | Add analytical overlays: moving average, cumulative total, bands, and annotations | docs/plans/17-add-analytical-overlays-moving-average-cumulative-total-bands-and-annotations.md | EP-11 | EP-14 | Not Started |
+| 17 | Add analytical overlays: moving average, cumulative total, bands, and annotations | docs/plans/17-add-analytical-overlays-moving-average-cumulative-total-bands-and-annotations.md | EP-11 | EP-14 | Complete |
 
 Status values: Not Started, In Progress, Complete, Cancelled.
 Hard Deps and Soft Deps reference other rows by their # prefix (e.g., EP-11, EP-13). The
@@ -363,7 +363,7 @@ EP-12 records the cohort-membership anchor and its caption rule if it proves dur
 
 ## Progress
 
-EP-11, EP-13, EP-12, EP-14, EP-16, and EP-15 are complete. EP-17 remains.
+All seven child plans are complete. The release gate below remains.
 
 Gates that belong to the initiative rather than to one child:
 

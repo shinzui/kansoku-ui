@@ -2,6 +2,11 @@ import type { MetricResult, Reduction } from "@kansoku-ui/api"
 
 import type { ValueKind } from "./format"
 
+export type ChartBand =
+  | { axis: "y"; from: number; to: number; label?: string }
+  /** `YYYY-MM-DD`, half-open. */
+  | { axis: "x"; from: string; to: string; label?: string }
+
 export interface ChartOptions {
   /** Keep the top N series, folding the rest; null disables folding. Default 12. */
   topN?: number | null
@@ -28,6 +33,14 @@ export interface ChartOptions {
   flowBackward?: boolean
   /** What a kind needs to know per part of a composed answer, by part label. */
   partMeta?: Record<string, { valueKind?: ValueKind; reduction?: Reduction; axisLabel?: string }>
+  /** A trailing mean over this many buckets, drawn over each series. */
+  movingAverage?: number
+  /** Turns each series into its running total. Wins over `movingAverage`. */
+  cumulative?: boolean
+  /** Shaded value or date ranges behind the series. */
+  bands?: ChartBand[]
+  /** Dated notes, `at` being `YYYY-MM-DD`, drawn on the chart and so in its downloads. */
+  annotations?: { at: string; text: string }[]
   /** A value kind per `measure`, for answers whose measures have different units. */
   seriesKinds?: Record<string, ValueKind>
   /** How this answer collapses over its range, when the query cannot say. */

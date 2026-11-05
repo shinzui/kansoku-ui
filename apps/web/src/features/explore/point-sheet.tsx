@@ -1,5 +1,6 @@
 import { type FilterGroup, type GroupBy, type MetricPoint, toSearch } from "@kansoku-ui/api"
 import {
+  chartKind,
   COHORT_PART_KEY,
   formatBucket,
   formatValue,
@@ -9,14 +10,18 @@ import {
   keyLabel,
   METRIC_PART_KEY,
   seriesKeyOf,
+  supportedKinds,
 } from "@kansoku-ui/charts"
 import { Button } from "@kansoku-ui/ui/components/button"
+import { Input } from "@kansoku-ui/ui/components/input"
+import { Label } from "@kansoku-ui/ui/components/label"
 import { SheetDescription, SheetHeader, SheetTitle } from "@kansoku-ui/ui/components/sheet"
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
 
 import { registerSheet, type SheetProps } from "@/shell/right-sheet"
 import { updateState, useTabs } from "@/shell/tabs/store"
 
+import { MAX_NOTES } from "./chart-options/overlays"
 import { PENDING_LABELS, partQueriesOf, useCompositionLabels } from "./composition"
 import { decodePointRef } from "./point-ref"
 import { isCoveredRoute, valueKindFor } from "./routes"
@@ -34,6 +39,42 @@ export function filtersForPoint(point: Pick<MetricPoint, "group">): FilterGroup[
           : { dimension, op: "eq" as const, value },
       ],
     }))
+}
+
+/** A dated note on the chart this point came from; the note is the tab's, not the point's. */
+function AddNote({ at, tabId, state }: { at: string; tabId: string; state: MetricTabState }) {
+  const [text, setText] = useState("")
+  const full = (state.notes?.length ?? 0) >= MAX_NOTES
+  return (
+    <form
+      className="flex w-full flex-col gap-1"
+      data-testid="add-note"
+      onSubmit={(event) => {
+        event.preventDefault()
+        const note = text.trim()
+        if (!note || full) return
+        updateState(tabId, { ...state, notes: [...(state.notes ?? []), { at, text: note }] })
+        setText("")
+      }}
+    >
+      <Label className="text-xs" htmlFor="point-note">
+        Add a note on this date
+      </Label>
+      <div className="flex gap-1">
+        <Input
+          id="point-note"
+          className="h-8 text-xs"
+          maxLength={60}
+          disabled={full}
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+        />
+        <Button type="submit" size="sm" variant="outline" isDisabled={full || !text.trim()}>
+          Add
+        </Button>
+      </div>
+    </form>
+  )
 }
 
 function PointSheet({ entityRef, close }: SheetProps) {
@@ -79,6 +120,9 @@ function PointSheet({ entityRef, close }: SheetProps) {
     )
   }
   const dimensions = Object.keys(point.group).filter((key) => !isStructuralKey(key))
+  const current =
+    state.kind ?? (result ? supportedKinds(result, query, { canCompare: true })[0] : undefined)
+  const takesNotes = current !== undefined && chartKind(current).overlays === true
   const route = isCoveredRoute(state.route) ? state.route : "events"
   const measure =
     state.route === "sessions" || state.route === "acquisition" ? state.measure : undefined
@@ -110,6 +154,9 @@ function PointSheet({ entityRef, close }: SheetProps) {
         <dd data-testid="point-value">{formatValue(point.value, valueKind)}</dd>
       </dl>
       <div className="flex flex-col items-start gap-2 px-4">
+        {takesNotes && point.bucket !== null ? (
+          <AddNote at={point.bucket.slice(0, 10)} tabId={tab.id} state={state} />
+        ) : null}
         {cohortPart ? (
           <Button
             variant="outline"

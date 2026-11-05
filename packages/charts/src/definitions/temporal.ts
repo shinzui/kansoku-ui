@@ -14,10 +14,12 @@ import { scaleBand } from "@tanstack/charts/scales/band"
 import { scaleLinear } from "@tanstack/charts/scales/linear"
 import { scaleUtc } from "d3-scale"
 
-import { formatBucket, formatValue, groupValueLabel } from "../format"
+import { formatBucket, formatValue, groupValueLabel, parseBucket } from "../format"
 import { seriesColorScale } from "../interactions"
 import type { ChartKind } from "../kinds"
 import type { ChartKindDefinition } from "../registry"
+import { windowLabel } from "../transform/overlays"
+import { annotationMarks, bandLabelMarks, bandMarks } from "./overlays"
 import {
   chartTooltip,
   type DefinitionContext,
@@ -82,10 +84,12 @@ export function temporalMarks(
   const multi = order.length > 1
   // `color` alone partitions the series: a separate `z` would make the legend's toggles paint-only.
   const colored = multi ? { color: "label" as const } : {}
+  // The average is what to read while one is shown; the raw series stays as its context.
+  const muted = context.averageRows ? { strokeOpacity: 0.35 } : {}
   switch (kind) {
     case "line":
       return [
-        lineY(rows, { x: "date", y: "value", key: "rowKey", ...colored }),
+        lineY(rows, { x: "date", y: "value", key: "rowKey", ...colored, ...muted }),
         ...(context.options.points
           ? [dot(rows, { x: "date", y: "value", key: "rowKey", r: 2.5, ...colored })]
           : []),
@@ -98,10 +102,10 @@ export function temporalMarks(
           y1: () => 0,
           y2: "value",
           key: "rowKey",
-          fillOpacity: 0.25,
+          fillOpacity: context.averageRows ? 0.1 : 0.25,
           ...colored,
         }),
-        lineY(rows, { x: "date", y: "value", key: "rowKey", ...colored }),
+        lineY(rows, { x: "date", y: "value", key: "rowKey", ...colored, ...muted }),
       ]
     case "area-stacked":
       return [
@@ -225,23 +229,60 @@ function bucketTicks({ grain, rows }: DefinitionContext) {
   }
 }
 
+const AVERAGE_ROW = "average|"
+
+/** What a series reads as in a tooltip, naming a derived value for what it is. */
+function seriesText(row: SeriesRow, context: DefinitionContext) {
+  const { grain, valueKind, options } = context
+  const value = formatValue(row.value, valueKind)
+  if (options.cumulative) return `${row.label}: ${value} so far`
+  const size = options.movingAverage
+  if (!size || !context.averageRows) return `${row.label}: ${value}`
+  const average = context.averageRows.find(
+    (other) => other.seriesKey === row.seriesKey && other.bucket === row.bucket,
+  )
+  const name = windowLabel(size, grain)
+  return `${row.label}: ${value} · ${name} average ${formatValue(average?.value ?? null, valueKind)}`
+}
+
 function tooltipOf(context: DefinitionContext) {
-  const { grain, valueKind } = context
+  const { grain } = context
   return {
     ...chartTooltip,
     formatGroup(points: readonly { datum: unknown }[]) {
-      const rows = points.map((point) => point.datum as SeriesRow)
+      const rows = points
+        .map((point) => point.datum as SeriesRow)
+        .filter((row) => !row.rowKey?.startsWith(AVERAGE_ROW))
       const heading = rows[0] ? formatBucket(rows[0].bucket, grain) : ""
-      return [
-        heading,
-        ...rows.map((row) => `${row.label}: ${formatValue(row.value, valueKind)}`),
-      ].join("\n")
+      return [heading, ...rows.map((row) => seriesText(row, context))].join("\n")
     },
     format(point: { datum: unknown }) {
       const row = point.datum as SeriesRow
-      return `${formatBucket(row.bucket, grain)}\n${row.label}: ${formatValue(row.value, valueKind)}`
+      return `${formatBucket(row.bucket, grain)}\n${seriesText(row, context)}`
     },
   }
+}
+
+/** A heavier line per series, over the same positions as what it smooths. */
+function averageMarks(
+  kind: TemporalKind,
+  rows: readonly SeriesRow[] | undefined,
+  context: DefinitionContext,
+) {
+  if (!rows) return []
+  return [
+    lineY(
+      rows.map((row) => ({ ...row, rowKey: `${AVERAGE_ROW}${row.rowKey}` })),
+      {
+        id: "average",
+        x: isBand(kind) ? "bucket" : "date",
+        y: "value",
+        key: "rowKey",
+        strokeWidth: 2.5,
+        ...(context.series.length > 1 ? { color: "label" as const } : {}),
+      },
+    ),
+  ]
 }
 
 function comparisonMarks(kind: TemporalKind, context: DefinitionContext) {
@@ -282,7 +323,15 @@ export function temporalDefinition(kind: TemporalKind, context: DefinitionContex
           axes: "cell",
           label: (key) => String(key),
           chart: (cell) => ({
-            marks: [...temporalMarks(kind, cell, context)],
+            marks: [
+              ...temporalMarks(kind, cell, context),
+              // Each cell smooths its own series.
+              ...averageMarks(
+                kind,
+                context.averageRows?.filter((row) => keyOf(row) === keyOf(cell[0])),
+                context,
+              ),
+            ],
             scales: scalesOf(kind, context),
           }),
         }),
@@ -292,11 +341,17 @@ export function temporalDefinition(kind: TemporalKind, context: DefinitionContex
       tooltip: tooltipOf(context),
     } as never)
   }
+  const overlaid = kind === "line" || kind === "area" || kind === "column"
+  const positionOf = (bucket: string) => (isBand(kind) ? bucket : parseBucket(bucket))
   return defineChart({
     marks: [
+      ...(overlaid ? bandMarks(context, positionOf) : []),
       ...temporalMarks(kind, context.rows, context),
+      ...averageMarks(kind, context.averageRows, context),
       ...comparisonMarks(kind, context),
       ...referenceMarks(context.options, labelX),
+      ...(overlaid ? bandLabelMarks(context, positionOf) : []),
+      ...(overlaid ? annotationMarks(context, positionOf) : []),
     ],
     scales: scalesOf(kind, context),
     ...color,
@@ -316,7 +371,7 @@ function temporalKind(
   id: TemporalKind,
   label: string,
   order: ChartKindDefinition["order"],
-  extra: Pick<ChartKindDefinition, "fillMissing" | "dashedComparison"> = {},
+  extra: Pick<ChartKindDefinition, "fillMissing" | "dashedComparison" | "overlays"> = {},
 ): ChartKindDefinition {
   return {
     id,
@@ -330,12 +385,15 @@ function temporalKind(
   }
 }
 
+/** The three kinds an overlay means something on; a stack has no single line to lay one over. */
+const OVERLAID = { dashedComparison: true, overlays: true }
+
 export const temporalKinds: ChartKindDefinition[] = [
-  temporalKind("line", "Line", { series: 10, ...GROUPED(10) }, { dashedComparison: true }),
-  temporalKind("area", "Area", { series: 20, ...GROUPED(20) }, { dashedComparison: true }),
+  temporalKind("line", "Line", { series: 10, ...GROUPED(10) }, OVERLAID),
+  temporalKind("area", "Area", { series: 20, ...GROUPED(20) }, OVERLAID),
   temporalKind("area-stacked", "Stacked area", GROUPED(30), { fillMissing: "zero" }),
   temporalKind("area-normalized", "100% area", GROUPED(40), { fillMissing: "zero" }),
-  temporalKind("column", "Column", { series: 50, ...GROUPED(50) }, { dashedComparison: true }),
+  temporalKind("column", "Column", { series: 50, ...GROUPED(50) }, OVERLAID),
   temporalKind("column-stacked", "Stacked column", GROUPED(60), { fillMissing: "zero" }),
   temporalKind("column-normalized", "100% column", GROUPED(70), { fillMissing: "zero" }),
 ]

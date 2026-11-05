@@ -28,7 +28,7 @@ export {
   supportedKinds,
 } from "./kinds"
 export { MetricChart, type MetricChartProps, type SelectedPoint } from "./metric-chart"
-export type { ChartOptions } from "./options"
+export type { ChartBand, ChartOptions } from "./options"
 export {
   type ChartFamily,
   type ChartKindDefinition,

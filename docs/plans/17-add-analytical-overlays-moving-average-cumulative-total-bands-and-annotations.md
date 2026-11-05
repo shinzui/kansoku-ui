@@ -11,6 +11,12 @@ provenance:
     model: "claude-fable-5-1"
     harness: "claude-code"
     at: 2026-11-05T03:19:50Z
+  revisions:
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-05T06:47:27Z
+      mode: "implement"
+      note: "Implemented EP-17"
 ---
 
 # Add analytical overlays: moving average, cumulative total, bands, and annotations
@@ -45,23 +51,32 @@ and find them still there. `bun run test:e2e --project explore` and `--project c
 
 ## Progress
 
-- [ ] M1 — Moving average and cumulative total: both are chart options with controls in a
+- [x] M1 — Moving average and cumulative total: both are chart options with controls in a
   new "Overlays" section; a window that contains an absent bucket yields no average; the
   cumulative switch appears only for additive metrics. Accepted when the transform tests
   pass, the `overlay-moving-average` and `overlay-cumulative` screenshots have been read,
   and the spec's first cases pass.
-- [ ] M2 — Reference lines and bands: lines mark values, bands shade a value range or a
+- [x] M2 — Reference lines and bands: lines mark values, bands shade a value range or a
   date range, each with an optional label, edited as lists and saved in the tab. Accepted
   when the `overlay-bands` screenshots have been read and the spec covers adding, reloading,
   and removing them.
-- [ ] M3 — Notes: dated notes drawn on the chart, added from the list or from a clicked
+- [x] M3 — Notes: dated notes drawn on the chart, added from the list or from a clicked
   point, present in the downloaded SVG. Accepted when
   `apps/web/e2e/explore/overlays.spec.ts` passes in full.
 
 
 ## Surprises & Discoveries
 
-(None yet.)
+- 2026-11-05: the plan's first thought for a band, `rect` with bounds on one axis only, breaks in
+  1.1.0: the missing channel falls back to a non-date value, and a time scale throws "A temporal
+  scale factory requires Date channel values". `bandX` would leave seams between buckets. A date
+  band instead runs to round numbers past the data, which decide the value axis's own domain, so it
+  fills the plot's height. No test drew a band when this happened, so `metric-chart.test.tsx` now
+  draws every overlay on every overlaid kind.
+- 2026-11-05: reading the column chart showed a band's label hidden behind the bars. Labels are now
+  drawn after the series; the shading stays behind them.
+- 2026-11-05: `getByLabel("From")` in existing specs matched a new "Band from" input by substring.
+  The input is "Band start" now, rather than weakening selectors that other pages rely on.
 
 
 ## Decision Log
@@ -111,7 +126,17 @@ and find them still there. `bun run test:e2e --project explore` and `--project c
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+Complete on 2026-11-05. A metric tab's "Chart" section has an Overlays group for line, area, and
+column: a moving average that is absent wherever its window holds a gap, a cumulative total offered
+only for what can be summed, reference lines, value and date bands, and dated notes, added from a
+list or a clicked point. Everything is tab state in the URL, so a copied link reproduces the chart,
+and all of it is inside the SVG, so a download carries it. Other kinds ignore these options without
+error, including `panels`, which was the soft dependency on
+`docs/plans/14-add-multi-measure-charts-paired-panels-and-a-two-metric-scatter.md`. ADR-3 records the
+rules for derived series. Every picture was read in both themes.
+
+Limit: a note's text is drawn along its rule, so on a dense chart it crosses the data. That was the
+plan's decision, because a list beside the chart would be lost from the downloads.
 
 
 ## Context and Orientation

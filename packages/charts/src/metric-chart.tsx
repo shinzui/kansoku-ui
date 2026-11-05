@@ -15,6 +15,7 @@ import { Chart } from "@tanstack/charts/react"
 import { keyedSelection } from "@tanstack/charts/selection"
 import { createElement, useCallback, useMemo, useState } from "react"
 
+import { overlayCaption } from "./definitions/overlays"
 import { type DrawContext, rowsOf, type SeriesRow } from "./definitions/shared"
 import { bucketEnd, formatBucket, parseBucket, type ValueKind } from "./format"
 import { dimensionsOf, groupKeysOf } from "./group-keys"
@@ -22,6 +23,7 @@ import type { ChartKind } from "./kinds"
 import type { ChartOptions } from "./options"
 import { chartKind, kindRequirements } from "./registry"
 import { EmptyState } from "./states"
+import { cumulativeSeries, movingAverage, windowLabel } from "./transform/overlays"
 import { DEFAULT_TOP_N, type Series, seriesKeyOf, toSeries } from "./transform/series"
 
 export interface SelectedPoint {
@@ -137,11 +139,19 @@ export function MetricChart({
   const options = useStableOptions(givenOptions)
   const kindDefinition = chartKind(kind)
   const valueKind: ValueKind = options.valueKind ?? "count"
-  const series = useMemo(
+  const overlaid = kindDefinition.overlays === true
+  const cumulative = overlaid && options.cumulative === true
+  const averageSize = overlaid && !cumulative ? options.movingAverage : undefined
+  const raw = useMemo(
     () => seriesFor(result, kind, options, grain),
     // `options` is compared by the fields that shape series.
     // oxlint-disable-next-line react/exhaustive-deps
     [result, kind, grain, options.topN, options.otherLabel, options.fillMissing],
+  )
+  const series = useMemo(() => (cumulative ? cumulativeSeries(raw) : raw), [raw, cumulative])
+  const averageRows = useMemo(
+    () => (averageSize ? rowsOf(movingAverage(series, averageSize)) : undefined),
+    [series, averageSize],
   )
   const [hidden, setHiddenState] = useState<readonly string[]>(options.hiddenSeries ?? [])
   const setHidden = useCallback(
@@ -165,9 +175,10 @@ export function MetricChart({
   const chartHeight = kindDefinition.height?.(result, height) ?? height
   const comparisonResult = options.comparison?.result
   const drawContext = useMemo((): DrawContext => {
-    const comparison = options.comparison
+    const previous = options.comparison
       ? seriesFor(options.comparison.result, kind, options, grain)
       : undefined
+    const comparison = previous && cumulative ? cumulativeSeries(previous) : previous
     return {
       result,
       query,
@@ -178,6 +189,7 @@ export function MetricChart({
       additive: query ? isAdditiveAcrossGroups(query) : true,
       series,
       rows: rowsOf(series),
+      ...(averageRows ? { averageRows } : {}),
       bucketLabels: buckets,
       options: { ...options, ...(comparison ? { comparisonSeries: comparison } : {}) },
       facetBy: dimensionsOf(result)[0],
@@ -194,6 +206,8 @@ export function MetricChart({
     comparisonResult,
     chartHeight,
     series,
+    averageRows,
+    cumulative,
     buckets,
     grain,
     valueKind,
@@ -295,6 +309,11 @@ export function MetricChart({
 
   const description = options.ariaDescription ?? kindDefinition.description
   const notice = kindDefinition.notice?.(drawContext)
+  const derivedCaption = overlayCaption(
+    { cumulative, movingAverage: averageSize },
+    averageSize ? windowLabel(averageSize, grain) : null,
+    grain ?? "day",
+  )
   return (
     <div className="ks-chart flex flex-col gap-2" data-chart-kind={kind}>
       {notice ? (
@@ -319,6 +338,11 @@ export function MetricChart({
             Reset
           </Button>
         </div>
+      ) : null}
+      {derivedCaption ? (
+        <p className="text-xs text-muted-foreground" data-testid="overlay-caption">
+          {derivedCaption}
+        </p>
       ) : null}
       {options.comparison && kindDefinition.dashedComparison ? (
         <p className="text-xs text-muted-foreground">Dashed: {options.comparison.label}</p>

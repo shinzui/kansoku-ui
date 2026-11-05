@@ -212,6 +212,77 @@ describe("gaps in a column chart", () => {
   })
 })
 
+describe("overlays", () => {
+  const everything = {
+    referenceLines: [{ value: 400, label: "target" }],
+    bands: [
+      { axis: "y" as const, from: 200, to: 300, label: "healthy" },
+      { axis: "x" as const, from: "2026-07-13", to: "2026-07-20", label: "campaign" },
+      { axis: "x" as const, from: "2030-01-01", to: "2030-02-01", label: "elsewhere" },
+    ],
+    annotations: [
+      { at: "2026-07-10", text: "Launch" },
+      { at: "2030-01-01", text: "Later" },
+      { at: "2026-07-21", text: "A note long enough that it must be cut before the chart's top" },
+    ],
+  }
+  const textOf = (container: HTMLElement) => svgOf(container).textContent ?? ""
+
+  it.each(["line", "area", "column"] as const)("draws every one on a %s", (kind) => {
+    const { container } = draw("events", kind, everything)
+    const drawn = textOf(container)
+    for (const label of ["target", "healthy", "campaign", "Launch"]) {
+      expect(drawn, label).toContain(label)
+    }
+    // A band or a note outside the range is skipped; a long note is cut.
+    expect(drawn).not.toContain("elsewhere")
+    expect(drawn).not.toContain("Later")
+    expect(drawn).toContain("A note long enough that it must be cut b…")
+    expect(drawn).not.toContain("the chart's top")
+  })
+
+  it.each(["column-stacked", "area-normalized", "heatmap"] as const)(
+    "leaves a %s alone, whatever the options say",
+    (kind) => {
+      const { container } = draw("events.grouped", kind, {
+        ...everything,
+        movingAverage: 7,
+        cumulative: true,
+      })
+      expect(textOf(container)).not.toContain("campaign")
+      expect(textOf(container)).not.toContain("Launch")
+      expect(screen.queryByTestId("overlay-caption")).toBeNull()
+    },
+  )
+
+  it("adds one average line per series, and says what it drew", () => {
+    const single = draw("events", "line", { movingAverage: 7 })
+    expect(count(single.container, "g.ts-chart__line")).toBe(2)
+    expect(screen.getByTestId("overlay-caption").textContent).toBe(
+      "7-day moving average; no average where a day is missing",
+    )
+    cleanup()
+    const grouped = draw("events.grouped", "line", { movingAverage: 7 })
+    expect(count(grouped.container, "g.ts-chart__line")).toBeGreaterThan(4)
+  })
+
+  it("draws an average over a column chart's buckets too", () => {
+    const { container } = draw("events", "column", { movingAverage: 7 })
+    expect(count(container, "g.ts-chart__line")).toBe(1)
+  })
+
+  it("lets a running total win when both are asked for", () => {
+    const { container } = draw("events", "line", { movingAverage: 7, cumulative: true })
+    expect(count(container, "g.ts-chart__line")).toBe(1)
+    expect(screen.getByTestId("overlay-caption").textContent).toBe("Running total over the range")
+  })
+
+  it("smooths each cell of small multiples on its own", () => {
+    const { container } = draw("events.grouped", "line", { facet: true, movingAverage: 7 })
+    expect(count(container, "g.ts-chart__line")).toBeGreaterThan(4)
+  })
+})
+
 describe("a bump's series limit", () => {
   const groups = (count: number) => ({
     metric: "events",

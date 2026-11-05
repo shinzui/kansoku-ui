@@ -28,6 +28,8 @@ export interface DefinitionContext {
   facetBy?: string | undefined
   grain: TimeGrain | undefined
   valueKind: ValueKind
+  /** A moving average's rows, drawn over the series; absent when none was asked for. */
+  averageRows?: readonly SeriesRow[]
   /** Labels of the series the legend has hidden. */
   hidden: readonly string[]
   setHidden: (next: string[]) => void
@@ -94,6 +96,7 @@ export function referenceMarks<X>(options: ChartOptions, labelX: X | undefined) 
             anchor: "end",
             dy: -6,
             fill: "currentColor",
+            fontSize: 11,
           }),
         ]),
   ]

@@ -74,6 +74,8 @@ export interface ChartKindDefinition {
   dashedComparison?: boolean
   /** How many series this kind keeps before folding, unless the analyst has said. */
   defaultTopN?: number
+  /** Takes moving averages, running totals, reference lines, bands, and notes. */
+  overlays?: boolean
   /** Accepts small multiples. */
   facet?: boolean
   /** False when a drawn mark has no point of an answer behind it to inspect. */
