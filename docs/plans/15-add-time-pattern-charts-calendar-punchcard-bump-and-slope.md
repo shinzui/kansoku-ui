@@ -67,6 +67,9 @@ pass.
 
 ## Surprises & Discoveries
 
+- 2026-11-05: this plan's "Darker is more; the darkest day is {max}" is false on the dark theme,
+  where the strongest colour is the brightest. Reading the dark baseline found it during the release
+  gate. The notice now reads "A stronger colour is more; the highest day is {max}."
 - 2026-11-05: a line drawn only through present rows bridges a missing bucket, which would claim a
   rank nobody answered. `toBump` still returns no row for an absent bucket, as its tests pin, and
   the definition adds a null row for the line alone, so it breaks there and a lone point keeps its

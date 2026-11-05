@@ -69,6 +69,11 @@ two new specs.
 
 ## Surprises & Discoveries
 
+- 2026-11-05: the release gate found a long cohort name taking a narrow overlap card's width from its
+  bar, which the fake's short names hid. `bar` now shortens axis labels, keeping the whole name in
+  the tooltip, and leaves room for data labels. Both recipes this plan rests on held against kansoku
+  aaf84df: a one-day rolling window gave one point per group, and a cohort filter with a cohort
+  grouping gave `in` and `out`.
 - 2026-11-05: the fake's cohort ids were random, and a cohort's answers derive from its id, so a
   screenshot of a comparison changed with every run. `Store` now counts ids up from a reset, which
   also replaces the `newId` option EP-11 added for fixtures; only the clock is pinned there now.

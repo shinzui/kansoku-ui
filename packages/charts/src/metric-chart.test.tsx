@@ -212,6 +212,24 @@ describe("gaps in a column chart", () => {
   })
 })
 
+describe("a bar chart's long names", () => {
+  const long = "gate_viewers_with_a_very_long_name_1793861405546"
+  const result = {
+    metric: "x",
+    points: [
+      { bucket: null, group: { "@cohort": long }, value: 1 },
+      { bucket: null, group: { "@cohort": "short" }, value: 0.4 },
+    ],
+  }
+
+  it("shortens them on the axis, so they leave the plot its width", () => {
+    const { container } = render(<MetricChart result={result} kind="bar" />)
+    expect(svgOf(container).textContent).toContain("gate_viewers_with_a…")
+    expect(svgOf(container).textContent).not.toContain(long)
+    expect(svgOf(container).textContent).toContain("short")
+  })
+})
+
 describe("overlays", () => {
   const everything = {
     referenceLines: [{ value: 400, label: "target" }],

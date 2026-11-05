@@ -1,6 +1,7 @@
 # Bundle Update Log
 
 ## 2026-11-05
+* **Update**: ADR-5: what the release gate must look at: a real session's step asserts the kind it asked for, and screenshots are read in both themes
 * **Update**: ADR-3: the rules for derived series: a moving average never spans a gap, a running total exists only for additive metrics, and each is named
 * **Update**: ADR-3: paired panels are how this UI shows measures with different units
 * **Update**: ADR-8: a cohort series says when membership was judged, and the two recipes that answer composition and overlap

@@ -192,6 +192,218 @@ test("a custom definition is created, runs in the explorer, and is deleted", asy
   await expect(page).toHaveURL(/\/saved-metrics$/)
 })
 
+// MasterPlan 2's release gate: what the fake cannot prove, and one look at every new kind.
+
+const API_HEADERS = { Authorization: `Bearer ${TOKEN}`, "Content-Type": "application/json" }
+const DAY_MS = 86_400_000
+const dayText = (time: number) => new Date(time).toISOString().slice(0, 10)
+const TODAY = Date.parse(`${new Date().toISOString().slice(0, 10)}T00:00:00Z`)
+const RANGE_FROM = dayText(TODAY - 30 * DAY_MS)
+const RANGE_TO = dayText(TODAY)
+
+interface Answer {
+  metric: string
+  points: { bucket: string | null; group: Record<string, string | null>; value: number }[]
+}
+
+type Requests = Parameters<Parameters<typeof test>[2]>[0]["request"]
+
+async function metric(request: Requests, path: string): Promise<Answer> {
+  const response = await request.get(`${KANSOKU}${path}`, { headers: API_HEADERS })
+  const body = await response.text()
+  expect(response.ok(), `${path}: ${body.slice(0, 300)}`).toBe(true)
+  return JSON.parse(body) as Answer
+}
+
+async function createCohort(request: Requests, name: string, event: string): Promise<string> {
+  const response = await request.post(`${KANSOKU}/cohorts`, {
+    headers: API_HEADERS,
+    data: { name, kind: "behavioural", conditions: [{ did: event, withinDays: 30 }] },
+  })
+  expect(response.ok(), await response.text()).toBe(true)
+  return ((await response.json()) as { id: string }).id
+}
+
+const sumOf = (answer: Answer) => answer.points.reduce((sum, point) => sum + point.value, 0)
+const cohortFilter = (id: string) => `filter=${encodeURIComponent(`cohort:eq:${id}`)}`
+
+test.describe("the expanded chart library against kansoku", () => {
+  const suffix = Date.now()
+  let buyers = ""
+  let viewers = ""
+
+  test("cohort answers behave as the fake assumes", async ({ request }) => {
+    buyers = await createCohort(request, `gate_buyers_${suffix}`, "payment_completed")
+    viewers = await createCohort(request, `gate_viewers_${suffix}`, "experiment_viewed")
+    const range = `from=${RANGE_FROM}&to=${RANGE_TO}`
+
+    // A cohort-filtered answer stays below the unfiltered one.
+    const everyone = await metric(request, `/metrics/users?${range}`)
+    const filtered = await metric(request, `/metrics/users?${range}&${cohortFilter(buyers)}`)
+    report("users everyone, buyers", [sumOf(everyone), sumOf(filtered)])
+    expect(sumOf(filtered)).toBeGreaterThan(0)
+    expect(sumOf(filtered)).toBeLessThan(sumOf(everyone))
+
+    // One cohort as the filter and another as the grouping answers with in and out.
+    const lastDay = `from=${dayText(TODAY - DAY_MS)}&to=${RANGE_TO}`
+    const overlap = await metric(
+      request,
+      `/metrics/users?${lastDay}&window=rolling30&timeGrain=day&${cohortFilter(viewers)}&groupBy=cohort:${buyers}`,
+    )
+    const sides = overlap.points.map((point) => point.group[`cohort:${buyers}`])
+    report("overlap", overlap.points)
+    expect(sides).toContain("in")
+    expect(sides).toContain("out")
+
+    // A one-day rolling window has one point per group, which the composition card relies on.
+    const composition = await metric(
+      request,
+      `/metrics/users?${lastDay}&window=rolling30&timeGrain=day&groupBy=source`,
+    )
+    report("composition", composition.points)
+    const groups = composition.points.map((point) => point.group.source)
+    expect(composition.points.length).toBeGreaterThan(0)
+    expect(new Set(groups).size).toBe(groups.length)
+    expect(new Set(composition.points.map((point) => point.bucket)).size).toBe(1)
+  })
+
+  test("the experiment conversion chart shows a rate above zero", async ({ page, request }) => {
+    const answer = await metric(
+      request,
+      `/metrics/experiments/conversion?from=${RANGE_FROM}&to=${RANGE_TO}&experiment=gate_copy&event=payment_completed`,
+    )
+    const rates = answer.points.filter((point) => point.group.measure === "conversion_rate")
+    report("conversion rates", rates)
+    expect(rates.some((point) => point.value > 0)).toBe(true)
+    await go(
+      page,
+      `/explore/00000000-0000-4000-8000-000000000b10?tabKind=experiment&view=conversion&route=experiments%2Fconversion&experiment=gate_copy&event=payment_completed&from=${RANGE_FROM}&to=${RANGE_TO}&filters=%5B%5D`,
+    )
+    const chart = page.getByTestId("result-panel").locator("svg.ts-chart").first()
+    await expect(chart).toBeVisible()
+    // Against the real measure name, this read "0.0% converted" for every variant.
+    await expect(chart).toContainText(/[1-9]\d*\.\d% converted/)
+    report("experiment chart", ((await chart.textContent()) ?? "").slice(0, 200))
+    if (process.env.SHOTS) {
+      await page
+        .getByTestId("result-panel")
+        .screenshot({ path: `${process.env.SHOTS}/kind-experiment.png` })
+    }
+  })
+
+  const shot = async (page: Page, name: string) => {
+    await page.waitForTimeout(700)
+    await page.waitForLoadState("networkidle")
+    const panel = page.getByTestId("result-panel")
+    await expect(panel.locator("svg.ts-chart").first()).toBeVisible()
+    await expect(page.getByTestId("chart-error")).toHaveCount(0)
+    report(name, (await panel.innerText()).replace(/\s+/g, " ").slice(0, 200))
+    if (process.env.SHOTS) await panel.screenshot({ path: `${process.env.SHOTS}/${name}.png` })
+  }
+  /** A kind nobody offered falls back to the default, which still draws: name what must be drawn. */
+  const expectKind = async (page: Page, kind: string) =>
+    expect(page.locator(`[data-testid="result-panel"] [data-chart-kind="${kind}"]`)).toBeVisible()
+  const tab = (id: string, query: string) =>
+    `/explore/00000000-0000-4000-8000-${id}?tabKind=metric&from=${RANGE_FROM}&to=${RANGE_TO}&filters=%5B%5D&${query}`
+  const encode = (value: unknown) => encodeURIComponent(JSON.stringify(value))
+  const BY_SOURCE = `groupBy=${encode(["source"])}`
+
+  for (const [name, id, query] of [
+    ["kind-calendar", "000000000b01", "route=page-views&timeGrain=day&kind=calendar"],
+    ["kind-bump", "000000000b02", `route=events&timeGrain=day&${BY_SOURCE}&kind=bump`],
+    ["kind-slope", "000000000b03", `route=events&timeGrain=day&${BY_SOURCE}&kind=slope`],
+    ["kind-treemap", "000000000b04", `route=events&timeGrain=day&${BY_SOURCE}&kind=treemap`],
+    ["kind-waterfall", "000000000b05", `route=events&timeGrain=day&${BY_SOURCE}&kind=waterfall`],
+    ["kind-diverging", "000000000b06", "route=lifecycle&timeGrain=day&kind=diverging"],
+    ["kind-lifecycle-waterfall", "000000000b07", "route=lifecycle&timeGrain=day&kind=waterfall"],
+    ["kind-panels-stickiness", "000000000b08", "route=stickiness&timeGrain=day&kind=panels"],
+    ["kind-moving-average", "000000000b0a", "route=events&timeGrain=day&ma=7"],
+    ["kind-cumulative", "000000000b0b", "route=events&timeGrain=day&cum=true&kind=area"],
+    [
+      "kind-panels-metrics",
+      "000000000b0c",
+      `route=sessions&timeGrain=day&compose=${encode({ by: "metrics", metrics: [{ route: "sessions", measure: "bounce_rate" }] })}&kind=panels`,
+    ],
+    [
+      "kind-scatter",
+      "000000000b0d",
+      `route=sessions&timeGrain=day&groupBy=${encode(["entry_page"])}&compose=${encode({ by: "metrics", metrics: [{ route: "sessions", measure: "bounce_rate" }] })}&kind=scatter`,
+    ],
+  ] as const) {
+    test(`${name} draws from real answers`, async ({ page }) => {
+      await go(page, tab(id, query))
+      await shot(page, name)
+      const kind = /(?:^|&)kind=([a-z-]+)/.exec(query)?.[1]
+      if (kind) await expectKind(page, kind)
+    })
+  }
+
+  test("kind-punchcard draws from real answers", async ({ page }) => {
+    const from = dayText(TODAY - 14 * DAY_MS)
+    await go(
+      page,
+      `/explore/00000000-0000-4000-8000-000000000b09?tabKind=metric&route=events&from=${from}&to=${RANGE_TO}&filters=%5B%5D&timeGrain=hour&kind=punchcard`,
+    )
+    await shot(page, "kind-punchcard")
+    await expectKind(page, "punchcard")
+  })
+
+  test("compared cohorts sit under everyone, and the profile reads the real service", async ({
+    page,
+  }) => {
+    await go(
+      page,
+      tab(
+        "000000000b0e",
+        `route=users&timeGrain=day&compose=${encode({ by: "cohorts", ids: [buyers, viewers], everyone: true })}`,
+      ),
+    )
+    await shot(page, "kind-cohort-compare")
+    await expect(page.getByTestId("cohort-anchor")).toContainText("Cohort membership as of")
+
+    await go(page, `/cohorts/${buyers}`)
+    await page.waitForLoadState("networkidle")
+    await page.waitForTimeout(1000)
+    const profile = page.getByTestId("cohort-profile")
+    await expect(page.getByTestId("profile-active").locator("svg.ts-chart")).toBeVisible()
+    await expect(page.getByTestId("profile-composition").locator("svg.ts-chart")).toBeVisible()
+    await expect(page.getByTestId("profile-overlap").locator("svg.ts-chart")).toBeVisible()
+    await expect(page.getByTestId("chart-error")).toHaveCount(0)
+    report("profile", (await profile.innerText()).replace(/\s+/g, " ").slice(0, 400))
+    if (process.env.SHOTS)
+      await profile.screenshot({ path: `${process.env.SHOTS}/kind-profile.png` })
+  })
+
+  test("retention's three views read a real answer", async ({ page }) => {
+    await go(page, "/explore")
+    await page.getByRole("button", { name: "New tab" }).click()
+    await page.getByRole("menuitem", { name: "Retention" }).click()
+    await expect(page.getByTestId("retention-builder")).toBeVisible()
+    for (const view of ["Matrix", "Curves", "Trend"]) {
+      await page.getByRole("radio", { name: view }).click()
+      await page.waitForTimeout(500)
+      const panel = page.getByTestId("result-panel")
+      await expect(panel.locator("svg.ts-chart").first()).toBeVisible()
+      if (view === "Matrix") {
+        await expect(panel).toContainText("All cohorts")
+        await expect(panel).toContainText("Size")
+      }
+      if (process.env.SHOTS) {
+        await panel.screenshot({
+          path: `${process.env.SHOTS}/kind-retention-${view.toLowerCase()}.png`,
+        })
+      }
+    }
+  })
+
+  test("cohorts made for this session are removed", async ({ request }) => {
+    for (const id of [buyers, viewers]) {
+      const response = await request.delete(`${KANSOKU}/cohorts/${id}`, { headers: API_HEADERS })
+      expect(response.ok()).toBe(true)
+    }
+  })
+})
+
 test("no request or response carries the real token", async ({ page }) => {
   expect(TOKEN).toBeTruthy()
   const seen: string[] = []

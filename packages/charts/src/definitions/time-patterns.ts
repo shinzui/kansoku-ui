@@ -312,7 +312,8 @@ export const timePatternKinds: ChartKindDefinition[] = [
     height: () => CALENDAR_HEIGHT,
     draw: calendarDefinition,
     notice: ({ result, valueKind }) =>
-      `Darker is more; the darkest day is ${formatValue(toCalendar(result).maximum, valueKind)}.`,
+      // Not "darker": on the dark theme the strongest colour is the brightest.
+      `A stronger colour is more; the highest day is ${formatValue(toCalendar(result).maximum, valueKind)}.`,
   },
   {
     id: "punchcard",

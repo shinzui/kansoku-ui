@@ -374,7 +374,7 @@ Gates that belong to the initiative rather than to one child:
 - [x] Composed-input contract check (owner EP-11 M2): the gallery scenario
   `composed-cohorts` draws two fixtures as one multi-series line and its table and CSV carry
   a `cohort` column. Done 2026-11-05.
-- [ ] Release gate (owner: whoever completes the last child plan): `bun run check`,
+- [x] Release gate (owner: whoever completes the last child plan): `bun run check`,
   `bun run test`, and `bun run test:e2e` pass. Then one session against a real kansoku on a
   disposable stack, run as the "Phase 3 release gate" in
   `docs/plans/9-build-the-overview-page-and-event-catalog.md` and ADR-5 describe: the
@@ -385,11 +385,21 @@ Gates that belong to the initiative rather than to one child:
   `filter=cohort:eq:<a>` with `groupBy=cohort:<b>` answer has `in` and `out`, a one-day
   `window=rolling30` users answer has one point per group, and an experiment conversion
   chart shows a non-zero rate. Finally someone reads a screenshot of every new kind in both
-  themes.
+  themes. Done 2026-11-05; the evidence is in Outcomes & Retrospective.
 
 
 ## Surprises & Discoveries
 
+- 2026-11-05: the release gate found three defects the fake cannot show. Real cohort names are long,
+  and one took a narrow bar chart's width from its bars, so `bar` now shortens axis labels and leaves
+  room for data labels. A cohort day nobody first appeared on is absent from a real retention answer,
+  and the trend bridged it with a line, so `toRetentionTrend` now spans every calendar day. Real
+  sessions carry only `source=web`, so a scatter over `source` has one group and is not offered, and
+  the gate's first screenshot of it showed Panels while its step passed: a kind nobody offers falls
+  back to the default, so each step now asserts the kind it asked for.
+- 2026-11-05: reading both themes found that "Darker is more", the calendar's caption as EP-15
+  specified it, is false on the dark theme, where the strongest colour is the brightest. It now says
+  "A stronger colour is more". Reading screenshots found a defect in five of the seven plans.
 - 2026-11-04: kansoku names the experiment conversion ratio `conversion_rate`
   (`kansoku-core/src/Kansoku/Metrics/Query.hs` line 529 in `mori://shinzui/kansoku`, and its
   test), while
@@ -464,4 +474,55 @@ Gates that belong to the initiative rather than to one child:
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+Complete on 2026-11-05. An analyst can compare saved cohorts on any explorer metric and read a
+cohort's profile on its page; read retention with sizes, a weighted row, segment curves, and a day-N
+trend; see measures with different units in paired panels and two metrics in a scatter; see patterns
+in a calendar, punchcard, bump, and slope; see shares and change in a treemap, diverging lifecycle,
+and waterfall; and annotate a series with a moving average, a cumulative total, reference lines,
+bands, and notes, all kept in the tab and its URL.
+
+Thirteen chart kinds joined the original seventeen, and adding each was one definition and one spread
+line, which is what the foundation was for. No feature plan edited `MetricChart`'s dispatch or the
+result panels' labels. `CHART_KINDS` and the registry cannot disagree without a test failing.
+
+```text
+bun run check            clean, with lint warnings only
+bun run test             567 passed (29 files); 378 at the start
+bun run test:e2e         244 passed; 148 at the start
+test:e2e:production      6 passed
+just docs-check          clean
+real session             30 passed against kansoku aaf84df
+```
+
+The real session ran the production build against a disposable stack built from a fresh clone on
+ports 18080 and 18081, seeded with 4,692 accepted events from 60 identified users over 63 days, and
+removed afterwards; `../kansoku` was untouched apart from filing IR-3. The four checks the fake
+cannot make:
+
+```text
+users, last 30 days       everyone 699, cohort-filtered 260
+cohort filter + grouping  in 16, out 14
+one-day rolling30         one point per source: app 40, service 45, web 41
+conversion chart          "60.0% converted", "46.7% converted"; measure conversion_rate
+credential boundary       real token and ksk_s_ absent from 1040 traffic entries
+```
+
+Every new kind was read as a screenshot, from the real session and from the baselines in both themes.
+
+**Lessons.** The screenshots earned their place: reading them found a defect in five of seven plans
+that every assertion had passed, including a grouped matrix painted by hue, a false "Dashed" caption
+on stacked kinds dating from MasterPlan 1, and a caption true in only one theme. The fake hides what
+is awkward about real data, so a gate step must assert what it asked for. Two library behaviours cost
+the most, a band scale factory overwriting its domain and a facet's child not inheriting `color`, and
+both now have a recorded rule.
+
+**What remains, none of it blocking.** `@tanstack/charts` stays pinned at 1.1.0, because 1.2.0 clears
+the owner's seven-day gate on 2026-11-08; moving it later can drop the treemap's `paddingOuter`
+workaround and needs its own screenshot review. A slope's left-hand labels overlap when two values
+are nearly equal; the tooltip has both. A punchcard's "total" favours weekdays a range has more of,
+which its caption states and EP-15 records for the owner to decide. `custom` cannot be added as a
+second metric, because its fields have no control there. IR-3 awaits kansoku.
+
+**Friction.** FRIC-2 (a band scale factory overwriting its domain) is accepted, with the rule in
+ADR-3. No surface cost effort under more than one child plan, so nothing was promoted. FRIC-1 predates
+this initiative and is still `logged`.

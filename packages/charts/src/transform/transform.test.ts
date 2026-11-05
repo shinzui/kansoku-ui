@@ -217,6 +217,29 @@ describe("toRetentionTrend", () => {
     )
   })
 
+  it("breaks a line at a day nobody first appeared on, even with no cohort that day", () => {
+    const point = (cohort: string, offset: number, value: number) => ({
+      bucket: null,
+      group: { cohort, offset: String(offset) },
+      value,
+    })
+    const rows = toRetentionTrend({
+      metric: "retention",
+      points: [
+        point("2026-07-01", 0, 10),
+        point("2026-07-01", 1, 5),
+        // Nobody first appeared on 2026-07-02, so the answer has no such cohort at all.
+        point("2026-07-03", 0, 10),
+        point("2026-07-03", 1, 2),
+      ],
+    })
+    expect(rows.map((row) => [row.cohort, row.ratio])).toEqual([
+      ["2026-07-01", 0.5],
+      ["2026-07-02", null],
+      ["2026-07-03", 0.2],
+    ])
+  })
+
   it("breaks a line at a day with no answer, without inventing a value", () => {
     const point = (cohort: string, offset: number, value: number) => ({
       bucket: null,

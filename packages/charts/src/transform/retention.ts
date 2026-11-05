@@ -4,6 +4,7 @@ import { groupValueLabel, parseBucket } from "../format"
 import { dimensionsOf } from "../group-keys"
 
 export const ALL_COHORTS_LABEL = "All cohorts"
+const DAY_MS = 86_400_000
 
 export interface RetentionCell {
   cohort: string
@@ -132,6 +133,23 @@ export interface RetentionTrendRow {
   point: MetricPoint | null
 }
 
+/**
+ * Every calendar day from the first cohort to the last. A day nobody first appeared on has no cohort
+ * in the answer, and a line through only the days present would bridge it with a value nobody saw.
+ */
+function everyDayOf(cohorts: readonly string[]): string[] {
+  const sorted = [...new Set(cohorts)].toSorted()
+  const first = sorted[0]
+  const last = sorted.at(-1)
+  if (first === undefined || last === undefined) return []
+  const days: string[] = []
+  const end = parseBucket(last).getTime()
+  for (let at = parseBucket(first).getTime(); at <= end; at += DAY_MS) {
+    days.push(new Date(at).toISOString().slice(0, 10))
+  }
+  return days
+}
+
 /** The smallest offset that says something, which is not the cohort's own day. */
 export function defaultTrendOffset(matrices: readonly RetentionMatrix[]): number | undefined {
   return matrices
@@ -178,7 +196,7 @@ export function toRetentionTrend(
   options: { offset?: number | undefined } = {},
 ): RetentionTrendRow[] {
   const matrices = toRetentionMatrix(result)
-  const cohortDays = [...new Set(matrices.flatMap((matrix) => matrix.cohorts))].toSorted()
+  const cohortDays = everyDayOf(matrices.flatMap((matrix) => matrix.cohorts))
   const [first] = matrices
   if (!first) return []
   if (matrices.length === 1 && first.group === "") {

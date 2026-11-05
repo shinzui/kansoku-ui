@@ -79,6 +79,13 @@ export function valueRows(series: readonly Series[]): ValueRow[] {
     .toSorted((left, right) => right.value - left.value)
 }
 
+const LABEL_LENGTH = 20
+const DATA_LABEL_MARGIN = 56
+
+function shortLabel(label: string): string {
+  return label.length > LABEL_LENGTH ? `${label.slice(0, LABEL_LENGTH - 1)}…` : label
+}
+
 export function barDefinition(context: DefinitionContext) {
   const { valueKind, options } = context
   const rows = valueRows(context.series)
@@ -101,8 +108,14 @@ export function barDefinition(context: DefinitionContext) {
     ],
     scales: {
       x: { scale: scaleLinear, nice: true, grid: true, axis: valueTicks(valueKind) },
-      y: { scale: () => scaleBand<string>().padding(0.2) },
+      y: {
+        scale: () => scaleBand<string>().padding(0.2),
+        // A long name would take the plot's width from the bars; the tooltip has all of it.
+        axis: { ticks: { format: (value: unknown) => shortLabel(String(value)) } },
+      },
     },
+    // Room past the longest bar for its value, which sits at the end of it.
+    ...(options.dataLabels ? { margin: { right: DATA_LABEL_MARGIN } } : {}),
     focus: "nearest",
     tooltip: {
       ...chartTooltip,

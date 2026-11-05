@@ -13,7 +13,7 @@ test("a long daily series offers a calendar that draws its days", async ({ page 
   await radio(page, "Calendar").click()
   await expect(page).toHaveURL(/kind=calendar/)
   await expect(chart(page).locator(".ts-chart__rect rect")).toHaveCount(91)
-  await expect(page.getByTestId("calendar-warning")).toContainText("the darkest day is")
+  await expect(page.getByTestId("calendar-warning")).toContainText("the highest day is")
   await expect(chart(page)).toContainText("Mon")
   await expect(chart(page)).toContainText("Jul")
 })

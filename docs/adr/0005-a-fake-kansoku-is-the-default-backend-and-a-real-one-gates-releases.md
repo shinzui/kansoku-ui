@@ -7,7 +7,7 @@ status: Accepted
 date: 2026-11-04
 generated:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-04T19:00:00Z
+  at: 2026-11-05T07:02:33Z
 ---
 
 # A fake kansoku is the default backend and a real one gates releases
@@ -29,6 +29,13 @@ run, while browser tests need exact, repeatable values. A test double can also d
   disposable stack. Kansoku's runbook asks for a new checkout with new database roots, not a shared one.
 - **Someone looks at the screen.** The gate includes reading screenshots, because accessibility-tree assertions pass
   over a label painted on top of its control.
+
+## What the gate must look at
+
+The fake hides what is awkward about real data: its cohort names are short, it answers every day, and
+every source has sessions. So a real session's step asserts what it asked for, because a kind no answer
+can draw falls back to the shape's default, which still renders and would pass. Screenshots are read in
+both themes, because a caption can be true in only one, as "Darker is more" was.
 
 ## Consequences
 

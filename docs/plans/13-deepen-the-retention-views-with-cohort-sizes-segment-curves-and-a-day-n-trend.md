@@ -75,6 +75,9 @@ Matrix, Curves, and Trend; add a grouping and look at Curves again.
 - 2026-11-05: the fake gave every segment the same retention, so the segment curves drew as one
   line and could not be reviewed. It now scales a grouped answer per segment; an ungrouped answer's
   values are unchanged, so `retention.json` stayed byte-identical.
+- 2026-11-05: the MasterPlan's release gate found the trend bridging a cohort day nobody first
+  appeared on, because a real answer has no such cohort and the fake answers every day.
+  `toRetentionTrend` now spans every calendar day, so the line breaks there.
 - 2026-11-05: `retention as retention-curves` did not fail its baseline as the plan predicted. The
   weighted mean differs from the plain one by under the 1% pixel threshold on this fixture, so that
   baseline stays. `weightedCurve`'s unit tests carry the proof.
