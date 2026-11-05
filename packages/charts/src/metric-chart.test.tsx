@@ -212,6 +212,31 @@ describe("gaps in a column chart", () => {
   })
 })
 
+describe("a bump's series limit", () => {
+  const groups = (count: number) => ({
+    metric: "events",
+    points: Array.from({ length: count }, (_, index) => [
+      { bucket: "2026-07-01", group: { source: `s${index}` }, value: index + 1 },
+      { bucket: "2026-07-02", group: { source: `s${index}` }, value: count - index },
+    ]).flat(),
+  })
+  const labelled = (container: HTMLElement) =>
+    [...(svgOf(container).textContent ?? "").matchAll(/s\d+/g)].length
+
+  it("keeps eight unless the analyst has said otherwise", () => {
+    const { container } = render(<MetricChart result={groups(10)} kind="bump" />)
+    expect(labelled(container)).toBeLessThanOrEqual(8)
+    expect(svgOf(container).textContent).not.toContain("(other)")
+  })
+
+  it("keeps what the analyst asked for", () => {
+    const { container } = render(
+      <MetricChart result={groups(10)} kind="bump" options={{ topN: 10 }} />,
+    )
+    expect(labelled(container)).toBe(10)
+  })
+})
+
 describe("a treemap's edges", () => {
   // A tile a rounding error past the plot's edge throws in the library, and these values find one.
   it.each([

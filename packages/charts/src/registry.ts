@@ -7,6 +7,7 @@ import { multiMeasureKinds } from "./definitions/panels"
 import { partToWholeKinds } from "./definitions/part-to-whole"
 import type { DrawContext } from "./definitions/shared"
 import { temporalKinds } from "./definitions/temporal"
+import { timePatternKinds } from "./definitions/time-patterns"
 import { valueKinds } from "./definitions/values"
 import type { ValueKind } from "./format"
 import type { ChartKind } from "./kinds"
@@ -71,6 +72,8 @@ export interface ChartKindDefinition {
   brush?: "time" | "band"
   /** Draws `options.comparison` as a dashed overlay, which the chart's caption then explains. */
   dashedComparison?: boolean
+  /** How many series this kind keeps before folding, unless the analyst has said. */
+  defaultTopN?: number
   /** Accepts small multiples. */
   facet?: boolean
   /** False when a drawn mark has no point of an answer behind it to inspect. */
@@ -88,6 +91,7 @@ export const KIND_DEFINITIONS: ChartKindDefinition[] = [
   ...analysisKinds,
   ...multiMeasureKinds,
   ...partToWholeKinds,
+  ...timePatternKinds,
   ...valueKinds,
 ]
 

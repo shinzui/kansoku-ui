@@ -27,6 +27,10 @@ export const CHART_KINDS = [
   "treemap",
   "diverging",
   "waterfall",
+  "calendar",
+  "punchcard",
+  "bump",
+  "slope",
 ] as const
 
 export type ChartKind = (typeof CHART_KINDS)[number]

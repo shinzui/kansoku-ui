@@ -1,6 +1,7 @@
 import { foundationScenarios } from "./foundation"
 import { multiMeasureScenarios } from "./multi-measure"
 import { partToWholeScenarios } from "./part-to-whole"
+import { timePatternScenarios } from "./time-patterns"
 import type { Scenario } from "./types"
 
 export type { FixtureOf, Scenario } from "./types"
@@ -10,4 +11,5 @@ export const SCENARIOS: Scenario[] = [
   ...foundationScenarios,
   ...multiMeasureScenarios,
   ...partToWholeScenarios,
+  ...timePatternScenarios,
 ]

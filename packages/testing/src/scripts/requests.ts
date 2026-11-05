@@ -19,6 +19,8 @@ export const SUCCESS_REQUESTS: readonly FixtureRequest[] = [
     name: "events.grouped.previous",
     path: "/metrics/events?from=2026-06-01&to=2026-07-01&groupBy=source",
   },
+  q("events.hourly", "/metrics/events", "&timeGrain=hour"),
+  { name: "events.quarter", path: "/metrics/events?from=2026-05-01&to=2026-07-31" },
   q("page-views", "/metrics/page-views"),
   q("page-views.grouped", "/metrics/page-views", "&groupBy=source"),
   q("acquisition", "/metrics/acquisition"),

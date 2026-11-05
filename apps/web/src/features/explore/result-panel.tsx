@@ -216,7 +216,7 @@ export function ResultPanel({
       topN:
         routeCapabilities[route].measureStructured || (comparesCohorts && !query.groupBy)
           ? null
-          : (state.top ?? DEFAULT_TOP_N),
+          : (state.top ?? chartKind(kind).defaultTopN ?? DEFAULT_TOP_N),
       ...(routeCapabilities[route].seriesKinds
         ? { seriesKinds: routeCapabilities[route].seriesKinds }
         : {}),
@@ -229,7 +229,7 @@ export function ResultPanel({
         ? { comparison: { result: comparison.data, label: "previous period" } }
         : {}),
     }),
-    [route, state, wantsPrevious, comparison.data, comparesCohorts, query.groupBy, partMeta],
+    [route, kind, state, wantsPrevious, comparison.data, comparesCohorts, query.groupBy, partMeta],
   )
 
   return (

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest"
 
 import { supportedKinds } from "./kinds"
 
-const UNGROUPED = ["line", "area", "column", "stat", "table"]
+const UNGROUPED = ["line", "area", "column", "calendar", "stat", "table"]
 const SERIES_KINDS = [
   "line",
   "area",
@@ -15,12 +15,14 @@ const SERIES_KINDS = [
   "column-normalized",
   "heatmap",
 ]
-const GROUPED = [...SERIES_KINDS, "treemap", "table"]
+const GROUPED = [...SERIES_KINDS, "bump", "treemap", "table"]
 
 const MATRIX: [fixtureName: string, kinds: string[]][] = [
   ["events", UNGROUPED],
   ["events.grouped", GROUPED],
   ["events.grouped2", GROUPED],
+  ["events.hourly", ["line", "area", "column", "punchcard", "stat", "table"]],
+  ["events.quarter", UNGROUPED],
   ["page-views", UNGROUPED],
   ["acquisition", GROUPED],
   ["sessions", UNGROUPED],

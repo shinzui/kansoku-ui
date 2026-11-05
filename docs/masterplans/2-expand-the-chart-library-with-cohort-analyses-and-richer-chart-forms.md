@@ -178,7 +178,7 @@ that project's `docs/adr/`):
 | 12 | Compare saved cohorts in the explorer and add cohort profile charts | docs/plans/12-compare-saved-cohorts-in-the-explorer-and-add-cohort-profile-charts.md | EP-11 | None | Complete |
 | 13 | Deepen the retention views with cohort sizes, segment curves, and a day-N trend | docs/plans/13-deepen-the-retention-views-with-cohort-sizes-segment-curves-and-a-day-n-trend.md | EP-11 M1 | None | Complete |
 | 14 | Add multi-measure charts: paired panels and a two-metric scatter | docs/plans/14-add-multi-measure-charts-paired-panels-and-a-two-metric-scatter.md | EP-11 | None | Complete |
-| 15 | Add time-pattern charts: calendar, punchcard, bump, and slope | docs/plans/15-add-time-pattern-charts-calendar-punchcard-bump-and-slope.md | EP-11 | None | Not Started |
+| 15 | Add time-pattern charts: calendar, punchcard, bump, and slope | docs/plans/15-add-time-pattern-charts-calendar-punchcard-bump-and-slope.md | EP-11 | None | Complete |
 | 16 | Add part-to-whole and change charts: treemap, diverging lifecycle, and waterfall | docs/plans/16-add-part-to-whole-and-change-charts-treemap-diverging-lifecycle-and-waterfall.md | EP-11 | None | Complete |
 | 17 | Add analytical overlays: moving average, cumulative total, bands, and annotations | docs/plans/17-add-analytical-overlays-moving-average-cumulative-total-bands-and-annotations.md | EP-11 | EP-14 | Not Started |
 
@@ -363,7 +363,7 @@ EP-12 records the cohort-membership anchor and its caption rule if it proves dur
 
 ## Progress
 
-EP-11, EP-13, EP-12, EP-14, and EP-16 are complete. EP-15 and EP-17 remain, in that order.
+EP-11, EP-13, EP-12, EP-14, EP-16, and EP-15 are complete. EP-17 remains.
 
 Gates that belong to the initiative rather than to one child:
 

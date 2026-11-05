@@ -22,7 +22,7 @@ import type { ChartKind } from "./kinds"
 import type { ChartOptions } from "./options"
 import { chartKind, kindRequirements } from "./registry"
 import { EmptyState } from "./states"
-import { type Series, seriesKeyOf, toSeries } from "./transform/series"
+import { DEFAULT_TOP_N, type Series, seriesKeyOf, toSeries } from "./transform/series"
 
 export interface SelectedPoint {
   bucket: string | null
@@ -57,7 +57,8 @@ function seriesFor(
 ) {
   return toSeries(result, {
     ...(grain ? { grain } : {}),
-    topN: options.topN === undefined ? 12 : options.topN,
+    topN:
+      options.topN === undefined ? (chartKind(kind).defaultTopN ?? DEFAULT_TOP_N) : options.topN,
     ...(options.otherLabel ? { otherLabel: options.otherLabel } : {}),
     fillMissing: chartKind(kind).fillMissing ?? options.fillMissing ?? "gap",
   })

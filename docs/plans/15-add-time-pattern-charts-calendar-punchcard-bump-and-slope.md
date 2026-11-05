@@ -11,6 +11,12 @@ provenance:
     model: "claude-fable-5-1"
     harness: "claude-code"
     at: 2026-11-05T03:19:50Z
+  revisions:
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-05T06:28:20Z
+      mode: "implement"
+      note: "Implemented EP-15"
 ---
 
 # Add time-pattern charts: calendar, punchcard, bump, and slope
@@ -46,22 +52,30 @@ pass.
 
 ## Progress
 
-- [ ] M1 — Calendar and punchcard: both kinds are registered, the calendar is offered for
+- [x] M1 — Calendar and punchcard: both kinds are registered, the calendar is offered for
   an ungrouped daily series of at least fourteen days and the punchcard for an ungrouped
   hourly series of at least two days, absent days and hours are blank, and the punchcard
   says how it combined weeks. Accepted when their transform tests pass and the
   `calendar-quarter` and `punchcard-hourly` screenshots have been read.
-- [ ] M2 — Bump: the kind is registered for grouped time series, ranks each bucket, breaks a
+- [x] M2 — Bump: the kind is registered for grouped time series, ranks each bucket, breaks a
   line where a group has no value, and labels each line at its end. Accepted when its tests
   pass and the `bump-sources` screenshots have been read.
-- [ ] M3 — Slope: the kind is registered, makes the explorer load the previous period, and
+- [x] M3 — Slope: the kind is registered, makes the explorer load the previous period, and
   draws one labelled line per group. Accepted when its tests pass, the `slope-sources`
   screenshots have been read, and `apps/web/e2e/explore/time-patterns.spec.ts` passes.
 
 
 ## Surprises & Discoveries
 
-(None yet.)
+- 2026-11-05: a line drawn only through present rows bridges a missing bucket, which would claim a
+  rank nobody answered. `toBump` still returns no row for an absent bucket, as its tests pin, and
+  the definition adds a null row for the line alone, so it breaks there and a lone point keeps its
+  dot.
+- 2026-11-05: a punchcard's "total" favours a weekday the range has more of: on `events.hourly`,
+  Wednesday and Thursday read darker because July 2026 has five of each. The rule is the one this
+  plan decided, and the caption's "up to 5 weeks" says so, but an analyst should read that caption.
+  An average of the hours observed would remove the effect for additive metrics if it proves
+  misleading; that is a decision for the owner, not a defect.
 
 
 ## Decision Log
@@ -93,7 +107,11 @@ pass.
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+Complete on 2026-11-05. A calendar lays a daily series out as weeks by weekday, a punchcard folds an
+hourly one by weekday and UTC hour and says how it combined weeks, a bump ranks grouped series with
+first place on top and breaks at gaps, and a slope compares each group across two periods, loading
+the previous one itself with the Compare switch still off. Each kind is offered only where its
+answer fits. Every picture was read in both themes, and no existing fixture changed.
 
 
 ## Context and Orientation
