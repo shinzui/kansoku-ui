@@ -78,7 +78,7 @@ export function paths(query: ParsedQuery): Answer {
 
   const points: Point[] = []
   let sources = [anchor]
-  let remaining = Math.round(between(400, 2000, query.seed, "paths", "users"))
+  let remaining = Math.round(between(400, 2000, query.seed, "paths", "users") * query.cohortScale)
   for (let step = 1; step <= steps; step += 1) {
     const candidates: Transition[] = []
     for (const [sourceIndex, from] of sources.entries()) {

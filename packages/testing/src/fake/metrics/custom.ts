@@ -31,7 +31,7 @@ function shapedSeries(
       : seriesPoints(
           query,
           {
-            level: between(200, 4000, query.seed, "custom"),
+            level: between(200, 4000, query.seed, "custom") * query.cohortScale,
             integer: aggregation !== "sum",
           },
           groups,

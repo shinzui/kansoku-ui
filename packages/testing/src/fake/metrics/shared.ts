@@ -1,7 +1,7 @@
 import { MAX_POINTS, type TimeGrain } from "@kansoku-ui/api"
 
 import { badRequest } from "../problems"
-import type { ParsedQuery } from "../query"
+import { fractionOf, type ParsedQuery } from "../query"
 import { rng } from "../seed"
 
 export interface Point {
@@ -157,6 +157,26 @@ export function seasonOf(bucket: string): number {
   return weekday === 0 || weekday === 6 ? WEEKEND_FACTOR : 1
 }
 
+const COHORT_GROUP_PREFIX = "cohort:"
+
+/** A group without its cohort keys: `in` and `out` are one group, split by the cohort's fraction. */
+function baseKeyOf(group: Group): string {
+  return JSON.stringify(
+    Object.entries(group).filter(([key]) => !key.startsWith(COHORT_GROUP_PREFIX)),
+  )
+}
+
+/** What a group's cohort keys leave of it: a cohort's fraction, or its complement. */
+function cohortShareOf(group: Group): number {
+  let share = 1
+  for (const [key, value] of Object.entries(group)) {
+    if (!key.startsWith(COHORT_GROUP_PREFIX)) continue
+    const fraction = fractionOf(key.slice(COHORT_GROUP_PREFIX.length))
+    share *= value === "in" ? fraction : 1 - fraction
+  }
+  return share
+}
+
 /** Stable group shares that sum to one. */
 export function sharesOf(seed: bigint, groups: readonly Group[]): number[] {
   const weights = groups.map((_, index) => 0.2 + rng(seed, "share", index))
@@ -192,17 +212,33 @@ export function seriesPoints(
   const buckets = bucketsOf(query.from, query.to, grain)
   assertWithinPoints(buckets.length * groups.length)
   const salt = options.salt ?? "series"
-  const shares = sharesOf(query.seed, groups)
+  // Cohort keys split a group rather than add one, so the noise, gaps, and shares are the
+  // unsplit group's, and `in` plus `out` is the total.
+  const baseIndexes = new Map<string, number>()
+  for (const group of groups) {
+    const key = baseKeyOf(group)
+    if (!baseIndexes.has(key)) baseIndexes.set(key, baseIndexes.size)
+  }
+  const baseGroups = [...baseIndexes.keys()].map((key) =>
+    Object.fromEntries(JSON.parse(key) as [string, GroupValue][]),
+  )
+  const shares = sharesOf(query.seed, baseGroups)
   const scale = grain === "hour" ? 1 / 24 : grain === "week" ? 7 : grain === "month" ? 30 : 1
-  const grouped = groups.some((group) => Object.keys(group).length > 0)
+  const grouped = baseGroups.some((group) => Object.keys(group).length > 0)
   const points: Point[] = []
   for (const [bucketIndex, bucket] of buckets.entries()) {
-    for (const [groupIndex, group] of groups.entries()) {
+    for (const group of groups) {
+      const groupIndex = baseIndexes.get(baseKeyOf(group)) ?? 0
       if (grouped && rng(query.seed, salt, "gap", bucketIndex, groupIndex) < 0.05) continue
       const noise = 0.85 + 0.3 * rng(query.seed, salt, "noise", bucketIndex, groupIndex)
       const value = options.shape
         ? options.shape(bucketIndex, bucket)
-        : options.level * scale * seasonOf(bucket) * noise * (shares[groupIndex] ?? 1)
+        : options.level *
+          scale *
+          seasonOf(bucket) *
+          noise *
+          (shares[groupIndex] ?? 1) *
+          cohortShareOf(group)
       points.push({
         bucket,
         group: { ...group, ...options.extraGroup },

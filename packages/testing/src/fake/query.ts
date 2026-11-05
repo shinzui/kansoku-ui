@@ -10,7 +10,7 @@ import {
 } from "@kansoku-ui/api"
 
 import { badRequest } from "./problems"
-import { canonicalQuery, fnv1a64 } from "./seed"
+import { canonicalQuery, fnv1a64, rng } from "./seed"
 
 /** A parsed request: everything a route module needs, and the seed of its synthetic answer. */
 export interface ParsedQuery {
@@ -23,6 +23,66 @@ export interface ParsedQuery {
   filters: FilterGroup[]
   includeBots: boolean
   seed: bigint
+  /** The share of the population cohort filters leave; 1 without any. */
+  cohortScale: number
+}
+
+/** A cohort's stable share of everyone, derived from its id alone. */
+export function fractionOf(id: string): number {
+  return 0.15 + 0.45 * rng(fnv1a64(id), "cohort-fraction")
+}
+
+const COHORT_GROUP_PREFIX = "cohort:"
+
+const isCohortFilter = (group: FilterGroup) =>
+  group.terms.length > 0 && group.terms.every((term) => term.dimension === "cohort")
+
+/**
+ * What a cohort leaves out of the seed: a filtered or split answer starts from the unfiltered one,
+ * so a cohort is never larger than everyone and `in` plus `out` is the total.
+ */
+function seedParams(params: URLSearchParams, filters: readonly FilterGroup[]): URLSearchParams {
+  const seeded = new URLSearchParams(params)
+  seeded.delete("filter")
+  for (const [index, text] of params.getAll("filter").entries()) {
+    const group = filters[index]
+    if (group && !isCohortFilter(group)) seeded.append("filter", text)
+  }
+  const groupBy = params.get("groupBy")
+  if (groupBy !== null) {
+    const kept = groupBy.split(",").filter((name) => !name.startsWith(COHORT_GROUP_PREFIX))
+    if (kept.length > 0) seeded.set("groupBy", kept.join(","))
+    else seeded.delete("groupBy")
+  }
+  return seeded
+}
+
+function cohortScaleOf(filters: readonly FilterGroup[]): number {
+  let scale = 1
+  for (const group of filters) {
+    if (!isCohortFilter(group)) continue
+    for (const term of group.terms) {
+      if (term.op !== "eq" && term.op !== "neq") continue
+      const fraction = fractionOf(String(term.value))
+      scale *= term.op === "eq" ? fraction : 1 - fraction
+    }
+  }
+  return scale
+}
+
+/** Every cohort a query names, to refuse one that does not exist as kansoku does. */
+export function referencedCohorts(query: ParsedQuery): string[] {
+  const named = query.groupBy
+    .filter((name) => name.startsWith(COHORT_GROUP_PREFIX))
+    .map((name) => name.slice(COHORT_GROUP_PREFIX.length))
+  for (const group of query.filters) {
+    for (const term of group.terms) {
+      if (term.dimension !== "cohort") continue
+      if (Array.isArray(term.value)) named.push(...term.value.map(String))
+      else if (term.value !== undefined) named.push(String(term.value))
+    }
+  }
+  return [...new Set(named)]
 }
 
 const COMMON = ["from", "to"]
@@ -165,6 +225,7 @@ export function parseQuery(route: MetricRoute, params: URLSearchParams): ParsedQ
       )
     }
   }
+  const filters = parseFilters(params.getAll("filter"))
   return {
     route,
     params,
@@ -172,9 +233,10 @@ export function parseQuery(route: MetricRoute, params: URLSearchParams): ParsedQ
     to,
     timeGrain: parseGrain(route, params.get("timeGrain")),
     groupBy: parseGroupBy(params.get("groupBy")),
-    filters: parseFilters(params.getAll("filter")),
+    filters,
     includeBots: parseBoolean(params.get("includeBots"), "includeBots"),
-    seed: fnv1a64(canonicalQuery(route, params)),
+    seed: fnv1a64(canonicalQuery(route, seedParams(params, filters))),
+    cohortScale: cohortScaleOf(filters),
   }
 }
 

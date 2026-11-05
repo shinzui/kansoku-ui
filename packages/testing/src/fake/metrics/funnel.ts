@@ -73,7 +73,9 @@ export function funnelPoints(query: ParsedQuery, shape: FunnelShape = {}): Point
   const points: Point[] = []
   for (const [groupIndex, group] of groups.entries()) {
     const shared = { ...group, ...shape.extraGroup }
-    const entries = Math.round(between(400, 2000, query.seed, salt, "entries", groupIndex))
+    const entries = Math.round(
+      between(400, 2000, query.seed, salt, "entries", groupIndex) * query.cohortScale,
+    )
     let reach = Math.round(entries * between(0.7, 0.95, query.seed, salt, "first", groupIndex))
     if (measure === "count") {
       for (const [index, step] of steps.entries()) {

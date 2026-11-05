@@ -4,7 +4,7 @@ import { METRIC_ROUTES, type MetricRoute } from "@kansoku-ui/api"
 
 import { answerMetric } from "./metrics"
 import { badRequest, json, Problem, RelayFault } from "./problems"
-import { parseQuery } from "./query"
+import { parseQuery, referencedCohorts } from "./query"
 import { catalogResponse } from "./schemas"
 import { canonicalQuery, fnv1a64, rng } from "./seed"
 import { paginate, Store } from "./store"
@@ -227,6 +227,7 @@ export function createFakeHandler(
         throw badRequest("query_resource_limit", "the query exceeded its execution budget")
       }
       const query = parseQuery(route, url.searchParams)
+      for (const id of referencedCohorts(query)) store.getCohort(id)
       return json(answerMetric(query, (name) => store.findDefinitionByName(name)))
     }
 

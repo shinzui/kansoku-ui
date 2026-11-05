@@ -11,6 +11,12 @@ provenance:
     model: "claude-fable-5-1"
     harness: "claude-code"
     at: 2026-11-05T03:19:50Z
+  revisions:
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-05T05:44:05Z
+      mode: "implement"
+      note: "Implemented EP-12"
 ---
 
 # Compare saved cohorts in the explorer and add cohort profile charts
@@ -45,7 +51,7 @@ two new specs.
 
 ## Progress
 
-- [ ] M1 — The fake tells a coherent cohort story: a cohort filter yields a subset (never
+- [x] M1 — The fake tells a coherent cohort story: a cohort filter yields a subset (never
   more than the unfiltered answer), `eq` and `neq` add up to the whole, grouping by a cohort
   splits by the same fraction, and a metric query naming an unknown cohort answers
   `cohort_not_found`. Accepted when the new cases in

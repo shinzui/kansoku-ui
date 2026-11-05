@@ -17,6 +17,7 @@ import {
   PROBLEM_REQUESTS,
   SUCCESS_REQUESTS,
 } from "../scripts/requests"
+import { fractionOf } from "./query"
 import { createFakeHandler, type FakeHandler } from "./server"
 
 const TOKEN = "ksk_s_secret_token"
@@ -493,5 +494,115 @@ describe("schema catalog", () => {
     const catalog = schemaCatalog.parse(await response.json())
     expect(catalog.catalogVersion).toBe(4)
     expect(Object.keys(catalog.events)).toContain("page_view")
+  })
+})
+
+describe("a cohort's coherent story", () => {
+  async function cohortOf(name: string): Promise<string> {
+    const response = await call("/cohorts", {
+      method: "POST",
+      body: JSON.stringify({ ...FIXTURE_COHORTS.static, name }),
+      headers: { "Content-Type": "application/json" },
+    })
+    return ((await response.json()) as Cohort).id
+  }
+  async function points(path: string) {
+    const response = await call(path)
+    expect(response.status).toBe(200)
+    return metricResult.parse(await response.json()).points
+  }
+  const filter = (op: string, id: string) => `filter=${encodeURIComponent(`cohort:${op}:${id}`)}`
+  const byBucket = (rows: { bucket: string | null; value: number }[]) =>
+    new Map(rows.map((row) => [row.bucket, row.value]))
+
+  it("keeps a filtered answer at or below the unfiltered one, at every bucket", async () => {
+    const id = await cohortOf("subset")
+    const all = byBucket(await points(`/metrics/events?${RANGE}`))
+    const some = await points(`/metrics/events?${RANGE}&${filter("eq", id)}`)
+    expect(some).toHaveLength(all.size)
+    for (const row of some) {
+      expect(row.value).toBeLessThanOrEqual(all.get(row.bucket) ?? 0)
+      expect(row.value).toBeGreaterThan(0)
+    }
+  })
+
+  it("adds eq and neq up to the whole, within rounding", async () => {
+    const id = await cohortOf("whole")
+    const all = await points(`/metrics/events?${RANGE}`)
+    const inside = byBucket(await points(`/metrics/events?${RANGE}&${filter("eq", id)}`))
+    const outside = byBucket(await points(`/metrics/events?${RANGE}&${filter("neq", id)}`))
+    for (const row of all) {
+      const sum = (inside.get(row.bucket) ?? 0) + (outside.get(row.bucket) ?? 0)
+      expect(Math.abs(sum - row.value)).toBeLessThanOrEqual(1)
+    }
+  })
+
+  it("splits a grouping by the cohort's own fraction, adding up to the whole", async () => {
+    const id = await cohortOf("split")
+    const rows = await points(`/metrics/users?${RANGE}&groupBy=cohort:${id}`)
+    const total = (value: string) =>
+      rows
+        .filter((row) => row.group[`cohort:${id}`] === value)
+        .reduce((sum, row) => sum + row.value, 0)
+    const share = total("in") / (total("in") + total("out"))
+    expect(Math.abs(share - fractionOf(id))).toBeLessThan(0.02)
+    const whole = await points(`/metrics/users?${RANGE}`)
+    const sum = whole.reduce((all, row) => all + row.value, 0)
+    expect(Math.abs(total("in") + total("out") - sum)).toBeLessThanOrEqual(whole.length)
+  })
+
+  it("agrees between a filter and a grouping, whichever way it was asked", async () => {
+    const id = await cohortOf("agrees")
+    const filtered = await points(`/metrics/users?${RANGE}&${filter("eq", id)}`)
+    const grouped = await points(`/metrics/users?${RANGE}&groupBy=cohort:${id}`)
+    const inside = grouped.filter((row) => row.group[`cohort:${id}`] === "in")
+    expect(inside.map((row) => row.value)).toEqual(filtered.map((row) => row.value))
+  })
+
+  it("gives one point per group for a one-day rolling window split by a cohort", async () => {
+    const id = await cohortOf("overlap")
+    const rows = await points(
+      `/metrics/users?from=2026-07-01&to=2026-07-02&window=rolling30&groupBy=cohort:${id}`,
+    )
+    expect(rows.map((row) => row.group[`cohort:${id}`])).toEqual(["in", "out"])
+  })
+
+  it("makes a filtered funnel's first step no larger than the unfiltered one", async () => {
+    const id = await cohortOf("funnel")
+    const steps = "steps=signup_started,signup_completed"
+    const first = (rows: { group: Record<string, string | null>; value: number }[]) =>
+      rows.find((row) => row.group.index === "1")?.value ?? Number.NaN
+    const all = first(await points(`/metrics/funnel?${RANGE}&${steps}`))
+    const some = first(await points(`/metrics/funnel?${RANGE}&${steps}&${filter("eq", id)}`))
+    expect(some).toBeLessThanOrEqual(all)
+  })
+
+  it("does not let a cohort change another dimension's split", async () => {
+    const id = await cohortOf("two")
+    const rows = await points(`/metrics/events?${RANGE}&groupBy=source,cohort:${id}`)
+    const plain = await points(`/metrics/events?${RANGE}&groupBy=source`)
+    const totalOf = (source: string, list: typeof rows) =>
+      list.filter((row) => row.group.source === source).reduce((sum, row) => sum + row.value, 0)
+    const buckets = new Set(plain.map((row) => row.bucket)).size
+    expect(Math.abs(totalOf("web", rows) - totalOf("web", plain))).toBeLessThanOrEqual(buckets)
+  })
+
+  it("answers cohort_not_found for a cohort that does not exist", async () => {
+    const unknown = "00000000-0000-4000-8000-00000000dead"
+    expect(await codeOf(await call(`/metrics/events?${RANGE}&${filter("eq", unknown)}`), 404)).toBe(
+      "cohort_not_found",
+    )
+    expect(
+      await codeOf(await call(`/metrics/events?${RANGE}&groupBy=cohort:${unknown}`), 404),
+    ).toBe("cohort_not_found")
+  })
+
+  it("derives a cohort's fraction from its id alone, within its documented range", () => {
+    const first = fractionOf("a")
+    expect(fractionOf("a")).toBe(first)
+    for (const id of ["a", "b", "c", "d", "e", "f"]) {
+      expect(fractionOf(id)).toBeGreaterThanOrEqual(0.15)
+      expect(fractionOf(id)).toBeLessThan(0.6)
+    }
   })
 })

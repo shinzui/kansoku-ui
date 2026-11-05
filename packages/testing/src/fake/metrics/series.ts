@@ -12,7 +12,7 @@ import {
 } from "./shared"
 
 const level = (query: ParsedQuery, low = 300, high = 1800) =>
-  between(low, high, query.seed, "level")
+  between(low, high, query.seed, "level") * query.cohortScale
 
 export function events(query: ParsedQuery): Answer {
   return { metric: "events", points: seriesPoints(query, { level: level(query) }) }

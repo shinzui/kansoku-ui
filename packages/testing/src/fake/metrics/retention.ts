@@ -48,7 +48,9 @@ export function retention(query: ParsedQuery): Answer {
     for (const [groupIndex, group] of groups.entries()) {
       // Segments retain differently, or a chart comparing them would have nothing to show.
       const segment = groups.length > 1 ? between(0.7, 1.3, query.seed, "segment", groupIndex) : 1
-      const size = Math.round(between(40, 400, query.seed, "size", cohortIndex, groupIndex))
+      const size = Math.round(
+        between(40, 400, query.seed, "size", cohortIndex, groupIndex) * query.cohortScale,
+      )
       points.push({ bucket: null, group: { ...group, cohort, offset: "0" }, value: size })
       for (const offset of offsets) {
         if (!(cumulative ? mature(horizon) : mature(offset))) continue

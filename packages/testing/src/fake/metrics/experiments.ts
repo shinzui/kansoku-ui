@@ -31,7 +31,7 @@ function exposures(query: ParsedQuery, selected: readonly string[]): Answer {
   )
   const points = seriesPoints(
     query,
-    { level: between(200, 900, query.seed, "exposures"), salt: "exposures" },
+    { level: between(200, 900, query.seed, "exposures") * query.cohortScale, salt: "exposures" },
     groups,
   )
   return { metric: "experiment_exposures", points }
@@ -45,7 +45,9 @@ function diagnostics(query: ParsedQuery, selected: readonly string[]): Answer {
   for (const [bucketIndex, bucket] of buckets.entries()) {
     for (const [experimentIndex, experiment] of selected.entries()) {
       const salt = [bucketIndex, experimentIndex] as const
-      const exposed = Math.round(between(200, 900, query.seed, "exposed", ...salt))
+      const exposed = Math.round(
+        between(200, 900, query.seed, "exposed", ...salt) * query.cohortScale,
+      )
       const share = between(0.4, 0.6, query.seed, "assignment", ...salt)
       const measure = (name: string, variant: string | null, value: number): Point => ({
         bucket,
@@ -88,7 +90,9 @@ export function experimentsConversion(query: ParsedQuery): Answer {
   for (const [groupIndex, group] of groups.entries()) {
     for (const [variantIndex, variant] of VARIANTS.entries()) {
       const salt = [groupIndex, variantIndex] as const
-      const exposed = Math.round(between(200, 900, query.seed, "exposed", ...salt))
+      const exposed = Math.round(
+        between(200, 900, query.seed, "exposed", ...salt) * query.cohortScale,
+      )
       const converted = Math.round(exposed * between(0.05, 0.3, query.seed, "converted", ...salt))
       const row = (measure: string, value: number): Point => ({
         bucket: null,
