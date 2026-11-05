@@ -179,6 +179,94 @@ const sourcePoint = (bucket: string, source: string, value: number) => ({
   value,
 })
 
+describe("a small count's axis", () => {
+  const axisLabels = (container: HTMLElement) =>
+    [...container.querySelectorAll("svg text")].map((label) => label.textContent ?? "")
+
+  it("starts a line at zero, with whole ticks", () => {
+    const result: MetricResult = {
+      metric: "members",
+      points: [sourcePoint("2026-07-01", "a", 1), sourcePoint("2026-07-02", "a", 2)].map(
+        (point) => ({ ...point, group: {} }),
+      ),
+    }
+    const { container } = render(<MetricChart result={result} kind="line" grain="day" />)
+    const labels = axisLabels(container)
+    expect(labels).toEqual(expect.arrayContaining(["0", "1", "2"]))
+    expect(labels).not.toContain("0.5")
+    expect(labels).not.toContain("1.5")
+  })
+
+  it("gives a bar's value axis whole ticks", () => {
+    const result: MetricResult = {
+      metric: "members",
+      points: [
+        { bucket: null, group: { country_code: "US" }, value: 2 },
+        { bucket: null, group: { country_code: "CA" }, value: 1 },
+      ],
+    }
+    const { container } = render(<MetricChart result={result} kind="bar" />)
+    const labels = axisLabels(container)
+    expect(labels).toEqual(expect.arrayContaining(["0", "1", "2"]))
+    expect(labels).not.toContain("1.5")
+  })
+
+  it("leaves fractional values their fractional ticks", () => {
+    const result: MetricResult = {
+      metric: "average",
+      points: [
+        { bucket: null, group: { country_code: "US" }, value: 1.5 },
+        { bucket: null, group: { country_code: "CA" }, value: 0.5 },
+      ],
+    }
+    const { container } = render(<MetricChart result={result} kind="bar" />)
+    expect(axisLabels(container).some((label) => label.includes("."))).toBe(true)
+  })
+})
+
+describe("a day nobody answered for", () => {
+  it("makes room on a band axis and draws nothing there", () => {
+    const result: MetricResult = {
+      metric: "events",
+      points: [
+        { bucket: "2026-07-01", group: {}, value: 5 },
+        { bucket: "2026-07-04", group: {}, value: 5 },
+      ],
+    }
+    const { container } = render(<MetricChart result={result} kind="column" grain="day" />)
+    expect(count(container, ".ts-chart__bar rect")).toBe(2)
+    expect(
+      [...container.querySelectorAll("svg text")].some((label) => label.textContent === "Jul 2"),
+    ).toBe(true)
+  })
+
+  it("breaks a line instead of bridging it", () => {
+    const line = (grain?: "day") => {
+      const { container, unmount } = render(
+        <MetricChart
+          result={{
+            metric: "events",
+            points: [
+              { bucket: "2026-07-01", group: {}, value: 5 },
+              { bucket: "2026-07-02", group: {}, value: 6 },
+              { bucket: "2026-07-05", group: {}, value: 7 },
+              { bucket: "2026-07-06", group: {}, value: 8 },
+            ],
+          }}
+          kind="line"
+          {...(grain ? { grain } : {})}
+        />,
+      )
+      const paths = [...container.querySelectorAll("svg path")].map(
+        (path) => path.getAttribute("d") ?? "",
+      )
+      unmount()
+      return paths.reduce((moves, d) => moves + (d.match(/M/g)?.length ?? 0), 0)
+    }
+    expect(line("day")).toBeGreaterThan(line())
+  })
+})
+
 describe("gaps in a column chart", () => {
   it("keeps buckets in time order when the top series misses the first one", () => {
     const result: MetricResult = {

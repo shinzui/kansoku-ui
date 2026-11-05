@@ -164,12 +164,10 @@ export function MetricChart({
   const [selected, setSelected] = useState<string | null>(null)
   const [brushed, setBrush] = useState<BrushState | null>(null)
   const brush = brushed?.result === result ? brushed : null
+  // From the series, which hold the buckets nobody answered for; every series has the same ones.
   const buckets = useMemo(
-    () =>
-      [...new Set(result.points.map((point) => point.bucket).filter(isDefined))].toSorted(
-        (left, right) => parseBucket(left).getTime() - parseBucket(right).getTime(),
-      ),
-    [result],
+    () => (raw[0]?.points ?? []).map((point) => point.bucket).filter(isDefined),
+    [raw],
   )
 
   const chartHeight = kindDefinition.height?.(result, height) ?? height

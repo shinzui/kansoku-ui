@@ -28,6 +28,43 @@ describe("toSeries", () => {
     expect(zeros[1]?.points.map((point) => point.value)).toEqual([5, 0])
   })
 
+  it.each([
+    ["day", ["2026-07-30", "2026-08-02"], ["2026-07-30", "2026-07-31", "2026-08-01", "2026-08-02"]],
+    ["week", ["2026-07-06", "2026-07-20"], ["2026-07-06", "2026-07-13", "2026-07-20"]],
+    ["month", ["2026-01-01", "2026-03-01"], ["2026-01-01", "2026-02-01", "2026-03-01"]],
+    [
+      "hour",
+      ["2026-07-01 22:00:00", "2026-07-02 00:00:00"],
+      ["2026-07-01 22:00:00", "2026-07-01 23:00:00", "2026-07-02 00:00:00"],
+    ],
+  ] as const)("gives a %s nobody answered for a gap of its own", (grain, present, expected) => {
+    const result: MetricResult = {
+      metric: "events",
+      points: present.map((bucket) => ({ bucket, group: {}, value: 3 })),
+    }
+    const [series] = toSeries(result, { grain })
+    expect(series?.points.map((point) => point.bucket)).toEqual(expected)
+    expect(series?.points.map((point) => point.value)).toEqual(
+      expected.map((bucket) => (present.some((one) => one === bucket) ? 3 : null)),
+    )
+  })
+
+  it("adds no bucket without a grain, and keeps an all-time bucket first", () => {
+    const result: MetricResult = {
+      metric: "events",
+      points: [
+        { bucket: "2026-07-03", group: {}, value: 1 },
+        { bucket: "2026-07-01", group: {}, value: 2 },
+        { bucket: null, group: {}, value: 3 },
+      ],
+    }
+    expect(toSeries(result)[0]?.points.map((point) => point.bucket)).toEqual([
+      null,
+      "2026-07-01",
+      "2026-07-03",
+    ])
+  })
+
   it("sorts buckets by time, whatever order they arrive in", () => {
     const shuffled = { ...twoGroups, points: twoGroups.points.toReversed() }
     const [web] = toSeries(shuffled)

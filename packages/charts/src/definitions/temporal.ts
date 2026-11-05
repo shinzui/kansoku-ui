@@ -89,6 +89,11 @@ export function temporalMarks(
   switch (kind) {
     case "line":
       return [
+        // Invisible, so the axis infers zero and still fits every overlay: a count fitted to its
+        // own range would draw its lowest value on the floor, as if it were none.
+        ...(context.valueKind === "count"
+          ? [ruleY([{ value: 0 }], { y: "value", strokeOpacity: 0 })]
+          : []),
         lineY(rows, { x: "date", y: "value", key: "rowKey", ...colored, ...muted }),
         ...(context.options.points
           ? [dot(rows, { x: "date", y: "value", key: "rowKey", r: 2.5, ...colored })]
@@ -189,13 +194,17 @@ function dataLabels(rows: readonly SeriesRow[], context: DefinitionContext) {
   ]
 }
 
-function scalesOf(kind: TemporalKind, context: DefinitionContext) {
+function scalesOf(
+  kind: TemporalKind,
+  context: DefinitionContext,
+  rows: readonly SeriesRow[] = context.rows,
+) {
   const { grain, valueKind } = context
   const y = {
     scale: scaleLinear,
     nice: true,
     grid: true,
-    axis: valueTicks(isNormalized(kind) ? "ratio" : valueKind),
+    axis: isNormalized(kind) ? valueTicks("ratio") : valueTicks(valueKind, rows),
   }
   return isBand(kind)
     ? {
@@ -332,7 +341,8 @@ export function temporalDefinition(kind: TemporalKind, context: DefinitionContex
                 context,
               ),
             ],
-            scales: scalesOf(kind, context),
+            // A cell's scales are its own, so its ticks answer to its own rows.
+            scales: scalesOf(kind, context, cell),
           }),
         }),
       ],

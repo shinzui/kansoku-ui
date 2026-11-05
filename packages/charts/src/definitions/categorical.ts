@@ -107,7 +107,7 @@ export function barDefinition(context: DefinitionContext) {
         : []),
     ],
     scales: {
-      x: { scale: scaleLinear, nice: true, grid: true, axis: valueTicks(valueKind) },
+      x: { scale: scaleLinear, nice: true, grid: true, axis: valueTicks(valueKind, context.rows) },
       y: {
         scale: () => scaleBand<string>().padding(0.2),
         // A long name would take the plot's width from the bars; the tooltip has all of it.

@@ -39,13 +39,49 @@ export function seriesKeyOf(group: Record<string, string | null>, keys: readonly
   return keys.map((key) => groupValueLabel(group[key] ?? null)).join(SEPARATOR)
 }
 
-function sortedBuckets(result: MetricResult): (string | null)[] {
+function bucketAfter(date: Date, grain: TimeGrain): Date {
+  switch (grain) {
+    case "hour":
+      return new Date(date.getTime() + 3_600_000)
+    case "day":
+      return new Date(date.getTime() + 86_400_000)
+    case "week":
+      return new Date(date.getTime() + 7 * 86_400_000)
+    case "month":
+      return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1))
+  }
+}
+
+/**
+ * Every bucket from the first to the last. A real answer omits a bucket with no data, which a line
+ * would bridge and a band axis would close up; with its bucket present, it reads as absent.
+ */
+function withAbsentBuckets(buckets: readonly string[], grain: TimeGrain): string[] {
+  const [first] = buckets
+  const last = buckets.at(-1)
+  if (first === undefined || last === undefined) return []
+  const end = parseBucket(last).getTime()
+  const all = new Set(buckets)
+  for (
+    let date = bucketAfter(parseBucket(first), grain);
+    date.getTime() < end;
+    date = bucketAfter(date, grain)
+  ) {
+    const iso = date.toISOString()
+    // In the shape the answer uses, so a present bucket is not also added as a new one.
+    all.add(first.length > 10 ? `${iso.slice(0, 10)} ${iso.slice(11, 19)}` : iso.slice(0, 10))
+  }
+  return [...all].toSorted(
+    (left, right) => parseBucket(left).getTime() - parseBucket(right).getTime(),
+  )
+}
+
+function sortedBuckets(result: MetricResult, grain?: TimeGrain): (string | null)[] {
   const seen = new Set<string | null>(result.points.map((point) => point.bucket))
-  return [...seen].toSorted((left, right) => {
-    if (left === null) return -1
-    if (right === null) return 1
-    return parseBucket(left).getTime() - parseBucket(right).getTime()
-  })
+  const dated = [...seen]
+    .filter((bucket): bucket is string => bucket !== null)
+    .toSorted((left, right) => parseBucket(left).getTime() - parseBucket(right).getTime())
+  return [...(seen.has(null) ? [null] : []), ...(grain ? withAbsentBuckets(dated, grain) : dated)]
 }
 
 function foldedSeries(
@@ -82,7 +118,7 @@ function foldedSeries(
  */
 export function toSeries(result: MetricResult, options: ToSeriesOptions = {}): Series[] {
   const keys = options.groupBy ?? groupKeysOf(result)
-  const buckets = sortedBuckets(result)
+  const buckets = sortedBuckets(result, options.grain)
   const fill = options.fillMissing === "zero" ? 0 : null
   const byKey = new Map<
     string,

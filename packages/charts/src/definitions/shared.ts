@@ -70,9 +70,26 @@ export function rowsOf(series: readonly Series[]): SeriesRow[] {
   )
 }
 
-export const valueTicks = (kind: ValueKind) => ({
-  ticks: { format: (value: unknown) => formatValue(Number(value), kind) },
-})
+/** Past this, an axis's own ticks are whole already, and asking for more would only crowd it. */
+const SMALL_COUNT = 10
+
+/**
+ * An axis's ticks, formatted for its kind. Pass `rows` only on an axis that includes zero: a small
+ * count of whole numbers then gets whole ticks, because asking for no more ticks than the highest
+ * value rules out a step below one.
+ */
+export const valueTicks = (kind: ValueKind, rows?: readonly { value: number | null }[]) => {
+  const values = (rows ?? []).flatMap((row) => (row.value === null ? [] : [row.value]))
+  const top = Math.max(1, ...values)
+  const smallAndWhole =
+    kind === "count" && values.length > 0 && top <= SMALL_COUNT && values.every(Number.isInteger)
+  return {
+    ticks: {
+      ...(smallAndWhole ? { count: top } : {}),
+      format: (value: unknown) => formatValue(Number(value), kind),
+    },
+  }
+}
 
 /** Horizontal rules, each with its label placed above the rule at `labelX`. */
 export function referenceMarks<X>(options: ChartOptions, labelX: X | undefined) {
