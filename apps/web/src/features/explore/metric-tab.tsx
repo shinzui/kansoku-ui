@@ -72,6 +72,7 @@ function MetricTab({ tab, update }: TabKindProps<MetricTabState>) {
         state={state}
         query={query}
         result={result}
+        parts={parts}
         failures={
           problems.length > 0
             ? []

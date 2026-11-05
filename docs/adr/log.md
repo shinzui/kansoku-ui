@@ -1,6 +1,7 @@
 # Bundle Update Log
 
 ## 2026-11-05
+* **Update**: ADR-3: paired panels are how this UI shows measures with different units
 * **Update**: ADR-8: a cohort series says when membership was judged, and the two recipes that answer composition and overlap
 * **Update**: ADR-3: a kind is a registered definition declared against result shapes, a chart fed by several answers receives one composed result, and reductionOf is the one rule for collapsing a series
 * **Addition**: ADR-8: A chart may combine several aggregate answers, which narrows ADR-7's exclusion of two-metric scatters

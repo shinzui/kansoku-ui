@@ -3,6 +3,7 @@ import type { ComponentType } from "react"
 
 import { analysisKinds } from "./definitions/analysis"
 import { categoricalKinds } from "./definitions/categorical"
+import { multiMeasureKinds } from "./definitions/panels"
 import type { DrawContext } from "./definitions/shared"
 import { temporalKinds } from "./definitions/temporal"
 import { valueKinds } from "./definitions/values"
@@ -82,6 +83,7 @@ export const KIND_DEFINITIONS: ChartKindDefinition[] = [
   ...temporalKinds,
   ...categoricalKinds,
   ...analysisKinds,
+  ...multiMeasureKinds,
   ...valueKinds,
 ]
 

@@ -7,6 +7,7 @@ import {
   groupValueLabel,
   isStructuralKey,
   keyLabel,
+  METRIC_PART_KEY,
   seriesKeyOf,
 } from "@kansoku-ui/charts"
 import { Button } from "@kansoku-ui/ui/components/button"
@@ -78,15 +79,20 @@ function PointSheet({ entityRef, close }: SheetProps) {
     )
   }
   const dimensions = Object.keys(point.group).filter((key) => !isStructuralKey(key))
+  const route = isCoveredRoute(state.route) ? state.route : "events"
+  const measure =
+    state.route === "sessions" || state.route === "acquisition" ? state.measure : undefined
+  // A metric part has its own units; everything else is in the tab's.
+  const metricPart = parts.find(
+    (part) => part.partKey === METRIC_PART_KEY && part.label === point.group[METRIC_PART_KEY],
+  )
+  const valueKind = metricPart?.valueKind ?? valueKindFor(route, measure)
   const cohortPart = parts.find(
     (part) =>
       part.partKey === COHORT_PART_KEY &&
       part.id !== "everyone" &&
       part.label === point.group[COHORT_PART_KEY],
   )
-  const route = isCoveredRoute(state.route) ? state.route : "events"
-  const measure =
-    state.route === "sessions" || state.route === "acquisition" ? state.measure : undefined
   return (
     <>
       <SheetHeader>
@@ -101,7 +107,7 @@ function PointSheet({ entityRef, close }: SheetProps) {
           </div>
         ))}
         <dt className="text-muted-foreground">Value</dt>
-        <dd data-testid="point-value">{formatValue(point.value, valueKindFor(route, measure))}</dd>
+        <dd data-testid="point-value">{formatValue(point.value, valueKind)}</dd>
       </dl>
       <div className="flex flex-col items-start gap-2 px-4">
         {cohortPart ? (

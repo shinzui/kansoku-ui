@@ -22,6 +22,8 @@ export const CHART_KINDS = [
   "retention-trend",
   "flow",
   "variants",
+  "panels",
+  "scatter",
 ] as const
 
 export type ChartKind = (typeof CHART_KINDS)[number]

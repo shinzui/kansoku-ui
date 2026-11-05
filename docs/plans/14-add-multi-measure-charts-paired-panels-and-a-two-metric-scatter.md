@@ -11,6 +11,12 @@ provenance:
     model: "claude-fable-5-1"
     harness: "claude-code"
     at: 2026-11-05T03:19:50Z
+  revisions:
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-05T06:10:02Z
+      mode: "implement"
+      note: "Implemented EP-14"
 ---
 
 # Add multi-measure charts: paired panels and a two-metric scatter
@@ -49,28 +55,57 @@ rate measure, and switch between Panels and Scatter.
 
 ## Progress
 
-- [ ] M1 — Prototype (kept or discarded on stated criteria): a stickiness answer drawn as two
+- [x] M1 — Prototype (kept or discarded on stated criteria): a stickiness answer drawn as two
   vertically stacked panels with independent y-axes and one shared time axis, by the first of
   three mechanisms that meets every criterion. Accepted when the chosen mechanism and the
   evidence are recorded in the Decision Log.
-- [ ] M2 — The `panels` kind: registered, the default for stickiness, with per-series value
+- [x] M2 — The `panels` kind: registered, the default for stickiness, with per-series value
   kinds; the explorer passes the stickiness ratio as a ratio. Accepted when its unit tests
   pass, the `panels-stickiness` screenshots have been read, and a Stickiness tab opens in
   panels.
-- [ ] M3 — Metrics composition in the explorer: "Compare → Metrics" adds up to two metrics,
+- [x] M3 — Metrics composition in the explorer: "Compare → Metrics" adds up to two metrics,
   each a panel; an incompatible metric is refused with a reason. Accepted when
   `apps/web/e2e/explore/multi-measure.spec.ts` passes its panels cases.
-- [ ] M4 — The `scatter` kind: registered for two composed metrics and one dimension, with
+- [x] M4 — The `scatter` kind: registered for two composed metrics and one dimension, with
   labelled reductions on both axes. Accepted when its unit tests, its screenshots, and the
   spec's scatter case pass.
 
 
 ## Surprises & Discoveries
 
-(None yet.)
+- 2026-11-05: as first written, the control could not reach the plan's own flow. On a Sessions tab,
+  choosing Sessions as the added metric was refused as identical to the base before its Bounce rate
+  measure could be picked. `firstDistinctVariant` now lands a route on its first form that differs.
+- 2026-11-05: the fake gave every group the same bounce rate per bucket, so a scatter of channels
+  drew a vertical stack. It now varies a grouped measure per group; an ungrouped answer's values are
+  untouched, and `sessions.bounce-rate.json` stayed byte-identical.
+- 2026-11-05: the stickiness ratio panel draws a flat line on the fixture, because the fake derives
+  rolling from daily by one constant. The panel is right; the fixture must stay byte-identical, so
+  this stays until a real kansoku shows it moving at the release gate.
 
 
 ## Decision Log
+
+- Decision: Panels are built on the `facet` mark, with one column, a fixed margin per cell, and the
+  interactive legend on the outer definition. `composeViews` and separate hosts were not needed.
+  Rationale: M1's prototype met every criterion: one column at full width; a y-axis per panel in its
+  own value kind; time axes aligned to the pixel, which a fixed left margin guarantees where an
+  automatic one fitted to each panel's ticks would not (`multi-measure.spec.ts` measures it); a
+  tooltip in the hovered panel; the legend toggling a series in whichever panel holds it; and one SVG
+  through `serializeSvg`. A facet's child takes `color` itself, static, and hidden series are removed
+  from its rows, because the outer legend's visibility does not reach into cells.
+  Date: 2026-11-05
+
+- Decision: Only the last panel draws the time axis.
+  Rationale: One axis at the foot of the stack is what "shared" means, and the upper panels get the
+  height back. It follows whichever panel is last when the legend hides a whole panel.
+  Date: 2026-11-05
+
+- Decision: `custom` cannot be added as a metric, beside the three the plan names.
+  Rationale: A custom variant needs events or a saved metric to be valid, and `RouteOptions` has no
+  controls for those. The slot's schema still carries the fields, so a later plan can add the control
+  without changing any shipped URL.
+  Date: 2026-11-05
 
 - Decision: Measures with different units are drawn in separate panels on a shared time
   axis, never on two y-axes of one plot.
@@ -106,7 +141,15 @@ rate measure, and switch between Panels and Scatter.
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+Complete on 2026-11-05. Stickiness opens in two panels, the two counts above and the ratio below as
+a percentage. "Compare → Metrics" adds up to two metrics as panels over the tab's own range, grain,
+grouping, and filters, and refuses one its grain cannot draw or that is already on the chart, saying
+why. With one dimension, Scatter draws a dot per value, each axis naming its reduction, as in
+"Sessions (total)" and "Bounce rate (daily average)". `ADR-3` now names paired panels as how this UI
+shows measures with different units.
+
+The mechanism question took one prototype, and `facet` answered it. Every new picture was read in
+both themes.
 
 
 ## Context and Orientation

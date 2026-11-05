@@ -56,7 +56,16 @@ export function sessions(query: ParsedQuery): Answer {
   const points = seriesPoints(query, {
     level: 1,
     integer: false,
-    shape: (index) => between(low as number, high as number, query.seed, "measure", index),
+    // Groups differ, or a chart comparing them would have nothing to show; an ungrouped answer
+    // has one group, whose values stay exactly what they were.
+    shape: (index, _bucket, groupIndex) =>
+      Math.min(
+        high as number,
+        between(low as number, high as number, query.seed, "measure", index) *
+          (query.groupBy.length > 0
+            ? between(0.7, 1.3, query.seed, "measure-group", groupIndex)
+            : 1),
+      ),
   })
   return {
     metric: "sessions",

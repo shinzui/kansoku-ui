@@ -145,7 +145,7 @@ function CustomFields({
   )
 }
 
-function RouteOptions({
+export function RouteOptions({
   state,
   onChange,
 }: {

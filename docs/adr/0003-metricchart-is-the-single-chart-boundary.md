@@ -7,7 +7,7 @@ status: Accepted
 date: 2026-11-04
 generated:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-05T05:16:59Z
+  at: 2026-11-05T06:10:00Z
 ---
 
 # MetricChart is the single chart boundary
@@ -49,7 +49,8 @@ can render, and its first answer is the default.
   Intensity is `color-mix` against a token, in ten levels of an ordinal scale, because a mark's `fill` is static and a
   D3 colour scale needs concrete colours that would not follow the toggle.
 - **A table is one click away.** `table` is a `ChartKind`, and `stat` an HTML tile, so a screen switches every view
-  through one value. There are no dual quantitative axes, and funnel timing is either labels or its own bars.
+  through one value. There are no dual quantitative axes, and funnel timing is either labels or its own bars. Measures
+  with different units are drawn as paired panels: stacked plots with their own y-axes and one shared time axis.
 - **Problems are guidance.** `ErrorState` renders a `KansokuError` verbatim, labels it retryable or permanent, and
   hints at what to change for the bounds of `mori://shinzui/kansoku/okf/adrs/concepts/ADR-9`.
 

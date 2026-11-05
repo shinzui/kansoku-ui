@@ -28,6 +28,8 @@ export interface ChartOptions {
   flowBackward?: boolean
   /** What a kind needs to know per part of a composed answer, by part label. */
   partMeta?: Record<string, { valueKind?: ValueKind; reduction?: Reduction; axisLabel?: string }>
+  /** A value kind per `measure`, for answers whose measures have different units. */
+  seriesKinds?: Record<string, ValueKind>
   /** How this answer collapses over its range, when the query cannot say. */
   reduction?: Reduction
   ariaLabel?: string

@@ -1,4 +1,4 @@
-import { chart, choose, expect, gotoShell, openMetricTab, searchOf, test } from "./fixtures"
+import { chart, choose, expect, openMetricTab, searchOf, test } from "./fixtures"
 
 test("brushing narrows the range to day boundaries", async ({ page }) => {
   await openMetricTab(page)
@@ -78,18 +78,4 @@ test("compare overlays a dashed second series", async ({ page }) => {
     page.locator('[data-testid="result-panel"] path[stroke-dasharray]').first(),
   ).toBeVisible()
   await expect(page.getByText("Dashed: previous period")).toBeVisible()
-})
-
-test("a compose value nobody registered is kept and ignored", async ({ page }) => {
-  const compose = JSON.stringify({ by: "metrics", metrics: [{ route: "sessions" }] })
-  await gotoShell(
-    page,
-    `/explore/00000000-0000-4000-8000-0000000000aa?tabKind=metric&route=events&from=2026-07-01&to=2026-07-31&timeGrain=day&filters=%5B%5D&compose=${encodeURIComponent(compose)}`,
-  )
-  await expect(chart(page)).toBeVisible()
-  await expect(page.locator('[data-testid="result-panel"] g.ts-chart__line')).toHaveCount(1)
-  await expect(page).toHaveURL(/compose=/)
-  await page.getByRole("radio", { name: "Area", exact: true }).click()
-  await expect(page).toHaveURL(/kind=area/)
-  await expect(page).toHaveURL(/compose=/)
 })

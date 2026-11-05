@@ -41,6 +41,8 @@ export interface RouteCapability {
   valueKind: ValueKind | ((measure: string | undefined) => ValueKind)
   /** Each point is a measure or status, so folding into `(other)` would lose meaning. */
   measureStructured: boolean
+  /** A value kind per measure of an answer whose measures have different units. */
+  seriesKinds?: Record<string, ValueKind>
 }
 
 const INCLUDE_BOTS: RouteOption = { name: "includeBots", label: "Include bots" }
@@ -142,6 +144,7 @@ export const routeCapabilities: Record<CoveredRoute, RouteCapability> = {
     options: [INCLUDE_BOTS],
     valueKind: "count",
     measureStructured: true,
+    seriesKinds: { ratio: "ratio" },
   },
   lifecycle: {
     label: "Lifecycle",

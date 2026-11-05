@@ -66,7 +66,7 @@ describe("composeResults", () => {
       METRIC_PART_KEY,
     )
     expect(shapeOf(mixed)).toBe("composed-metrics")
-    expect(supportedKinds(mixed)).toEqual(["table"])
+    expect(supportedKinds(mixed)).toEqual(["panels", "table"])
   })
 
   it("prints the key without its marker in a CSV", () => {

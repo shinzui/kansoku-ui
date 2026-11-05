@@ -193,7 +193,7 @@ export interface SeriesOptions {
   /** Round to integers (counts) or two decimals (sums). */
   integer?: boolean
   /** Fix a measure's value instead of scaling a level: ratios and durations. */
-  shape?: (index: number, bucket: string) => number
+  shape?: (index: number, bucket: string, groupIndex: number) => number
   /** Rendered in every point's group, after the dimensions. */
   extraGroup?: Group
   salt?: string
@@ -232,7 +232,7 @@ export function seriesPoints(
       if (grouped && rng(query.seed, salt, "gap", bucketIndex, groupIndex) < 0.05) continue
       const noise = 0.85 + 0.3 * rng(query.seed, salt, "noise", bucketIndex, groupIndex)
       const value = options.shape
-        ? options.shape(bucketIndex, bucket)
+        ? options.shape(bucketIndex, bucket, groupIndex)
         : options.level *
           scale *
           seasonOf(bucket) *

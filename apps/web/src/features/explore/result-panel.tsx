@@ -7,8 +7,10 @@ import {
   DEFAULT_TOP_N,
   ErrorState,
   kindRequirements,
+  METRIC_PART_KEY,
   MetricChart,
   partKeyOf,
+  reductionLabel,
   type SelectedPoint,
   downloadBlob,
   serializeSvg,
@@ -37,7 +39,7 @@ import { metricQuery } from "@/lib/queries"
 import type { Tab } from "@/shell/tabs/registry"
 import { duplicateTab, openTab } from "@/shell/tabs/store"
 
-import { activeComposition } from "./composition"
+import { activeComposition, type PartQuery } from "./composition"
 import { KindPicker } from "./kind-picker"
 import { DEFINABLE_ROUTES, isCoveredRoute, routeCapabilities, valueKindFor } from "./routes"
 import type { MetricTabState } from "./search"
@@ -151,6 +153,7 @@ export function ResultPanel({
   state,
   query,
   result,
+  parts,
   failures,
   isFetching,
   isBlocked,
@@ -162,6 +165,8 @@ export function ResultPanel({
   state: MetricTabState
   query: MetricQuery
   result: MetricResult | undefined
+  /** The answers behind the chart: one, unless a composition is in effect. */
+  parts: readonly PartQuery[]
   /** The parts that failed, named when the chart has several. */
   failures: readonly { label: string; error: unknown }[]
   isFetching: boolean
@@ -188,6 +193,23 @@ export function ResultPanel({
   const grain = query.timeGrain as TimeGrain | undefined
 
   const comparesCohorts = result !== undefined && partKeyOf(result) === COHORT_PART_KEY
+  const comparesMetrics = result !== undefined && partKeyOf(result) === METRIC_PART_KEY
+  const partMeta = useMemo(
+    () =>
+      comparesMetrics
+        ? Object.fromEntries(
+            parts.map((part) => [
+              part.label,
+              {
+                valueKind: part.valueKind,
+                reduction: part.reduction,
+                axisLabel: `${part.label} (${reductionLabel(part.reduction, part.query.timeGrain)})`,
+              },
+            ]),
+          )
+        : undefined,
+    [comparesMetrics, parts],
+  )
   const options = useMemo(
     () => ({
       valueKind: valueKindFor(route, measureOf(state)),
@@ -195,6 +217,10 @@ export function ResultPanel({
         routeCapabilities[route].measureStructured || (comparesCohorts && !query.groupBy)
           ? null
           : (state.top ?? DEFAULT_TOP_N),
+      ...(routeCapabilities[route].seriesKinds
+        ? { seriesKinds: routeCapabilities[route].seriesKinds }
+        : {}),
+      ...(partMeta ? { partMeta } : {}),
       ...(state.labels ? { dataLabels: true } : {}),
       ...(state.points ? { points: true } : {}),
       ...(state.hidden ? { hiddenSeries: state.hidden } : {}),
@@ -203,7 +229,7 @@ export function ResultPanel({
         ? { comparison: { result: comparison.data, label: "previous period" } }
         : {}),
     }),
-    [route, state, wantsPrevious, comparison.data, comparesCohorts, query.groupBy],
+    [route, state, wantsPrevious, comparison.data, comparesCohorts, query.groupBy, partMeta],
   )
 
   return (

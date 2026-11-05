@@ -26,6 +26,7 @@ export const SUCCESS_REQUESTS: readonly FixtureRequest[] = [
   q("sessions", "/metrics/sessions"),
   q("sessions.grouped", "/metrics/sessions", "&groupBy=source"),
   q("sessions.bounce-rate", "/metrics/sessions", "&measure=bounce_rate"),
+  q("sessions.bounce-rate.grouped", "/metrics/sessions", "&measure=bounce_rate&groupBy=source"),
   q("users", "/metrics/users"),
   q("users.grouped", "/metrics/users", "&groupBy=source"),
   q("users.rolling7", "/metrics/users", "&window=rolling7"),

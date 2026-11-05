@@ -73,7 +73,11 @@ function comparisonRows(context: DefinitionContext, kind: TemporalKind): SeriesR
   )
 }
 
-function marksOf(kind: TemporalKind, rows: readonly SeriesRow[], context: DefinitionContext) {
+export function temporalMarks(
+  kind: TemporalKind,
+  rows: readonly SeriesRow[],
+  context: DefinitionContext,
+) {
   const order = context.series.map((series) => series.label)
   const multi = order.length > 1
   // `color` alone partitions the series: a separate `z` would make the legend's toggles paint-only.
@@ -278,7 +282,7 @@ export function temporalDefinition(kind: TemporalKind, context: DefinitionContex
           axes: "cell",
           label: (key) => String(key),
           chart: (cell) => ({
-            marks: [...marksOf(kind, cell, context)],
+            marks: [...temporalMarks(kind, cell, context)],
             scales: scalesOf(kind, context),
           }),
         }),
@@ -290,7 +294,7 @@ export function temporalDefinition(kind: TemporalKind, context: DefinitionContex
   }
   return defineChart({
     marks: [
-      ...marksOf(kind, context.rows, context),
+      ...temporalMarks(kind, context.rows, context),
       ...comparisonMarks(kind, context),
       ...referenceMarks(context.options, labelX),
     ],

@@ -1,7 +1,8 @@
 import { foundationScenarios } from "./foundation"
+import { multiMeasureScenarios } from "./multi-measure"
 import type { Scenario } from "./types"
 
 export type { FixtureOf, Scenario } from "./types"
 
 /** One array per family file, so a plan adds a file and a line and edits nobody else's. */
-export const SCENARIOS: Scenario[] = [...foundationScenarios]
+export const SCENARIOS: Scenario[] = [...foundationScenarios, ...multiMeasureScenarios]
