@@ -107,7 +107,7 @@ export const OVERVIEW_PANELS: readonly OverviewPanel[] = [
   {
     id: "lifecycle",
     title: "User lifecycle",
-    kind: "column-stacked",
+    kind: "diverging",
     query: (period) => ({ route: "lifecycle", ...period, ...daily }),
   },
 ]

@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest"
 import { supportedKinds } from "./kinds"
 
 const UNGROUPED = ["line", "area", "column", "stat", "table"]
-const GROUPED = [
+const SERIES_KINDS = [
   "line",
   "area",
   "area-stacked",
@@ -14,8 +14,8 @@ const GROUPED = [
   "column-stacked",
   "column-normalized",
   "heatmap",
-  "table",
 ]
+const GROUPED = [...SERIES_KINDS, "treemap", "table"]
 
 const MATRIX: [fixtureName: string, kinds: string[]][] = [
   ["events", UNGROUPED],
@@ -26,14 +26,14 @@ const MATRIX: [fixtureName: string, kinds: string[]][] = [
   ["sessions", UNGROUPED],
   ["sessions.bounce-rate.grouped", GROUPED],
   ["users", UNGROUPED],
-  ["stickiness", ["panels", ...GROUPED]],
-  ["lifecycle", GROUPED],
+  ["stickiness", ["panels", ...SERIES_KINDS, "table"]],
+  ["lifecycle", ["diverging", ...SERIES_KINDS, "waterfall", "table"]],
   ["feature-adoption", GROUPED],
   ["revenue", UNGROUPED],
   ["organizations", UNGROUPED],
   ["custom", UNGROUPED],
   ["conversion", ["stat", "table"]],
-  ["conversion.grouped", ["bar", "donut", "table"]],
+  ["conversion.grouped", ["bar", "donut", "treemap", "table"]],
   ["funnel", ["funnel", "table"]],
   ["experiments-funnel", ["funnel", "table"]],
   ["retention", ["retention-matrix", "retention-curves", "retention-trend", "table"]],

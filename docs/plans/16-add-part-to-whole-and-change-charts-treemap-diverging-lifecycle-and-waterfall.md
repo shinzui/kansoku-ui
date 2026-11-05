@@ -11,6 +11,12 @@ provenance:
     model: "claude-fable-5-1"
     harness: "claude-code"
     at: 2026-11-05T03:19:50Z
+  revisions:
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-05T06:19:19Z
+      mode: "implement"
+      note: "Implemented EP-16"
 ---
 
 # Add part-to-whole and change charts: treemap, diverging lifecycle, and waterfall
@@ -48,15 +54,15 @@ grouped by Source. The overview page's lifecycle panel also draws diverging.
 
 ## Progress
 
-- [ ] M1 — Treemap: the kind is registered for answers grouped by one or two dimensions,
+- [x] M1 — Treemap: the kind is registered for answers grouped by one or two dimensions,
   sizes tiles by the value reduced over the range, nests the second dimension inside the
   first, and says when groups can overlap. Accepted when its transform tests pass and the
   `treemap-two-dimensions` screenshots have been read.
-- [ ] M2 — Diverging lifecycle: the kind is registered as the default for ungrouped
+- [x] M2 — Diverging lifecycle: the kind is registered as the default for ungrouped
   lifecycle answers, draws dormant below the axis and a net line, and the overview's
   lifecycle panel uses it. Accepted when its tests pass, the `diverging-lifecycle`
   screenshots have been read, and the overview suite passes.
-- [ ] M3 — Waterfall: the kind is registered for lifecycle answers and, with the previous
+- [x] M3 — Waterfall: the kind is registered for lifecycle answers and, with the previous
   period, for additive answers grouped by one dimension. Accepted when its tests pass, the
   `waterfall-lifecycle` and `waterfall-sources` screenshots have been read, and
   `apps/web/e2e/explore/part-to-whole.spec.ts` passes.
@@ -64,7 +70,15 @@ grouped by Source. The overview page's lifecycle panel also draws diverging.
 
 ## Surprises & Discoveries
 
-(None yet.)
+- 2026-11-05: on `@tanstack/charts` 1.1.0 a tile a rounding error past the plot's edge throws, which
+  fractional values such as `revenue.grouped` reach, and which would take the result panel with it.
+  The MasterPlan notes 1.2.0 fixes this but it is under the seven-day gate until 2026-11-08, so
+  `paddingOuter: 1` keeps every tile a pixel inside; `metric-chart.test.tsx` stresses it with awkward
+  fractions. A later pin move can drop that option.
+- 2026-11-05: `MetricChart` printed "Dashed: previous period" under any kind given a comparison, so
+  the sources waterfall claimed a dashed line it does not draw, and so did every stacked kind with
+  the Compare switch on, since MasterPlan 1. Reading the screenshot found it. A definition now
+  declares `dashedComparison`, set for line, area, and column, the kinds that draw one.
 
 
 ## Decision Log
@@ -100,7 +114,14 @@ grouped by Source. The overview page's lifecycle panel also draws diverging.
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+Complete on 2026-11-05. A treemap divides a total across one or two dimensions, with the second
+nested in the first, and says so when its groups overlap or when it was reduced. Lifecycle now opens
+in Diverging, in the explorer and on the overview, with dormant users below the axis and a net line;
+the table, the CSV, and the tooltip keep kansoku's positive counts. A waterfall shows lifecycle's net
+change, and for an additive metric walks from the previous period's total to the current one, with
+the current total asserted to equal the sum of the steps. Rates and durations get neither kind, and
+unique counts get a treemap with its overlap notice but no waterfall, because their steps would not
+add up. Every picture was read in both themes.
 
 
 ## Context and Orientation

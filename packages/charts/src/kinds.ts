@@ -24,6 +24,9 @@ export const CHART_KINDS = [
   "variants",
   "panels",
   "scatter",
+  "treemap",
+  "diverging",
+  "waterfall",
 ] as const
 
 export type ChartKind = (typeof CHART_KINDS)[number]

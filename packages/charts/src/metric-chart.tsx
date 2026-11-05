@@ -319,7 +319,7 @@ export function MetricChart({
           </Button>
         </div>
       ) : null}
-      {options.comparison ? (
+      {options.comparison && kindDefinition.dashedComparison ? (
         <p className="text-xs text-muted-foreground">Dashed: {options.comparison.label}</p>
       ) : null}
     </div>

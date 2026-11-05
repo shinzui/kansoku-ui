@@ -4,6 +4,7 @@ import type { ComponentType } from "react"
 import { analysisKinds } from "./definitions/analysis"
 import { categoricalKinds } from "./definitions/categorical"
 import { multiMeasureKinds } from "./definitions/panels"
+import { partToWholeKinds } from "./definitions/part-to-whole"
 import type { DrawContext } from "./definitions/shared"
 import { temporalKinds } from "./definitions/temporal"
 import { valueKinds } from "./definitions/values"
@@ -68,6 +69,8 @@ export interface ChartKindDefinition {
   fillMissing?: "zero"
   /** A draggable range on x: over a time scale, or over a band scale of buckets. */
   brush?: "time" | "band"
+  /** Draws `options.comparison` as a dashed overlay, which the chart's caption then explains. */
+  dashedComparison?: boolean
   /** Accepts small multiples. */
   facet?: boolean
   /** False when a drawn mark has no point of an answer behind it to inspect. */
@@ -84,6 +87,7 @@ export const KIND_DEFINITIONS: ChartKindDefinition[] = [
   ...categoricalKinds,
   ...analysisKinds,
   ...multiMeasureKinds,
+  ...partToWholeKinds,
   ...valueKinds,
 ]
 

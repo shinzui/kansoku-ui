@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url"
 
 import { KansokuError, metricResult, type MetricResult } from "@kansoku-ui/api"
 import { fixture } from "@kansoku-ui/testing"
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 
 import { toCsv } from "./export/csv"
@@ -155,6 +155,15 @@ describe("MetricChart marks", () => {
     expect(count(container, ".ts-chart__rule-y line")).toBe(2)
   })
 
+  it("explains a dashed overlay only where one is drawn", () => {
+    const comparison = { result: load("events.grouped"), label: "previous period" }
+    draw("events.grouped", "area-stacked", { comparison })
+    expect(screen.queryByText("Dashed: previous period")).toBeNull()
+    cleanup()
+    draw("events.grouped", "waterfall", { comparison })
+    expect(screen.queryByText("Dashed: previous period")).toBeNull()
+  })
+
   it("draws the comparison dashed", () => {
     const { container } = draw("events", "line", {
       comparison: { result: load("page-views"), label: "previous period" },
@@ -200,6 +209,26 @@ describe("gaps in a column chart", () => {
     const positions = ["Jul 1", "Jul 2", "Jul 3"].map((label) => axis.indexOf(label))
     expect(positions.every((position) => position >= 0)).toBe(true)
     expect(positions).toEqual(positions.toSorted((left, right) => left - right))
+  })
+})
+
+describe("a treemap's edges", () => {
+  // A tile a rounding error past the plot's edge throws in the library, and these values find one.
+  it.each([
+    ["thirds", [1 / 3, 2 / 3, 1 / 7, 3 / 7, 5 / 11, 0.1, 0.2]],
+    ["cents", [1234.57, 999.99, 0.01, 88.08, 4321.12, 7.77]],
+    ["wide range", [1e-6, 1e6, 3.3, 7.7, 1234.5678, 0.333333]],
+    ["many", Array.from({ length: 40 }, (_, index) => 1 / (index + 3))],
+  ])("draws %s without leaving the plot", (_name, values) => {
+    const points = values.map((value, index) => ({
+      bucket: null,
+      group: { source: `s${index}` },
+      value,
+    }))
+    const { container } = render(
+      <MetricChart result={{ metric: "x", points }} kind="treemap" options={{ topN: null }} />,
+    )
+    expect(container.querySelector("svg.ts-chart")).not.toBeNull()
   })
 })
 

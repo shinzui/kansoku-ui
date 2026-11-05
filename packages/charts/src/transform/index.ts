@@ -1,6 +1,7 @@
 export * from "./flow"
 export * from "./funnel"
 export * from "./panels"
+export * from "./part-to-whole"
 export * from "./reduce"
 export * from "./retention"
 export * from "./scatter"

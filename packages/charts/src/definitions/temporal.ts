@@ -316,7 +316,7 @@ function temporalKind(
   id: TemporalKind,
   label: string,
   order: ChartKindDefinition["order"],
-  extra: Pick<ChartKindDefinition, "fillMissing"> = {},
+  extra: Pick<ChartKindDefinition, "fillMissing" | "dashedComparison"> = {},
 ): ChartKindDefinition {
   return {
     id,
@@ -331,11 +331,11 @@ function temporalKind(
 }
 
 export const temporalKinds: ChartKindDefinition[] = [
-  temporalKind("line", "Line", { series: 10, ...GROUPED(10) }),
-  temporalKind("area", "Area", { series: 20, ...GROUPED(20) }),
+  temporalKind("line", "Line", { series: 10, ...GROUPED(10) }, { dashedComparison: true }),
+  temporalKind("area", "Area", { series: 20, ...GROUPED(20) }, { dashedComparison: true }),
   temporalKind("area-stacked", "Stacked area", GROUPED(30), { fillMissing: "zero" }),
   temporalKind("area-normalized", "100% area", GROUPED(40), { fillMissing: "zero" }),
-  temporalKind("column", "Column", { series: 50, ...GROUPED(50) }),
+  temporalKind("column", "Column", { series: 50, ...GROUPED(50) }, { dashedComparison: true }),
   temporalKind("column-stacked", "Stacked column", GROUPED(60), { fillMissing: "zero" }),
   temporalKind("column-normalized", "100% column", GROUPED(70), { fillMissing: "zero" }),
 ]
