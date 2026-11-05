@@ -174,7 +174,7 @@ that project's `docs/adr/`):
 
 | # | Title | Path | Hard Deps | Soft Deps | Status |
 |---|-------|------|-----------|-----------|--------|
-| 11 | Add a chart kind registry, composed chart inputs, and a chart options panel | docs/plans/11-add-a-chart-kind-registry-composed-chart-inputs-and-a-chart-options-panel.md | None | None | In Progress |
+| 11 | Add a chart kind registry, composed chart inputs, and a chart options panel | docs/plans/11-add-a-chart-kind-registry-composed-chart-inputs-and-a-chart-options-panel.md | None | None | Complete |
 | 12 | Compare saved cohorts in the explorer and add cohort profile charts | docs/plans/12-compare-saved-cohorts-in-the-explorer-and-add-cohort-profile-charts.md | EP-11 | None | Not Started |
 | 13 | Deepen the retention views with cohort sizes, segment curves, and a day-N trend | docs/plans/13-deepen-the-retention-views-with-cohort-sizes-segment-curves-and-a-day-n-trend.md | EP-11 M1 | None | Not Started |
 | 14 | Add multi-measure charts: paired panels and a two-metric scatter | docs/plans/14-add-multi-measure-charts-paired-panels-and-a-two-metric-scatter.md | EP-11 | None | Not Started |
@@ -363,8 +363,8 @@ EP-12 records the cohort-membership anchor and its caption rule if it proves dur
 
 ## Progress
 
-EP-11 is in progress and its M1 is accepted, so EP-13 may now start; the other five wait on all
-of EP-11.
+EP-11 is complete, so all six feature plans are unblocked and independent. They proceed in the
+order the Dependency Graph gives: EP-13, EP-12, EP-14, EP-16, EP-15, EP-17.
 
 Gates that belong to the initiative rather than to one child:
 
@@ -404,6 +404,9 @@ Gates that belong to the initiative rather than to one child:
 - 2026-11-04: `mina ci` could not create an intention (its ssh hop to `100.66.155.64`
   timed out twice), so these plans first carried no `intention` field. Resolved 2026-11-05:
   the id is in the frontmatter of this file and every child plan.
+- 2026-11-05: `keepPreviousData` does nothing under `useQueries`, so `useMetricResults` retains
+  the last answers itself. A plan that runs several queries through the hook gets this for free;
+  one calling `useQueries` directly would see its panel blink on every change.
 - 2026-11-05: a `scale: () => scaleBand()` factory has its domain inferred from the rows, and a
   `.domain()` inside the factory is overwritten; only a configured instance keeps one. Any new
   kind with a band x-axis over buckets (EP-15's calendar and punchcard, EP-16's waterfall) must

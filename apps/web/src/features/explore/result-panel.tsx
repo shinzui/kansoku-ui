@@ -3,6 +3,7 @@ import { KansokuError, toSearch } from "@kansoku-ui/api"
 import {
   type ChartKind,
   chartKind,
+  DEFAULT_TOP_N,
   ErrorState,
   kindRequirements,
   MetricChart,
@@ -42,6 +43,20 @@ import { previousPeriod } from "./use-metric-result"
 
 function currentKindOf(state: MetricTabState, kinds: readonly ChartKind[]): ChartKind {
   return state.kind && kinds.includes(state.kind) ? state.kind : (kinds[0] ?? "table")
+}
+
+/** The kinds this tab's answer can draw and the one it does, for the result and options panels. */
+export function useTabKinds(
+  state: MetricTabState,
+  query: MetricQuery,
+  result: MetricResult | undefined,
+) {
+  const canCompare = activeComposition(state) === null
+  const kinds = useMemo(
+    () => (result ? supportedKinds(result, query, { canCompare }) : []),
+    [result, query, canCompare],
+  )
+  return { canCompare, kinds, kind: currentKindOf(state, kinds) }
 }
 
 function measureOf(state: MetricTabState): string | undefined {
@@ -156,13 +171,7 @@ export function ResultPanel({
 }) {
   const { active } = useConnection()
   const chartHost = useRef<HTMLDivElement | null>(null)
-  const composing = activeComposition(state) !== null
-  const canCompare = !composing
-  const kinds = useMemo(
-    () => (result ? supportedKinds(result, query, { canCompare }) : []),
-    [result, query, canCompare],
-  )
-  const kind = currentKindOf(state, kinds)
+  const { canCompare, kinds, kind } = useTabKinds(state, query, result)
   const kindNeedsPrevious =
     result !== undefined &&
     kindRequirements(kind, { result, query, canCompare }).comparison === true
@@ -179,7 +188,9 @@ export function ResultPanel({
   const options = useMemo(
     () => ({
       valueKind: valueKindFor(route, measureOf(state)),
-      topN: routeCapabilities[route].measureStructured ? null : 12,
+      topN: routeCapabilities[route].measureStructured ? null : (state.top ?? DEFAULT_TOP_N),
+      ...(state.labels ? { dataLabels: true } : {}),
+      ...(state.points ? { points: true } : {}),
       ...(state.hidden ? { hiddenSeries: state.hidden } : {}),
       ...(state.facet ? { facet: true } : {}),
       ...(wantsPrevious && comparison.data

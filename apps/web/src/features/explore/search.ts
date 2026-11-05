@@ -16,6 +16,9 @@ const chartState = z.object({
   facet: z.boolean().optional(),
   compare: z.boolean().optional(),
   compose: composeSchema.optional(),
+  top: z.number().int().min(2).max(50).optional(),
+  labels: z.boolean().optional(),
+  points: z.boolean().optional(),
 })
 
 export const metricTabSearchSchema = z.intersection(metricQuerySearchSchema, chartState)
@@ -26,6 +29,10 @@ export type MetricTabState = MetricQuerySearch & {
   facet?: boolean
   compare?: boolean
   compose?: Compose
+  /** Series kept before the rest fold into "(other)". */
+  top?: number
+  labels?: boolean
+  points?: boolean
 }
 
 /** The query alone: chart options must not change a cache key or reach the server. */

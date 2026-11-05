@@ -207,6 +207,30 @@ describe("useMetricResults", () => {
     expect(result.current.composed).toBeUndefined()
   })
 
+  it("keeps the last answers on screen while the next ones load", async () => {
+    const slow = Promise.withResolvers<unknown>()
+    vi.mocked(runMetric)
+      .mockResolvedValueOnce({ ok: true, data: answer("events", 1) } as never)
+      .mockImplementationOnce(() => slow.promise as never)
+    const first = [part("base", { label: "" })]
+    const later = { ...query, to: parseDate("2026-07-30") }
+    const second = [part("base", { label: "", query: later })]
+    const { result, rerender } = renderHook(({ parts }) => useMetricResults(parts), {
+      wrapper,
+      initialProps: { parts: first },
+    })
+    await waitFor(() => expect(result.current.composed?.points[0]?.value).toBe(1))
+    rerender({ parts: second })
+    // Past the debounce, the second query is in flight and has no data of its own.
+    await waitFor(() => expect(runMetric).toHaveBeenCalledTimes(2), { timeout: 2000 })
+    expect(result.current.isFetching).toBe(true)
+    expect(result.current.composed?.points[0]?.value).toBe(1)
+    expect(result.current.parts[0]?.result?.points[0]?.value).toBe(1)
+    slow.resolve({ ok: true, data: answer("events", 2) })
+    await waitFor(() => expect(result.current.composed?.points[0]?.value).toBe(2))
+    expect(result.current.parts[0]?.result?.points[0]?.value).toBe(2)
+  })
+
   it("sends nothing while any part is invalid", async () => {
     const backwards = { ...query, from: parseDate("2026-08-01"), to: parseDate("2026-07-01") }
     const parts = [part("a"), part("b", { query: backwards })]

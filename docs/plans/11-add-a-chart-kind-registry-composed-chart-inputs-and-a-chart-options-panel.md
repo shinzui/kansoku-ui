@@ -67,16 +67,22 @@ kansoku the experiment conversion chart labelled every variant "0.0% converted".
   URL carrying an unregistered `compose` value loads, keeps the value, and draws the plain
   answer. Done 2026-11-05: the scenario's screenshot was read (two named lines and a legend),
   its table and CSV carry `cohort`, and `interactions.spec.ts` covers the unregistered value.
-- [ ] M3 — Chart options panel: the right sidebar of a metric tab has a "Chart" section
+- [x] M3 — Chart options panel: the right sidebar of a metric tab has a "Chart" section
   whose "Display" options (series limit, data labels, points) change the chart and survive a
   reload through the URL. Accepted when `apps/web/e2e/explore/chart-options.spec.ts` passes.
-- [ ] M4 — Records: ADR-3 describes the registry, shapes, and composed inputs; a new ADR
+  Done 2026-11-05: five tests pass, including that the options never reach kansoku.
+- [x] M4 — Records: ADR-3 describes the registry, shapes, and composed inputs; a new ADR
   states that a chart may combine several aggregate answers and narrows ADR-7; `just
-  docs-check` passes.
+  docs-check` passes. Done 2026-11-05: ADR-8 written, ADR-3 and ADR-7 updated.
 
 
 ## Surprises & Discoveries
 
+- 2026-11-05: `placeholderData: keepPreviousData` does nothing under `useQueries`: a changed key
+  gets a new observer with no previous data, so the result went undefined while the next answer
+  loaded, the panel's toolbar unmounted, and an open menu vanished ("open in new tab and duplicate"
+  failed in full runs only). `useMetricResults` now retains the last answers itself, which is what
+  one-part behaviour requires. A hook test covers it; EP-12's overlap card inherits it per part.
 - 2026-11-05: `bun run test:e2e --project explore` failed before any change here, on the
   default date range. A grouped `column` chart with a gap in its top series threw "The x-axis
   interaction values must map to strictly monotone positions" and took the result panel with
@@ -159,7 +165,28 @@ kansoku the experiment conversion chart labelled every variant "0.0% converted".
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+Complete on 2026-11-05. A new chart form is now one definition and one spread line: the seventeen
+kinds draw through `KIND_DEFINITIONS`, and `registry.test.tsx` fails if `CHART_KINDS` and the
+registry disagree. A chart can be fed by several answers through `compose`, `useMetricResults`,
+and `composeResults`, proven by the `composed-cohorts` scenario before any screen builds on it. The
+"Chart" section of the right sidebar holds series limit, data labels, and points. Final evidence:
+`bun run check` clean, 453 unit tests (378 at the start), 157 Playwright tests including every
+existing project unchanged, and `just docs-check` clean. The conversion chart now reads
+`conversion_rate`, and the guide mismatch is filed as
+`mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-3`.
+
+Implementation surfaced three defects outside the plan, all fixed here: grouped column charts threw
+on a gap (a live defect on the default date range since a date-dependent gap appeared), heatmaps
+drew buckets out of order (recorded in MasterPlan 1's baselines), and the fake's saved-record
+fixtures were not deterministic. The first two share a cause recorded in ADR-3, because any new band
+axis over buckets would repeat it.
+
+The pin stays at `@tanstack/charts` 1.1.0, since 1.2.0 is under the owner's seven-day gate until
+2026-11-08. The next plan that installs a dependency after that date should not move it; the
+MasterPlan gives that step to EP-11, so a later bump needs its own screenshot review.
+
+Friction: FRIC-2 (a band scale factory overwrites a domain set inside it) is accepted; the factory
+form behaves as designed and ADR-3 carries the rule.
 
 
 ## Context and Orientation

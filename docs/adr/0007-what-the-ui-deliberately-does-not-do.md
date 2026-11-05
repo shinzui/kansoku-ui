@@ -7,7 +7,7 @@ status: Accepted
 date: 2026-11-04
 generated:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-04T19:00:00Z
+  at: 2026-11-05T05:16:59Z
 ---
 
 # What the UI deliberately does not do
@@ -29,7 +29,9 @@ These are outside this application:
 - **Experiment significance.** Kansoku does not provide it, and the UI will not invent statistics over approximate
   counts.
 - **Chart kinds the aggregate API cannot feed.** A chart must be honest about the data behind it, per
-  [ADR-3](0003-metricchart-is-the-single-chart-boundary.md).
+  [ADR-3](0003-metricchart-is-the-single-chart-boundary.md). Combining several aggregate answers is permitted, which
+  [ADR-8](0008-a-chart-may-combine-several-aggregate-answers.md) records; histograms, box plots, and arbitrary
+  percentiles stay excluded because no answer holds their data.
 - **Persisted dashboards and a command palette.** Neither was requested. The overview is a fixed composition, and a
   saved query is a tab's URL.
 

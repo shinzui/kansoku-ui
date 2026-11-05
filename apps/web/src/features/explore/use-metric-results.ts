@@ -1,7 +1,7 @@
 import { type MetricResult, normalizeQuery, todayUtc, validateBounds } from "@kansoku-ui/api"
 import { composeResults } from "@kansoku-ui/charts"
-import { keepPreviousData, useQueries, type UseQueryResult } from "@tanstack/react-query"
-import { useCallback, useMemo } from "react"
+import { useQueries, type UseQueryResult } from "@tanstack/react-query"
+import { useCallback, useMemo, useState } from "react"
 
 import { useConnection } from "@/lib/connection"
 import { metricQuery } from "@/lib/queries"
@@ -30,6 +30,11 @@ function composedOf(parts: readonly PartQuery[], answers: readonly UseQueryResul
     })),
     key,
   )
+}
+
+interface Retained {
+  composed: MetricResult | undefined
+  byId: Readonly<Record<string, MetricResult>>
 }
 
 /**
@@ -63,16 +68,27 @@ export function useMetricResults(parts: readonly PartQuery[]) {
     [settled],
   )
   const { answers, composed } = useQueries({
-    queries: settled.map((part) => ({
-      ...metricQuery(active.id, part.query),
-      enabled,
-      placeholderData: keepPreviousData,
-    })),
+    queries: settled.map((part) => ({ ...metricQuery(active.id, part.query), enabled })),
     combine,
   })
+  // `keepPreviousData` cannot do this: `useQueries` gives a changed key a new observer, with no
+  // previous data to keep, and the result panel would unmount for every change to a query.
+  const [retained, setRetained] = useState<Retained>({ composed: undefined, byId: {} })
+  const partChanged = settled.some((part, index) => {
+    const data = answers[index]?.data
+    return data !== undefined && data !== retained.byId[part.id]
+  })
+  if (partChanged || (composed !== undefined && composed !== retained.composed)) {
+    const byId: Record<string, MetricResult> = { ...retained.byId }
+    for (const [index, part] of settled.entries()) {
+      const data = answers[index]?.data
+      if (data !== undefined) byId[part.id] = data
+    }
+    setRetained({ composed: composed ?? retained.composed, byId })
+  }
   const results: PartAnswer[] = settled.map((part, index) => ({
     part,
-    result: answers[index]?.data,
+    result: answers[index]?.data ?? retained.byId[part.id],
     error: answers[index]?.error ?? null,
     isFetching: answers[index]?.isFetching ?? false,
   }))
@@ -83,7 +99,7 @@ export function useMetricResults(parts: readonly PartQuery[]) {
     problems,
     parts: results,
     /** One result per chart: the answer itself, or every part's tagged, once all have answered. */
-    composed,
+    composed: composed ?? retained.composed,
     isFetching: answers.some((answer) => answer.isFetching),
     isPending: answers.some((answer) => answer.isPending),
     refetch,

@@ -1,5 +1,9 @@
 # Bundle Update Log
 
+## 2026-11-05
+* **Update**: ADR-3: a kind is a registered definition declared against result shapes, a chart fed by several answers receives one composed result, and reductionOf is the one rule for collapsing a series
+* **Addition**: ADR-8: A chart may combine several aggregate answers, which narrows ADR-7's exclusion of two-metric scatters
+
 ## 2026-11-04
 * **Addition**: ADR-7: What the UI deliberately does not do
 * **Addition**: ADR-6: One component package on React Aria, with Paper Mono as the only typeface
