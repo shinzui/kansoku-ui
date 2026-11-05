@@ -4,6 +4,7 @@ export {
   MAX_PARTS,
   type MetricVariant,
   type PartQuery,
+  PENDING_LABELS,
   partQueriesOf,
   registerComposition,
   useCompositionLabels,

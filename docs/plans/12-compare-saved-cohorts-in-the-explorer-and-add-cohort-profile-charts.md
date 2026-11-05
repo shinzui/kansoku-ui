@@ -56,7 +56,7 @@ two new specs.
   splits by the same fraction, and a metric query naming an unknown cohort answers
   `cohort_not_found`. Accepted when the new cases in
   `packages/testing/src/fake/server.test.ts` pass and no existing suite regresses.
-- [ ] M2 — Cohort comparison in the explorer: the "Cohorts" composition is registered, its
+- [x] M2 — Cohort comparison in the explorer: the "Cohorts" composition is registered, its
   control selects up to six cohorts and optionally everyone, the chart draws one named
   series per part, the membership caption is shown, and a deleted cohort is reported by
   name. Accepted when `apps/web/e2e/saved/cohort-compare.spec.ts` passes and its screenshot
@@ -69,7 +69,13 @@ two new specs.
 
 ## Surprises & Discoveries
 
-(None yet.)
+- 2026-11-05: the fake's cohort ids were random, and a cohort's answers derive from its id, so a
+  screenshot of a comparison changed with every run. `Store` now counts ids up from a reset, which
+  also replaces the `newId` option EP-11 added for fixtures; only the clock is pinned there now.
+- 2026-11-05: a known cohort drew as "Unknown cohort" until the list of names loaded, and then kept
+  that name for the whole query debounce, so a click in that window opened a sheet saying the point
+  was not in the answer. A name now applies at once (`useMetricResults` debounces only queries), and
+  `useLabels` returns null while loading, so the chart waits rather than draw a wrong name.
 
 
 ## Decision Log

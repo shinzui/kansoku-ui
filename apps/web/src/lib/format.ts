@@ -52,6 +52,11 @@ const DAY_MS = 86_400_000
 const utcDay = (text: string) => new Date(`${text.slice(0, 10)}T00:00:00Z`)
 
 /** A half-open range as an inclusive human range: `Jul 1 – Jul 31, 2026`. */
+/** One UTC day, with its year. */
+export function formatDay(day: CalendarDate | string): string {
+  return MONTH_DAY_YEAR.format(utcDay(day.toString()))
+}
+
 export function formatDateRange(from: CalendarDate | string, to: CalendarDate | string): string {
   const start = utcDay(from.toString())
   const end = new Date(utcDay(to.toString()).getTime() - DAY_MS)

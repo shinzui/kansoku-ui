@@ -8,7 +8,7 @@ import { RightSidebarContent } from "@/shell/right-sidebar"
 import { registerTabKind, type TabKindProps } from "@/shell/tabs/registry"
 
 import { ChartOptionsPanel } from "./chart-options/panel"
-import { partQueriesOf, useCompositionLabels } from "./composition"
+import { PENDING_LABELS, partQueriesOf, useCompositionLabels } from "./composition"
 import { encodePointRef } from "./point-ref"
 import { QueryPanel } from "./query-panel"
 import { ResultPanel, useTabKinds } from "./result-panel"
@@ -39,7 +39,7 @@ function MetricTab({ tab, update }: TabKindProps<MetricTabState>) {
     return partQueriesOf(state, query, labels, valueKindFor(route, measure))
   }, [state, query, labels])
   const { problems, parts: answers, composed, isFetching, refetch } = useMetricResults(parts)
-  const result = problems.length > 0 ? undefined : composed
+  const result = problems.length > 0 || labels === PENDING_LABELS ? undefined : composed
   const { kind } = useTabKinds(state, query, result)
   const onPointSelect = useCallback(
     (point: SelectedPoint) =>

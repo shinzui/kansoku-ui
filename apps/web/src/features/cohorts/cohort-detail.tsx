@@ -137,6 +137,14 @@ export function CohortDetail({ id }: { id: string }) {
     const tab = openTab("metric", toSearch(queryOfState(state)), name)
     void navigate(links.explore(tab))
   }
+  const compareInExplorer = () => {
+    const state = {
+      ...toSearch(queryOfState(createDefaultMetricState())),
+      compose: { by: "cohorts" as const, ids: [id], everyone: true },
+    }
+    const tab = openTab("metric", state, name)
+    void navigate(links.explore(tab))
+  }
   return (
     <div className="flex flex-col gap-6 p-4">
       <header className="flex flex-wrap items-start justify-between gap-2">
@@ -152,6 +160,9 @@ export function CohortDetail({ id }: { id: string }) {
         <div className="flex gap-2">
           <Button size="sm" variant="outline" onPress={useInExplorer}>
             Use in explorer
+          </Button>
+          <Button size="sm" variant="outline" onPress={compareInExplorer}>
+            Compare in explorer
           </Button>
           <Button size="sm" variant="outline" onPress={() => setEditing(true)}>
             Edit

@@ -190,15 +190,23 @@ export class Store {
   private readonly now: () => string
   private readonly newId: () => string
 
-  /** `now` and `newId` default to the real ones; fixtures pin them so a rerun is byte-identical. */
-  constructor(
-    options: { now?: (() => Date) | undefined; newId?: (() => string) | undefined } = {},
-  ) {
+  private records = 0
+
+  /**
+   * Ids count up from a reset, because a cohort's answers derive from its id: a screenshot of a
+   * chart comparing cohorts would change with every run otherwise. `now` is the real clock unless a
+   * caller pins it, as the fixture script does.
+   */
+  constructor(options: { now?: (() => Date) | undefined } = {}) {
     this.now = () => stamp((options.now ?? (() => new Date()))())
-    this.newId = options.newId ?? (() => crypto.randomUUID())
+    this.newId = () => {
+      this.records += 1
+      return `00000000-0000-4000-8000-${String(this.records).padStart(12, "0")}`
+    }
   }
 
   reset(): void {
+    this.records = 0
     this.cohorts.clear()
     this.members.clear()
     this.definitions.clear()

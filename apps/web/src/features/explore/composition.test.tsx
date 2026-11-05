@@ -13,6 +13,7 @@ import {
   activeComposition,
   type Compose,
   composeSchema,
+  PENDING_LABELS,
   partQueriesOf,
   type PartQuery,
   registerComposition,
@@ -141,6 +142,25 @@ describe("partQueriesOf", () => {
   })
 })
 
+describe("names that are still loading", () => {
+  it("answers pending, so a chart waits instead of naming a known cohort unknown", () => {
+    registerComposition("cohorts", {
+      label: "Cohorts",
+      Control: () => null,
+      resolve: () => [],
+      useLabels: () => null,
+    })
+    registerComposition("metrics", {
+      label: "Metrics",
+      Control: () => null,
+      resolve: () => [],
+      useLabels: () => ({ a: "known" }),
+    })
+    const { result } = renderHook(() => useCompositionLabels(cohorts))
+    expect(result.current).toBe(PENDING_LABELS)
+  })
+})
+
 describe("useMetricResults", () => {
   beforeEach(() => {
     vi.mocked(runMetric).mockReset()
@@ -229,6 +249,20 @@ describe("useMetricResults", () => {
     slow.resolve({ ok: true, data: answer("events", 2) })
     await waitFor(() => expect(result.current.composed?.points[0]?.value).toBe(2))
     expect(result.current.parts[0]?.result?.points[0]?.value).toBe(2)
+  })
+
+  it("applies a new name at once, without asking again", async () => {
+    vi.mocked(runMetric).mockResolvedValue({ ok: true, data: answer("events", 1) } as never)
+    const named = (label: string) => [part("a", { label, partKey: COHORT_PART_KEY })]
+    const { result, rerender } = renderHook(({ parts }) => useMetricResults(parts), {
+      wrapper,
+      initialProps: { parts: named("Unknown cohort") },
+    })
+    await waitFor(() => expect(result.current.composed).toBeDefined())
+    rerender({ parts: named("Power users") })
+    // Well inside the debounce.
+    expect(result.current.composed?.points[0]?.group[COHORT_PART_KEY]).toBe("Power users")
+    expect(runMetric).toHaveBeenCalledTimes(1)
   })
 
   it("sends nothing while any part is invalid", async () => {

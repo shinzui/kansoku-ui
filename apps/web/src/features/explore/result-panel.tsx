@@ -2,11 +2,13 @@ import type { MetricQuery, MetricResult, TimeGrain } from "@kansoku-ui/api"
 import { KansokuError, toSearch } from "@kansoku-ui/api"
 import {
   type ChartKind,
+  COHORT_PART_KEY,
   chartKind,
   DEFAULT_TOP_N,
   ErrorState,
   kindRequirements,
   MetricChart,
+  partKeyOf,
   type SelectedPoint,
   downloadBlob,
   serializeSvg,
@@ -29,7 +31,7 @@ import { DownloadIcon, EllipsisIcon } from "lucide-react"
 import { useMemo, useRef } from "react"
 
 import { useConnection } from "@/lib/connection"
-import { formatDateRange, formatNumber } from "@/lib/format"
+import { formatDateRange, formatDay, formatNumber } from "@/lib/format"
 import { links } from "@/lib/links"
 import { metricQuery } from "@/lib/queries"
 import type { Tab } from "@/shell/tabs/registry"
@@ -185,10 +187,14 @@ export function ResultPanel({
   const label = routeCapabilities[route].label
   const grain = query.timeGrain as TimeGrain | undefined
 
+  const comparesCohorts = result !== undefined && partKeyOf(result) === COHORT_PART_KEY
   const options = useMemo(
     () => ({
       valueKind: valueKindFor(route, measureOf(state)),
-      topN: routeCapabilities[route].measureStructured ? null : (state.top ?? DEFAULT_TOP_N),
+      topN:
+        routeCapabilities[route].measureStructured || (comparesCohorts && !query.groupBy)
+          ? null
+          : (state.top ?? DEFAULT_TOP_N),
       ...(state.labels ? { dataLabels: true } : {}),
       ...(state.points ? { points: true } : {}),
       ...(state.hidden ? { hiddenSeries: state.hidden } : {}),
@@ -197,7 +203,7 @@ export function ResultPanel({
         ? { comparison: { result: comparison.data, label: "previous period" } }
         : {}),
     }),
-    [route, state, wantsPrevious, comparison.data],
+    [route, state, wantsPrevious, comparison.data, comparesCohorts, query.groupBy],
   )
 
   return (
@@ -256,7 +262,7 @@ export function ResultPanel({
         <div className="flex flex-col items-start gap-2">
           {failures.map((failure, index) => (
             <div
-              key={failure.label || index}
+              key={`${index}:${failure.label}`}
               className="flex flex-col gap-1"
               data-testid="part-failure"
             >
@@ -295,6 +301,12 @@ export function ResultPanel({
             onPointSelect={onPointSelect}
             onHiddenSeriesChange={(hidden) => onChange({ ...state, hidden })}
           />
+          {comparesCohorts ? (
+            <p className="mt-2 text-xs text-muted-foreground" data-testid="cohort-anchor">
+              Cohort membership as of {formatDay(state.to)}; each bucket shows those members'
+              activity.
+            </p>
+          ) : null}
         </div>
       ) : (
         <Skeleton className="h-80 w-full" data-testid="result-loading" />

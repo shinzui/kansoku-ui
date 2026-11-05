@@ -55,10 +55,20 @@ export function useMetricResults(parts: readonly PartQuery[]) {
     }
     return [...seen.values()]
   }, [bounded])
-  const key = JSON.stringify(
-    bounded.map((part) => [part.id, part.label, normalizeQuery(part.query)]),
+  const key = JSON.stringify(bounded.map((part) => [part.id, normalizeQuery(part.query)]))
+  const debounced = useDebounced(bounded, key, DEBOUNCE_MS)
+  // A name is not a question: it applies at once, and only a changed query waits.
+  const names = JSON.stringify(bounded.map((part) => [part.id, part.label]))
+  const settled = useMemo(
+    () =>
+      debounced.map((part) => ({
+        ...part,
+        label: bounded.find((other) => other.id === part.id)?.label ?? part.label,
+      })),
+    // `bounded` is identified by `names` here.
+    // oxlint-disable-next-line react/exhaustive-deps
+    [debounced, names],
   )
-  const settled = useDebounced(bounded, key, DEBOUNCE_MS)
   const enabled = problems.length === 0
   const combine = useCallback(
     (answers: UseQueryResult<MetricResult>[]) => ({

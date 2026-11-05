@@ -81,10 +81,7 @@ test("compare overlays a dashed second series", async ({ page }) => {
 })
 
 test("a compose value nobody registered is kept and ignored", async ({ page }) => {
-  const compose = JSON.stringify({
-    by: "cohorts",
-    ids: ["00000000-0000-4000-8000-000000000001"],
-  })
+  const compose = JSON.stringify({ by: "metrics", metrics: [{ route: "sessions" }] })
   await gotoShell(
     page,
     `/explore/00000000-0000-4000-8000-0000000000aa?tabKind=metric&route=events&from=2026-07-01&to=2026-07-31&timeGrain=day&filters=%5B%5D&compose=${encodeURIComponent(compose)}`,

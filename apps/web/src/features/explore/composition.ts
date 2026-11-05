@@ -70,8 +70,11 @@ export interface CompositionDefinition<State extends ComposableState = Composabl
     query: MetricQuery
     onChange: (state: State) => void
   }>
-  /** Names ids, such as a cohort's name for its UUID. Called on every render, in order. */
-  useLabels?: (compose: Compose | undefined) => Readonly<Record<string, string>>
+  /**
+   * Names ids, such as a cohort's name for its UUID; null while the names are loading, so a chart
+   * waits rather than calling a known cohort unknown. Called on every render, in order.
+   */
+  useLabels?: (compose: Compose | undefined) => Readonly<Record<string, string>> | null
 }
 
 const PART_KEYS: Record<CompositionBy, string> = {
@@ -102,17 +105,24 @@ export function activeComposition(state: ComposableState): CompositionBy | null 
   return by !== undefined && REGISTERED.has(by) ? by : null
 }
 
+/** What `useCompositionLabels` answers while any name is still loading. */
+export const PENDING_LABELS: Readonly<Record<string, string>> = Object.freeze({})
+
 /** Every registered hook, in registration order, so the hook order never changes. */
 export function useCompositionLabels(
   compose: Compose | undefined,
 ): Readonly<Record<string, string>> {
   const labels: Record<string, string> = {}
+  let pending = false
   for (const definition of REGISTERED.values()) {
     const useLabels = definition.useLabels
+    if (!useLabels) continue
     // oxlint-disable-next-line react/rules-of-hooks -- registered once at module scope.
-    if (useLabels) Object.assign(labels, useLabels(compose))
+    const named = useLabels(compose)
+    if (named === null) pending = true
+    else Object.assign(labels, named)
   }
-  return labels
+  return pending ? PENDING_LABELS : labels
 }
 
 /** The answers a tab's chart needs: its own query alone, unless a composition is in effect. */

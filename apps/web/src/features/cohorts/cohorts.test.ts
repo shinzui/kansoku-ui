@@ -1,5 +1,15 @@
+import { parseDate } from "@internationalized/date"
+import type { MetricQuery } from "@kansoku-ui/api"
 import { describe, expect, it } from "vitest"
 
+import {
+  activeMembersQuery,
+  cohortFilter,
+  compositionQuery,
+  overlapQuery,
+  overlapShare,
+  withCohort,
+} from "./cohort-queries"
 import {
   cohortFormSchema,
   describeCohort,
@@ -114,5 +124,55 @@ describe("parseMemberIds", () => {
   it("names the line of an ID over the limit", () => {
     expect(parseMemberIds(`ok\n${"x".repeat(1025)}`).tooLong).toEqual([2])
     expect(parseMemberIds("x".repeat(1024)).tooLong).toEqual([])
+  })
+})
+
+describe("cohort query recipes", () => {
+  const ID = "00000000-0000-4000-8000-000000000001"
+  const OTHER = "00000000-0000-4000-8000-000000000002"
+
+  it("is a filter, appended to what a query already filters", () => {
+    expect(cohortFilter(ID)).toEqual({ terms: [{ dimension: "cohort", op: "eq", value: ID }] })
+    const existing = { terms: [{ dimension: "source", op: "eq" as const, value: "web" }] }
+    const query = {
+      route: "events",
+      from: parseDate("2026-07-01"),
+      to: parseDate("2026-07-31"),
+      filters: [existing],
+    } as MetricQuery
+    expect(withCohort(query, ID).filters).toEqual([existing, cohortFilter(ID)])
+    expect(query.filters).toEqual([existing])
+  })
+
+  it("asks for the members active each calendar day", () => {
+    const query = activeMembersQuery(ID, { from: "2026-07-01", to: "2026-07-31" })
+    expect(query).toMatchObject({ route: "users", window: "calendar", timeGrain: "day" })
+    expect(query.filters).toEqual([cohortFilter(ID)])
+  })
+
+  it("reads a composition from one closed day of a rolling window", () => {
+    const query = compositionQuery(ID, "country_code", "2026-07-31")
+    expect(query).toMatchObject({ route: "users", window: "rolling30", groupBy: ["country_code"] })
+    expect(query.from.toString()).toBe("2026-07-30")
+    expect(query.to.toString()).toBe("2026-07-31")
+  })
+
+  it("reads an overlap as one cohort filtered and the other grouped", () => {
+    const query = overlapQuery(ID, OTHER, "2026-07-31")
+    expect(query.groupBy).toEqual([`cohort:${OTHER}`])
+    expect(query.filters).toEqual([cohortFilter(ID)])
+  })
+
+  it("answers an overlap as a share, and nothing when nobody is on either side", () => {
+    const point = (side: string, value: number) => ({
+      bucket: "2026-07-30",
+      group: { [`cohort:${OTHER}`]: side },
+      value,
+    })
+    const result = (points: ReturnType<typeof point>[]) => ({ metric: "users", points })
+    expect(overlapShare(result([point("in", 30), point("out", 70)]), OTHER)).toBe(0.3)
+    expect(overlapShare(result([point("out", 70)]), OTHER)).toBe(0)
+    expect(overlapShare(result([point("in", 0), point("out", 0)]), OTHER)).toBeNull()
+    expect(overlapShare(result([]), OTHER)).toBeNull()
   })
 })

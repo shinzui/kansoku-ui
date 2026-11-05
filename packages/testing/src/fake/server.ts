@@ -94,11 +94,10 @@ export function createFakeHandler(
   options: {
     unready?: boolean
     now?: () => Date
-    newId?: () => string
     failing?: readonly string[]
   } = {},
 ): FakeHandler {
-  const store = new Store({ now: options.now, newId: options.newId })
+  const store = new Store({ now: options.now })
   const log: LoggedRequest[] = []
   let ready = !options.unready
   /** Metric routes that answer `query_resource_limit`, to test one failing tile among many. */
@@ -284,9 +283,8 @@ export interface StartFakeOptions {
   logRequests?: boolean
   unready?: boolean
   failing?: readonly string[]
-  /** Pin the clock and saved records' ids, so generated fixtures are byte-identical across runs. */
+  /** Pin the clock, so generated fixtures are byte-identical across runs. */
   now?: () => Date
-  newId?: () => string
 }
 
 /** What this needs of `Bun.serve`, so consumers of the package need no Bun type definitions. */
@@ -311,13 +309,11 @@ export async function startFake({
   unready = false,
   failing = [],
   now,
-  newId,
 }: StartFakeOptions = {}): Promise<RunningFake> {
   const handler = createFakeHandler({
     unready,
     failing,
     ...(now ? { now } : {}),
-    ...(newId ? { newId } : {}),
   })
   const fetchLogged = (request: Request) => {
     if (logRequests) {

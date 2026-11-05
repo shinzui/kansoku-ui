@@ -1,17 +1,9 @@
 import { startFake } from "../fake/server"
 import { collectFixtures, writeFixtures } from "./write-fixtures"
 
-// Saved records would otherwise carry a random id and the current time, and churn on every run.
+// Saved records would otherwise carry the current time, and churn on every run.
 const FIXTURE_TIME = new Date("2026-11-04T16:48:11Z")
-let records = 0
-const fake = await startFake({
-  port: 0,
-  now: () => FIXTURE_TIME,
-  newId: () => {
-    records += 1
-    return `00000000-0000-4000-8000-${String(records).padStart(12, "0")}`
-  },
-})
+const fake = await startFake({ port: 0, now: () => FIXTURE_TIME })
 try {
   const written = await collectFixtures(fake.url, "ksk_s_fixtures", { problems: true })
   writeFixtures(

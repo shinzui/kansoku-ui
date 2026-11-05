@@ -1,5 +1,6 @@
-import type { FilterGroup, GroupBy, MetricPoint } from "@kansoku-ui/api"
+import { type FilterGroup, type GroupBy, type MetricPoint, toSearch } from "@kansoku-ui/api"
 import {
+  COHORT_PART_KEY,
   formatBucket,
   formatValue,
   groupKeysOf,
@@ -15,7 +16,7 @@ import { useMemo } from "react"
 import { registerSheet, type SheetProps } from "@/shell/right-sheet"
 import { updateState, useTabs } from "@/shell/tabs/store"
 
-import { partQueriesOf, useCompositionLabels } from "./composition"
+import { PENDING_LABELS, partQueriesOf, useCompositionLabels } from "./composition"
 import { decodePointRef } from "./point-ref"
 import { isCoveredRoute, valueKindFor } from "./routes"
 import { type MetricTabState, queryOfState } from "./search"
@@ -46,7 +47,10 @@ function PointSheet({ entityRef, close }: SheetProps) {
     [state, query, labels],
   )
   // The tab's cached answers, or the same queries again after a reload.
-  const { composed: result, isPending } = useMetricResults(parts)
+  const { composed, isPending: answersPending } = useMetricResults(parts)
+  const namesPending = labels === PENDING_LABELS
+  const result = namesPending ? undefined : composed
+  const isPending = answersPending || namesPending
   const point = useMemo(() => {
     if (!result || !reference) return null
     const keys = groupKeysOf(result)
@@ -74,6 +78,12 @@ function PointSheet({ entityRef, close }: SheetProps) {
     )
   }
   const dimensions = Object.keys(point.group).filter((key) => !isStructuralKey(key))
+  const cohortPart = parts.find(
+    (part) =>
+      part.partKey === COHORT_PART_KEY &&
+      part.id !== "everyone" &&
+      part.label === point.group[COHORT_PART_KEY],
+  )
   const route = isCoveredRoute(state.route) ? state.route : "events"
   const measure =
     state.route === "sessions" || state.route === "acquisition" ? state.measure : undefined
@@ -94,6 +104,19 @@ function PointSheet({ entityRef, close }: SheetProps) {
         <dd data-testid="point-value">{formatValue(point.value, valueKindFor(route, measure))}</dd>
       </dl>
       <div className="flex flex-col items-start gap-2 px-4">
+        {cohortPart ? (
+          <Button
+            variant="outline"
+            size="sm"
+            onPress={() => {
+              close()
+              const { compose: _compared, ...rest } = state
+              updateState(tab.id, { ...rest, filters: toSearch(cohortPart.query).filters })
+            }}
+          >
+            Filter to this cohort
+          </Button>
+        ) : null}
         {dimensions.length > 0 ? (
           <Button
             variant="outline"
