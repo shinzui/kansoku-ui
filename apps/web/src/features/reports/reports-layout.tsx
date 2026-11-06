@@ -29,6 +29,12 @@ export const REPORT_TABS: ReportTab[] = [
     description:
       "How much traffic the site received, and which pages, places and devices it came from.",
   },
+  {
+    id: "marketing",
+    label: "Marketing",
+    to: "/reports/marketing",
+    description: "Where visits come from, and how visits from each source behave.",
+  },
 ]
 
 function tabOf(pathname: string): ReportTab {

@@ -78,7 +78,7 @@ describe("valueLabel", () => {
     expect(valueLabel("channel", "direct")).toBe("Direct")
     expect(valueLabel("channel", "brand_new")).toBe("brand_new")
     expect(valueLabel("country_code", null)).toBe("Unknown")
-    expect(valueLabel("referrer_host", null)).toBe("None")
+    expect(valueLabel("referrer_host", null)).toBe("Direct / none")
     expect(valueLabel("utm_source", null)).toBe("None")
     expect(valueLabel("route", "/pricing")).toBe("/pricing")
   })

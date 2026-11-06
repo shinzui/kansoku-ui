@@ -8,6 +8,9 @@ export const links = {
   overview: () => ({ to: "/" }) as const,
   /** The Web tab of the Reports page; `search` carries the period and report filters. */
   reports: (search?: ReportSearch) => ({ to: "/reports", search: search ?? {} }) as const,
+  /** The Marketing tab, with the same period and filters. */
+  reportsMarketing: (search?: ReportSearch) =>
+    ({ to: "/reports/marketing", search: search ?? {} }) as const,
   explore: (tabId?: string) =>
     tabId === undefined
       ? ({ to: "/explore" } as const)

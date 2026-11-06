@@ -192,7 +192,7 @@ numbers); EP-19 records **the key-event convention**.
 |---|-------|------|-----------|-----------|--------|
 | 18 | Build the Reports page and its Web tab | docs/plans/18-build-the-reports-page-and-its-web-tab.md | None | None | Complete |
 | 19 | Mark key events and show their conversion on the Reports page | docs/plans/19-mark-key-events-and-show-their-conversion-on-the-reports-page.md | EP-18 M1 | EP-20 | Complete |
-| 20 | Build the Marketing tab and the segment drill-down page | docs/plans/20-build-the-marketing-tab-and-the-segment-drill-down-page.md | EP-18 M3 | EP-19 | Not Started |
+| 20 | Build the Marketing tab and the segment drill-down page | docs/plans/20-build-the-marketing-tab-and-the-segment-drill-down-page.md | EP-18 M3 | EP-19 | In Progress |
 
 Status values: Not Started, In Progress, Complete, Cancelled.
 Hard Deps and Soft Deps reference other rows by their # prefix (e.g., EP-1, EP-3).

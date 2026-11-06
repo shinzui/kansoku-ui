@@ -1,6 +1,13 @@
 import type { Dimension, FilterGroup, MetricQuery, MetricResult } from "@kansoku-ui/api"
 import { reduceResult, type ValueKind, weightedReduceByGroup } from "@kansoku-ui/charts"
-import { FileTextIcon, GlobeIcon, type LucideIcon, MonitorSmartphoneIcon } from "lucide-react"
+import {
+  FileTextIcon,
+  GlobeIcon,
+  LinkIcon,
+  type LucideIcon,
+  MonitorSmartphoneIcon,
+  Share2Icon,
+} from "lucide-react"
 
 import type { Population } from "./scope"
 import type { Period } from "./search"
@@ -33,6 +40,8 @@ export interface Breakdown {
   id: string
   title: string
   icon: LucideIcon
+  /** Under the title, for example what a row is. */
+  subtitle?: string
   views: BreakdownView[]
 }
 
@@ -77,6 +86,55 @@ export const BOUNCE_RATE_COLUMN: BreakdownColumn = {
   ],
   reduce: ([rate, sessions]) => weightedReduceByGroup(rate ?? EMPTY, sessions ?? EMPTY),
 }
+
+export const SESSION_LENGTH_COLUMN: BreakdownColumn = {
+  label: "Session length",
+  valueKind: "seconds",
+  population: "session",
+  queries: (period, filters, dimension) => [
+    {
+      route: "sessions",
+      measure: "average_duration_seconds",
+      ...grouped(period, filters, dimension),
+    },
+    { route: "sessions", measure: "count", ...grouped(period, filters, dimension) },
+  ],
+  reduce: ([length, sessions]) => weightedReduceByGroup(length ?? EMPTY, sessions ?? EMPTY),
+}
+
+/** How visits from one source behave: counted, bounced, and how long they lasted. */
+const ACQUISITION_COLUMNS = [SESSIONS_COLUMN, BOUNCE_RATE_COLUMN, SESSION_LENGTH_COLUMN]
+
+const sourceView = (id: string, label: string, dimension: Dimension): BreakdownView => ({
+  id,
+  label,
+  dimension,
+  valueHeader: label,
+  columns: ACQUISITION_COLUMNS,
+})
+
+export const MARKETING_BREAKDOWNS: readonly Breakdown[] = [
+  {
+    id: "channels",
+    title: "Channels",
+    icon: Share2Icon,
+    subtitle: "Visits by where their first page came from",
+    views: [sourceView("channel", "Channel", "channel")],
+  },
+  {
+    id: "sources",
+    title: "Sources",
+    icon: LinkIcon,
+    subtitle: "Click a row for its report",
+    views: [
+      sourceView("referrer", "Referrer", "referrer_host"),
+      sourceView("utm-source", "UTM source", "utm_source"),
+      sourceView("utm-medium", "UTM medium", "utm_medium"),
+      sourceView("utm-campaign", "UTM campaign", "utm_campaign"),
+      sourceView("landing", "Landing page", "entry_page"),
+    ],
+  },
+]
 
 export const WEB_BREAKDOWNS: readonly Breakdown[] = [
   {

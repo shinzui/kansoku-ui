@@ -22,6 +22,11 @@ provenance:
       at: 2026-11-06T15:36:34Z
       mode: "update"
       note: "Correct the RankedTable rowHref interface to EP-18's implementation"
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-06T16:08:08Z
+      mode: "implement"
+      note: "Implement M1 and M2: Marketing tab, segment page, Filter all reports"
 ---
 
 # Build the Marketing tab and the segment drill-down page
@@ -56,7 +61,12 @@ page, its search and scope model, and its ranked table from
 
 ## Progress
 
-- [ ] M1 — The Marketing tab with the Channels and Sources tables.
+- [x] M1 — The Marketing tab with the Channels and Sources tables.
+  Accepted 2026-11-06: `apps/web/e2e/reports/marketing.spec.ts` (tab selected at its URL;
+  Channels with "Organic search", a `%` bounce rate and a session length; Sources views change
+  the first header and show "Direct / none", "launch" and "/pricing"; period and filters kept
+  across tabs; headline values in `GET /reports/marketing` HTML) passes with `web.spec.ts`.
+  Plan 19 had landed, so the tab renders `KeyEventTiles` under its headline strip.
 - [ ] M2 — Row links to the segment page on every Reports table, the segment page, and "Filter
   all reports".
 - [ ] M3 (gated on `mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-4` and plan

@@ -158,7 +158,11 @@ const NONE_WHEN_UNSET: ReadonlySet<ReportDimension> = new Set([
 
 /** A dimension value as a reader sees it. */
 export function valueLabel(dimension: ReportDimension | string, value: string | null): string {
-  if (value === null) return NONE_WHEN_UNSET.has(dimension as ReportDimension) ? "None" : "Unknown"
+  if (value === null) {
+    // A visit with no referrer typed the address or followed a link that sent none.
+    if (dimension === "referrer_host") return "Direct / none"
+    return NONE_WHEN_UNSET.has(dimension as ReportDimension) ? "None" : "Unknown"
+  }
   if (dimension === "channel") return CHANNEL_LABELS[value] ?? value
   return value === "" ? "(empty)" : value
 }

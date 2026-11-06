@@ -1,4 +1,4 @@
-import type { MetricResult } from "@kansoku-ui/api"
+import { type MetricQuery, type MetricResult, normalizeQuery } from "@kansoku-ui/api"
 import { composeResults, ErrorState, METRIC_PART_KEY, RankedTable } from "@kansoku-ui/charts"
 import { Card, CardContent, CardHeader, CardTitle } from "@kansoku-ui/ui/components/card"
 import { Skeleton } from "@kansoku-ui/ui/components/skeleton"
@@ -30,6 +30,31 @@ function planView(view: BreakdownView, filters: readonly ReportFilter[], period:
   return { shown, hidden }
 }
 
+/**
+ * Each distinct query once, and for each column the positions of its answers: columns share the
+ * session count they are weighted by, and one panel need not ask kansoku for it twice.
+ */
+export function distinctQueries(shown: readonly { queries: readonly MetricQuery[] }[]): {
+  queries: MetricQuery[]
+  slots: number[][]
+} {
+  const positions = new Map<string, number>()
+  const queries: MetricQuery[] = []
+  const slots = shown.map((planned) =>
+    planned.queries.map((query) => {
+      const key = JSON.stringify(normalizeQuery(query))
+      let slot = positions.get(key)
+      if (slot === undefined) {
+        slot = queries.length
+        positions.set(key, slot)
+        queries.push(query)
+      }
+      return slot
+    }),
+  )
+  return { queries, slots }
+}
+
 function hiddenText(hidden: { column: BreakdownColumn; blocked: ReportFilter[] }[]): string {
   const columns = hidden.map(({ column }) => column.label).join(" and ")
   const labels = [
@@ -46,7 +71,7 @@ function ViewBody({ view, title }: { view: BreakdownView; title: string }) {
   const { filters, current: period } = useReport()
   const open = useOpenInExplorer()
   const { shown, hidden } = useMemo(() => planView(view, filters, period), [view, filters, period])
-  const queries = useMemo(() => shown.flatMap((planned) => planned.queries), [shown])
+  const { queries, slots } = useMemo(() => distinctQueries(shown), [shown])
   const answers = useAnswers(queries)
   const columns = useMemo(
     () => shown.map(({ column }) => ({ label: column.label, valueKind: column.valueKind })),
@@ -54,17 +79,13 @@ function ViewBody({ view, title }: { view: BreakdownView; title: string }) {
   )
   const composed = useMemo(() => {
     if (!answers.data) return null
-    let offset = 0
-    const parts = shown.map(({ column, queries: own }) => {
-      const results: MetricResult[] = (answers.data as MetricResult[]).slice(
-        offset,
-        offset + own.length,
-      )
-      offset += own.length
+    const data = answers.data
+    const parts = shown.map(({ column }, at) => {
+      const results = (slots[at] ?? []).map((slot) => data[slot] as MetricResult)
       return { id: column.label, label: column.label, result: column.reduce(results) }
     })
     return composeResults(parts, METRIC_PART_KEY)
-  }, [answers.data, shown])
+  }, [answers.data, shown, slots])
   const allNull =
     composed !== null &&
     view.allNullNotice !== undefined &&
@@ -120,10 +141,15 @@ export function BreakdownPanel({ breakdown }: { breakdown: Breakdown }) {
   return (
     <Card data-testid={`breakdown-${breakdown.id}`} className="min-w-0">
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-        <CardTitle className="flex items-center gap-2 text-sm">
-          <Icon className="size-4 text-muted-foreground" />
-          {breakdown.title}
-        </CardTitle>
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <CardTitle className="flex items-center gap-2 text-sm">
+            <Icon className="size-4 text-muted-foreground" />
+            {breakdown.title}
+          </CardTitle>
+          {breakdown.subtitle ? (
+            <p className="text-xs text-muted-foreground">{breakdown.subtitle}</p>
+          ) : null}
+        </div>
         {breakdown.views.length > 1 ? (
           <ToggleGroup
             aria-label={`${breakdown.title} view`}
