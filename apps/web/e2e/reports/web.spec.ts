@@ -108,3 +108,32 @@ test("a tile opens in the explorer with the same query", async ({ page }) => {
   await expect(page).toHaveURL(/\/explore\//)
   await expect(page).toHaveURL(/route=page-views/)
 })
+
+test("the main chart draws the period over the one before, by measure", async ({ page }) => {
+  await gotoShell(page, "/reports")
+  const chart = page.getByTestId("report-main-chart")
+  await expect(chart.locator("svg.ts-chart")).toBeVisible()
+  await expect.poll(() => chart.locator("g.ts-chart__line path").count()).toBeGreaterThanOrEqual(2)
+  await expect(page.getByTestId("report-main-subtitle")).toContainText("the period before")
+  await chart.getByRole("radio", { name: "Sessions" }).click()
+  await expect(page).toHaveURL(/measure=sessions/)
+  await expect(page.getByTestId("report-main-subtitle")).toContainText("total")
+  await chart.getByRole("radio", { name: "Visitors" }).click()
+  await expect(page).not.toHaveURL(/measure=/)
+})
+
+test("the main chart says when its measure cannot honour a filter", async ({ page }) => {
+  await gotoShell(page, `/reports?filter=${CHANNEL}&measure=page-views`)
+  const chart = page.getByTestId("report-main-chart")
+  await expect(chart).toContainText("Not available with a Channel filter")
+  await chart.getByRole("radio", { name: "Sessions" }).click()
+  await expect(chart.locator("svg.ts-chart")).toBeVisible()
+})
+
+test("the main chart opens in the explorer with the comparison", async ({ page }) => {
+  await gotoShell(page, "/reports?measure=page-views")
+  await page.getByRole("button", { name: "Open Page views chart in explorer" }).click()
+  await expect(page).toHaveURL(/\/explore\//)
+  await expect(page).toHaveURL(/compare=true/)
+  await expect(page).toHaveURL(/route=page-views/)
+})

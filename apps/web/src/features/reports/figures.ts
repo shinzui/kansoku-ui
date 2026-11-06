@@ -93,6 +93,9 @@ export function viewsPerSession(pageViews: MetricResult, sessions: MetricResult)
   return { metric: "views_per_session", points }
 }
 
+/** A daily average of people is read as a whole number of people. */
+export const wholeNumber = (value: number | null) => (value === null ? null : Math.round(value))
+
 const oneDecimal = (value: number | null) => (value === null ? null : Math.round(value * 10) / 10)
 
 export const WEB_FIGURES: readonly ReportFigure[] = [
@@ -105,7 +108,7 @@ export const WEB_FIGURES: readonly ReportFigure[] = [
     queries: (period, filters) => [visitorsQuery(period, filters)],
     combine: (results) => ({
       series: nth(results, 0),
-      headline: headlineOf(nth(results, 0), { statAggregate: "average" }),
+      headline: wholeNumber(headlineOf(nth(results, 0), { statAggregate: "average" })),
     }),
     explore: (period, filters) => visitorsQuery(period, filters),
   },

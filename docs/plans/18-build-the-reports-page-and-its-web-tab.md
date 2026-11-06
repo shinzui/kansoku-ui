@@ -64,7 +64,10 @@ and tile-strip model, the exact weighted reduction, and the ranked table.
   failing `sessions`, open in explorer) and the shell project pass; unit tests in
   `apps/web/src/features/reports/*.test.ts`, `packages/charts/src/transform/reduce.test.ts` and
   `packages/charts/src/stat-tile.test.tsx` pass; ADR-9 written and validated.
-- [ ] M2 — The main chart with a measure switch and the previous period dashed behind it.
+- [x] M2 — The main chart with a measure switch and the previous period dashed behind it. Done
+  2026-11-06: `svg.ts-chart` with two line series, the toggle sets `measure=sessions` (and
+  drops it for the default Visitors), a channel filter blocks Page views, and "Open in explorer"
+  opens `/explore/<id>?…&compare=true` (3 tests in `apps/web/e2e/reports/web.spec.ts`).
 - [ ] M3 — The ranked table in `@kansoku-ui/charts` and the Pages, Locations and Devices
   tables on the Web tab; the real-session spec visits `/reports`.
 - [ ] M4 (gated on `mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-4`) — exact
@@ -116,6 +119,12 @@ and tile-strip model, the exact weighted reduction, and the ranked table.
 - Decision: The `StatTile` cases for `statHeadline` live in `packages/charts/src/stat-tile.test.tsx`
   rather than `reduce.test.ts`.
   Rationale: they render JSX, which a `.ts` file cannot hold.
+  Date: 2026-11-06
+- Decision: `useOpenInExplorer()` takes an optional fourth argument of extra metric-tab state
+  (for example `{ compare: true }`), which the main chart uses to open the explorer with the
+  same comparison.
+  Rationale: the plan asks for `compare=true` in the opened tab's URL, and the hook previously
+  accepted only a query and a chart kind.
   Date: 2026-11-06
 
 

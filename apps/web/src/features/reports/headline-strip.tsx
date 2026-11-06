@@ -137,7 +137,11 @@ function FigureTile({ figure }: { figure: ReportFigure }) {
   }
 
   return (
-    <div className="relative min-w-0" data-testid={`report-tile-${figure.id}`}>
+    <div
+      // The title leaves room for the explorer button in the corner.
+      className="relative min-w-0 [&_[data-slot=card-content]>span:first-child]:pr-6"
+      data-testid={`report-tile-${figure.id}`}
+    >
       {body}
       {blocked.length === 0 ? (
         <div className="absolute top-2 right-2">
