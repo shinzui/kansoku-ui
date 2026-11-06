@@ -11,6 +11,12 @@ provenance:
     model: "claude-opus-5-5"
     harness: "claude-code"
     at: 2026-11-06T03:24:39Z
+  revisions:
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-06T03:39:42Z
+      mode: "update"
+      note: "Adopt kansoku IR-9 (session-scoped dimensions) as a gated EP-20 milestone"
 ---
 
 # Build the Reports page and its Web tab
@@ -330,6 +336,10 @@ add it to `docs/adr/index.md` and `docs/adr/log.md`, and validate. The decision:
 are equalities on report dimensions; each figure declares its population; a figure applies only
 the filters its population honours (the table above), and a figure that cannot honour an active
 filter says so instead of showing a number; exact rates over a period are weighted by sessions.
+Note in the ADR that `mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-9`
+(session-scoped dimensions) would let event figures honour acquisition filters, and that
+`docs/plans/20-build-the-marketing-tab-and-the-segment-drill-down-page.md` adopts it in a gated
+milestone that updates this ADR.
 
 Acceptance for M1: `/reports` is in the rail and highlighted when open; the six tiles render
 with values and deltas, and their values are in the HTML returned by

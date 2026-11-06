@@ -10,6 +10,12 @@ provenance:
     model: "claude-opus-5-5"
     harness: "claude-code"
     at: 2026-11-06T03:24:39Z
+  revisions:
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-06T03:39:42Z
+      mode: "update"
+      note: "Adopt kansoku IR-9 (session-scoped dimensions) as a gated EP-20 milestone"
 ---
 
 # Build the Reports page
@@ -74,6 +80,9 @@ child plan carries a final milestone gated on the request it needs:
   lets key-event tiles honour acquisition filters.
 - `mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-6` (an `ai_assistant` channel)
   adds the "AI assistants" channel label.
+- `mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-9` (session-scoped dimensions)
+  lets page views and visitors honour source filters, so the page for one source also shows the
+  pages its visitors viewed, its page views and its visitors.
 
 Explicitly excluded, with reasons:
 
@@ -92,12 +101,12 @@ Explicitly excluded, with reasons:
 - **"Show the SQL" and agent prompt cards**: kansoku exposes no SQL by design (ADR-7), and the UI
   has no agent integration. Every panel's "Open in explorer" is the way to see the exact query.
 - **Any change to kansoku's endpoints**, per ADR-7: gaps become improvement requests.
-- **Page views and top pages inside a source's sessions.** Kansoku filters page views and users
-  by each event's own attributes, never by the attributes of the session the event belongs to,
-  so "the pages people from Hacker News viewed" has no honest answer today. The segment page
-  shows what kansoku can answer for a source (its sessions, entry and exit pages, devices,
-  countries) and says what it cannot. This gap has no improvement request yet; file one if the
-  owner wants it.
+- **Page views and top pages inside a source's sessions, until IR-9 lands.** Kansoku filters
+  page views and users by each event's own attributes, never by the attributes of the session
+  the event belongs to, so "the pages people from Hacker News viewed" has no honest answer today.
+  Until IR-9 is implemented, the segment page shows what kansoku can answer for a source (its
+  sessions, entry and exit pages, devices, countries) and says what it cannot; EP-20's IR-9
+  milestone then adds the rest.
 
 
 ## Decomposition Strategy
@@ -220,21 +229,27 @@ the parameter names kansoku actually chose.
   adds the Converted and Rate columns. EP-19's gated milestone (key-event tiles under
   acquisition filters) hard-depends on it.
 - IR-6 → EP-20's gated milestone adds the channel label and the fake's vocabulary value.
+- IR-9 → EP-20's gated milestone adds the session-scoped dimensions to `packages/api` and the
+  fake, and changes the filter-scope rule so that `event` figures honour acquisition filters
+  through them. It touches EP-18's `scope.ts` and figures, so EP-18 must be Complete first; the
+  key-event tiles of EP-19 are unaffected (their population stays as EP-19 defines it).
 
 
 ## Integration Points
 
 **The report search model** (`apps/web/src/features/reports/search.ts`): the period (`from`,
-`to`) and the list of report filters (`filter`, repeatable `dimension:value` strings) in the URL
-of every Reports route. Defined by EP-18; EP-20 adds the segment page's own parameters
-(`dimension`, `value`) in its route file and produces filters through "Filter all reports"; EP-19
+`to`) and the list of report filters (`filter`, an array of `{dimension, value}` objects that
+TanStack Router serializes as JSON) in the URL of every Reports route. Defined by EP-18; EP-20
+adds the segment page's own parameters (`dimension`, `value`, `tab`) in its route file and produces filters through "Filter all reports"; EP-19
 reads it. No other plan changes the parameter names.
 
 **The filter-scope rule** (`apps/web/src/features/reports/scope.ts`): which report dimensions a
 figure can honour, by the figure's population (`session` for the sessions and acquisition routes,
 `event` for page-views, users and custom). Defined by EP-18 and recorded in its ADR; EP-19 adds
 a third population, `conversion`, for key-event tiles (none until IR-5); EP-20 uses it for the
-segment page and the Marketing tables. The representative check is EP-18's acceptance test that
+segment page and the Marketing tables, and its IR-9 milestone is the only change to which
+dimensions the `event` population honours: an acquisition filter is then sent to event routes
+as the session-scoped dimension kansoku defines (for example `session:channel`). The representative check is EP-18's acceptance test that
 a `channel` filter applies to the sessions tile and marks the page-views tile as not filterable.
 
 **The tile strip and figure model** (`apps/web/src/features/reports/figures.ts`,
@@ -258,7 +273,9 @@ EP-19; EP-20 reads the conversion events from it in its IR-5 milestone.
 **The API model and the fake for request parameters** (`packages/api/src/query/model.ts`,
 `packages/api/src/query/search.ts`, `packages/testing/src/fake/metrics/series.ts` and
 `custom.ts`): the whole-range grain is added by EP-18's IR-4 milestone, the conversion measure
-by EP-20's IR-5 milestone. Each later consumer uses them unchanged.
+by EP-20's IR-5 milestone, the session-scoped dimensions (`packages/api/src/query/dimensions.ts`
+and the fake's filter and grouping in `packages/testing/src/fake/metrics/shared.ts`) by EP-20's
+IR-9 milestone. Each later consumer uses them unchanged.
 
 **The rail and links** (`apps/web/src/shell/navigation.ts`, `apps/web/src/lib/links.ts`): EP-18
 adds the `reports` section and `links.reports`; EP-20 adds `links.reportsMarketing` and
@@ -274,7 +291,8 @@ Request-gated milestones, none started (kansoku status on 2026-11-06: all `propo
 
 - EP-18 — IR-4, exact visitors.
 - EP-19 — IR-5, key-event tiles under acquisition filters (also needs EP-20's IR-5 milestone).
-- EP-20 — IR-4 Visitors columns, IR-5 conversion columns, IR-6 AI assistants label.
+- EP-20 — IR-4 Visitors columns, IR-5 conversion columns, IR-6 AI assistants label, IR-9
+  page views, visitors and top pages under source filters and on source segment pages.
 
 Release gate, after EP-18 to EP-20 are Complete:
 
@@ -286,7 +304,9 @@ Release gate, after EP-18 to EP-20 are Complete:
 
 ## Surprises & Discoveries
 
-(None yet.)
+- 2026-11-06: kansoku has already started IR-7 (percentile aggregation) as its ExecPlan 55
+  (`mori://shinzui/kansoku/plans/55-add-percentile-aggregation-to-custom-metrics`), so the
+  Health tab may become plannable sooner than IR-8 alone suggests.
 
 
 ## Decision Log
@@ -311,6 +331,18 @@ Release gate, after EP-18 to EP-20 are Complete:
   Rationale: the request parameter names are kansoku's to choose; plans written against guessed
   names would need rewriting.
   Date: 2026-11-06
+
+- Decision: File `mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-9` for
+  session-scoped dimensions and adopt it as a gated milestone in EP-20 instead of leaving the gap
+  as an exclusion.
+  Rationale: the owner asked on 2026-11-06 for the request and the plan update; a source's page
+  without its page views and pages is the largest remaining hole in the segment page.
+  Date: 2026-11-06
+
+Revision 2026-11-06: added IR-9 (session-scoped dimensions) as a request EP-20 adopts in a new
+gated milestone, turned the "page views inside a source's sessions" exclusion into that gated
+work, corrected the report search model's filter encoding to match EP-18, and noted kansoku's
+plan for IR-7.
 
 
 ## Outcomes & Retrospective

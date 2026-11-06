@@ -11,6 +11,12 @@ provenance:
     model: "claude-opus-5-5"
     harness: "claude-code"
     at: 2026-11-06T03:24:39Z
+  revisions:
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-06T03:39:42Z
+      mode: "update"
+      note: "Adopt kansoku IR-9 (session-scoped dimensions) as a gated EP-20 milestone"
 ---
 
 # Build the Marketing tab and the segment drill-down page
@@ -55,6 +61,9 @@ page, its search and scope model, and its ranked table from
   fake.
 - [ ] M5 (gated on `mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-6`) — the
   "AI assistants" channel.
+- [ ] M6 (gated on `mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-9` and plan 18
+  being Complete) — page views, visitors and top pages under source filters and on source
+  segment pages.
 
 
 ## Surprises & Discoveries
@@ -76,6 +85,14 @@ page, its search and scope model, and its ranked table from
   Rationale: one generic page for every dimension, honest by construction, rather than a
   hand-built page per dimension kind.
   Date: 2026-11-06
+- Decision: Adopt `mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-9`
+  (session-scoped dimensions) as gated milestone M6, owned here rather than in plan 18.
+  Rationale: the segment page is where the gap shows most, and M6 changes plan 18's scope rule
+  only after plan 18 is Complete, so the two plans never edit it at once.
+  Date: 2026-11-06
+
+Revision 2026-11-06: added M6 for IR-9 at the owner's request, and pointed the segment page's
+known-gap text at that request.
 
 
 ## Outcomes & Retrospective
@@ -217,7 +234,8 @@ Add the route `apps/web/src/routes/_shell/reports/segment.tsx` and
   is dropped from a multi-view breakdown). A panel whose every column is blocked is omitted.
 - Right sidebar: what the page can and cannot show, including that kansoku cannot yet list the
   pages viewed during visits from a source (it filters page views by each view's own request);
-  name this as a known gap without an improvement request.
+  name this as a known gap requested from kansoku as
+  `mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-9`, which M6 adopts.
 
 Acceptance for M2: clicking "Organic search" in the Channels table opens
 `/reports/segment?dimension=channel&value=organic_search&tab=marketing…`; the Sessions and
@@ -268,6 +286,48 @@ assistants" and to the fake's `channel` vocabulary in `packages/testing/src/fake
 and update any test that counts channel rows.
 
 Acceptance for M5: the Channels table shows an "AI assistants" row against the fake.
+
+### Milestone 6 (gated on IR-9): events inside a source's visits
+
+Start only after kansoku has implemented
+`../kansoku/docs/improvement-requests/filter-and-group-events-by-their-session-attributes.md`
+and `docs/plans/18-build-the-reports-page-and-its-web-tab.md` is Complete (this milestone changes
+its scope rule and figures). Today an acquisition filter (channel, referrer, UTM tag, landing
+page) blocks every figure counted from events (page views, daily visitors, views per session, the
+Top pages view), because kansoku filters an event by its own request and only the landing page
+carries the source. IR-9 asks kansoku for session-scoped dimensions that select an event by the
+first-touch attributes of the session it belongs to; the request suggested a `session:` prefix
+(`session:channel`, `session:referrer_host`, `session:utm_campaign`, `session:entry_page`, …) on
+`/metrics/page-views`, `/metrics/users` and `/metrics/custom`.
+
+First read kansoku's query guide for the names and routes kansoku actually chose, and refresh the
+vendored contracts (`bun run --filter @kansoku-ui/testing refresh-contracts`). Then:
+
+- In `packages/api/src/query/dimensions.ts`, add the session-scoped form to `Dimension`,
+  `parseDimension` and `formatDimension`, limited to the attributes kansoku accepts, and record
+  in `packages/api/src/query/model.ts` which routes accept it so the explorer offers it only
+  there.
+- In the explorer's dimension picker and filter editor
+  (`apps/web/src/features/explore/dimension-picker.tsx`, `filter-editor.tsx`,
+  `apps/web/src/features/explore/dimensions.ts`), show these dimensions under a "Visit (first
+  page)" heading with readable labels, so a query opened from Reports with such a filter can be
+  read and edited.
+- In the fake, make `vocabularyOf` in `packages/testing/src/fake/metrics/shared.ts` give a
+  session-scoped dimension the vocabulary of its attribute, accept it as a filter and grouping
+  on the routes kansoku accepts it on, and reject it elsewhere with kansoku's error code, so the
+  fake keeps answering like kansoku.
+- In `apps/web/src/features/reports/scope.ts`, let the `event` and `both` populations honour
+  acquisition dimensions by sending them as the session-scoped dimension, and keep `route`
+  blocked on `session`. Key-event tiles (population `conversion`) are unchanged here.
+- Update plan 18's filter-scope ADR in `docs/adr/` (the mapping is now part of the rule), the
+  segment page's right-sidebar text (the gap is closed), and this plan's Decision Log.
+
+Acceptance for M6: on `/reports` with a `channel` filter, the Daily visitors, Page views and
+Views per session tiles show values and the Top pages view lists rows; the segment page for
+`channel=organic_search` shows a Pages panel; "Open in explorer" from the filtered Page views
+tile opens a tab whose filter reads "Channel (first page) is Organic search"; in the real
+session the filtered page-view total agrees with a direct `curl` of
+`/metrics/page-views` with the session-scoped filter.
 
 
 ## Concrete Steps
@@ -331,10 +391,12 @@ Defines, for the other children of `docs/masterplans/3-build-the-reports-page.md
 `apps/web/src/features/reports/marketing-tab.tsx` (where plan 19 adds `KeyEventTiles` if it
 lands second), `segment.ts` and `links.reportSegment`, `links.reportsMarketing`, and, in M4, the
 acquisition conversion parameter and measures in `packages/api` and the fake, which plan 19's M4
-consumes.
+consumes; in M6, the session-scoped dimensions in `packages/api` and the fake, and the
+`event`-population mapping in `scope.ts`.
 
 Prerequisites: milestone M3 of `docs/plans/18-build-the-reports-page-and-its-web-tab.md` (the
 ranked table with `rowHref`, the breakdown model, the scope rule and the search model). M3 here
 needs plan 18's M4; M4 here needs plan 19's M1 and kansoku's implementation of
 `mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-5`; M5 needs
-`mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-6`.
+`mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-6`; M6 needs plan 18 Complete and
+`mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-9`.
