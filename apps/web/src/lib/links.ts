@@ -1,9 +1,13 @@
+import type { ReportSearch } from "@/features/reports/search"
+
 /**
  * One typed builder per route, spread into `<Link {...links.x()}>` or `navigate(links.x())`.
  * Screens use these rather than spelling paths.
  */
 export const links = {
   overview: () => ({ to: "/" }) as const,
+  /** The Web tab of the Reports page; `search` carries the period and report filters. */
+  reports: (search?: ReportSearch) => ({ to: "/reports", search: search ?? {} }) as const,
   explore: (tabId?: string) =>
     tabId === undefined
       ? ({ to: "/explore" } as const)

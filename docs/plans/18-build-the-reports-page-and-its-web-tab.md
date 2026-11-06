@@ -17,6 +17,11 @@ provenance:
       at: 2026-11-06T03:39:42Z
       mode: "update"
       note: "Adopt kansoku IR-9 (session-scoped dimensions) as a gated EP-20 milestone"
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-06T15:25:50Z
+      mode: "implement"
+      note: "Milestones 1 to 3 implemented"
 ---
 
 # Build the Reports page and its Web tab
@@ -52,8 +57,13 @@ and tile-strip model, the exact weighted reduction, and the ranked table.
 
 ## Progress
 
-- [ ] M1 — `/reports` route, rail entry, period and filter model in the URL, the filter-scope
-  rule and its ADR, and the six headline tiles rendered on the server with deltas.
+- [x] M1 — `/reports` route, rail entry, period and filter model in the URL, the filter-scope
+  rule and its ADR, and the six headline tiles rendered on the server with deltas. Done
+  2026-11-06: `curl -s http://localhost:3000/reports` holds six `stat-value`s with deltas;
+  `apps/web/e2e/reports/web.spec.ts` (9 tests: presets, Custom, channel and device filters,
+  failing `sessions`, open in explorer) and the shell project pass; unit tests in
+  `apps/web/src/features/reports/*.test.ts`, `packages/charts/src/transform/reduce.test.ts` and
+  `packages/charts/src/stat-tile.test.tsx` pass; ADR-9 written and validated.
 - [ ] M2 — The main chart with a measure switch and the previous period dashed behind it.
 - [ ] M3 — The ranked table in `@kansoku-ui/charts` and the Pages, Locations and Devices
   tables on the Web tab; the real-session spec visits `/reports`.
@@ -88,6 +98,24 @@ and tile-strip model, the exact weighted reduction, and the ranked table.
   available with this filter" and why, instead of a number.
   Rationale: kansoku filters each event by its own request but each session by its first page;
   a channel filter on page views would select only landing pages and look like a real answer.
+  Date: 2026-11-06
+- Decision: The report's state (period, previous period, grain, filters) is resolved once in
+  the layout and shared through `ReportProvider`/`useReport()` in
+  `apps/web/src/features/reports/report-context.tsx`, which is why `HeadlineStrip` takes only
+  `{ figures }`. `today` is computed in the layout route's `beforeLoad`, so the tabs' loaders
+  receive it in their context and the layout returns it from its loader for the page.
+  `prefetchFigures` prefetches both periods, so the deltas are in the server HTML too.
+  Rationale: one value for the whole page keeps the server's prefetch and the browser's query
+  keys identical, and every later tab and figure reuses it without threading props.
+  Date: 2026-11-06
+- Decision: The Daily visitors figure always queries at `day` grain, even when the page is drawn
+  by week (periods over 92 days).
+  Rationale: its headline is a daily average; weekly unique counts would average to a weekly
+  figure under a "daily" title.
+  Date: 2026-11-06
+- Decision: The `StatTile` cases for `statHeadline` live in `packages/charts/src/stat-tile.test.tsx`
+  rather than `reduce.test.ts`.
+  Rationale: they render JSX, which a `.ts` file cannot hold.
   Date: 2026-11-06
 
 

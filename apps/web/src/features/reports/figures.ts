@@ -1,0 +1,151 @@
+import type {
+  FilterGroup,
+  MetricPoint,
+  MetricQuery,
+  MetricResult,
+  TimeGrain,
+} from "@kansoku-ui/api"
+import { headlineOf, type ValueKind, weightedReduce } from "@kansoku-ui/charts"
+
+import type { Population } from "./scope"
+import type { Period } from "./search"
+
+/**
+ * One number on a report with its trend. `queries` are at most eight (ADR-8) for one period and the
+ * filters its population already honours; `combine` turns their answers, in the same order, into
+ * the series a sparkline draws and the exact headline over the period.
+ */
+export interface ReportFigure {
+  id: string
+  title: string
+  valueKind: ValueKind
+  population: Population
+  queries: (period: Period, filters: FilterGroup[], grain: TimeGrain) => MetricQuery[]
+  combine: (results: MetricResult[]) => { series: MetricResult; headline: number | null }
+  /** The query "Open in explorer" opens, drawn as a line. */
+  explore: (period: Period, filters: FilterGroup[], grain: TimeGrain) => MetricQuery
+  /** Shown beside the title, for example "daily average". */
+  note?: string
+}
+
+const EMPTY: MetricResult = { metric: "", points: [] }
+const nth = (results: readonly MetricResult[], index: number) => results[index] ?? EMPTY
+
+const sumOf = (result: MetricResult) => headlineOf(result, { statAggregate: "sum" })
+
+/** Unique page viewers per day: kansoku cannot yet count them over a range (IR-4). */
+export const visitorsQuery = (period: Period, filters: FilterGroup[]): MetricQuery => ({
+  route: "custom",
+  events: ["page_view"],
+  aggregation: "unique_count",
+  ...period,
+  // Always daily: the headline is a daily average, which weekly buckets could not give.
+  timeGrain: "day",
+  filters,
+})
+
+export const pageViewsQuery = (
+  period: Period,
+  filters: FilterGroup[],
+  grain: TimeGrain,
+): MetricQuery => ({ route: "page-views", ...period, timeGrain: grain, filters })
+
+export const sessionsQuery = (
+  period: Period,
+  filters: FilterGroup[],
+  grain: TimeGrain,
+  measure: "count" | "bounce_rate" | "average_duration_seconds" = "count",
+): MetricQuery => ({ route: "sessions", measure, ...period, timeGrain: grain, filters })
+
+/** A per-bucket rate weighted by sessions per bucket into the exact rate over the period. */
+function sessionRate(
+  id: string,
+  title: string,
+  valueKind: ValueKind,
+  measure: "bounce_rate" | "average_duration_seconds",
+): ReportFigure {
+  return {
+    id,
+    title,
+    valueKind,
+    population: "session",
+    queries: (period, filters, grain) => [
+      sessionsQuery(period, filters, grain, measure),
+      sessionsQuery(period, filters, grain),
+    ],
+    combine: (results) => ({
+      series: nth(results, 0),
+      headline: weightedReduce(nth(results, 0), nth(results, 1)),
+    }),
+    explore: (period, filters, grain) => sessionsQuery(period, filters, grain, measure),
+  }
+}
+
+/** Page views over sessions per bucket; a bucket without sessions is absent, not zero. */
+export function viewsPerSession(pageViews: MetricResult, sessions: MetricResult): MetricResult {
+  const bySession = new Map(sessions.points.map((point) => [point.bucket, point.value]))
+  const points: MetricPoint[] = []
+  for (const point of pageViews.points) {
+    const count = bySession.get(point.bucket)
+    if (count === undefined || count === 0) continue
+    points.push({ bucket: point.bucket, group: {}, value: point.value / count })
+  }
+  return { metric: "views_per_session", points }
+}
+
+const oneDecimal = (value: number | null) => (value === null ? null : Math.round(value * 10) / 10)
+
+export const WEB_FIGURES: readonly ReportFigure[] = [
+  {
+    id: "visitors",
+    title: "Daily visitors",
+    valueKind: "count",
+    population: "event",
+    note: "daily average",
+    queries: (period, filters) => [visitorsQuery(period, filters)],
+    combine: (results) => ({
+      series: nth(results, 0),
+      headline: headlineOf(nth(results, 0), { statAggregate: "average" }),
+    }),
+    explore: (period, filters) => visitorsQuery(period, filters),
+  },
+  {
+    id: "page-views",
+    title: "Page views",
+    valueKind: "count",
+    population: "event",
+    queries: (period, filters, grain) => [pageViewsQuery(period, filters, grain)],
+    combine: (results) => ({ series: nth(results, 0), headline: sumOf(nth(results, 0)) }),
+    explore: pageViewsQuery,
+  },
+  {
+    id: "sessions",
+    title: "Sessions",
+    valueKind: "count",
+    population: "session",
+    queries: (period, filters, grain) => [sessionsQuery(period, filters, grain)],
+    combine: (results) => ({ series: nth(results, 0), headline: sumOf(nth(results, 0)) }),
+    explore: (period, filters, grain) => sessionsQuery(period, filters, grain),
+  },
+  sessionRate("bounce-rate", "Bounce rate", "ratio", "bounce_rate"),
+  sessionRate("session-length", "Session length", "seconds", "average_duration_seconds"),
+  {
+    id: "views-per-session",
+    title: "Views per session",
+    valueKind: "count",
+    population: "both",
+    queries: (period, filters, grain) => [
+      pageViewsQuery(period, filters, grain),
+      sessionsQuery(period, filters, grain),
+    ],
+    combine: (results) => {
+      const sessions = sumOf(nth(results, 1))
+      const views = sumOf(nth(results, 0))
+      return {
+        series: viewsPerSession(nth(results, 0), nth(results, 1)),
+        headline: oneDecimal(sessions && views !== null ? views / sessions : null),
+      }
+    },
+    explore: pageViewsQuery,
+  },
+]

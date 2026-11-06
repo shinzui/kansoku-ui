@@ -21,6 +21,11 @@ export interface ChartOptions {
   /** Absent buckets: a gap, or a zero. Stacked and normalized kinds always use zero. */
   fillMissing?: "gap" | "zero"
   statAggregate?: "sum" | "last" | "average"
+  /**
+   * A stat tile's headline and the comparison's, computed by the caller (an exact rate over a
+   * range, a ratio of two answers). The tile still draws `result` as its sparkline.
+   */
+  statHeadline?: { current: number | null; previous: number | null }
   /** A second answer drawn dashed over the first, aligned by bucket position. */
   comparison?: { result: MetricResult; label: string }
   /** What a retention matrix prints in its cells. Default "percent". */

@@ -1,0 +1,110 @@
+import { expect, FAKE, gotoShell, resetFake, test } from "../shell/fixtures"
+
+const TILES = [
+  ["visitors", "Daily visitors"],
+  ["page-views", "Page views"],
+  ["sessions", "Sessions"],
+  ["bounce-rate", "Bounce rate"],
+  ["session-length", "Session length"],
+  ["views-per-session", "Views per session"],
+] as const
+
+const CHANNEL = encodeURIComponent(
+  JSON.stringify([{ dimension: "channel", value: "organic_search" }]),
+)
+const MOBILE = encodeURIComponent(JSON.stringify([{ dimension: "device_class", value: "mobile" }]))
+
+const tile = (page: import("@playwright/test").Page, id: string) =>
+  page.getByTestId(`report-tile-${id}`)
+
+test.beforeEach(async ({ page }) => {
+  await resetFake(page)
+})
+
+test("the tile titles and values are in the server-rendered HTML", async ({ page }) => {
+  const html = await (await page.request.get("/reports")).text()
+  for (const [, title] of TILES) expect(html).toContain(title)
+  expect(html.match(/data-testid="stat-value"/g)).toHaveLength(6)
+})
+
+test("is a section of the rail, highlighted when open", async ({ page }) => {
+  await gotoShell(page, "/")
+  await page.getByRole("link", { name: "Reports" }).click()
+  await expect(page).toHaveURL(/\/reports$/)
+  await expect(page.getByRole("heading", { name: "Reports", level: 1 })).toBeVisible()
+  await expect(page.getByRole("link", { name: "Reports" })).toHaveAttribute("aria-current", "page")
+  await expect(page.getByTestId("reports-explanation")).toBeVisible()
+})
+
+test("every tile shows a value and a delta against the previous period", async ({ page }) => {
+  await gotoShell(page, "/reports")
+  for (const [id] of TILES) {
+    await expect(tile(page, id).getByTestId("stat-value")).toBeVisible()
+    await expect(tile(page, id).getByTestId("stat-delta")).toContainText("previous period")
+  }
+  await expect(tile(page, "bounce-rate").getByTestId("stat-value")).toContainText("%")
+  await expect(tile(page, "visitors")).toContainText("daily average")
+})
+
+test("choosing a period puts it in the URL and changes the numbers", async ({ page }) => {
+  await gotoShell(page, "/reports")
+  const value = tile(page, "page-views").getByTestId("stat-value")
+  const before = await value.innerText()
+  await page.getByRole("button", { name: /Period/ }).click()
+  await page.getByRole("option", { name: "Last 7 days" }).click()
+  await expect(page).toHaveURL(/from=/)
+  const url = new URL(page.url())
+  const from = new Date(`${url.searchParams.get("from")}T00:00:00Z`)
+  const to = new Date(`${url.searchParams.get("to")}T00:00:00Z`)
+  expect((to.getTime() - from.getTime()) / 86_400_000).toBe(7)
+  await expect(value).not.toHaveText(before)
+})
+
+test("a link with a period no preset matches shows it as Custom", async ({ page }) => {
+  await gotoShell(page, "/reports?from=2026-10-01&to=2026-10-11")
+  await expect(page.getByRole("button", { name: /Period/ })).toContainText("Custom")
+  await gotoShell(page, "/reports?from=2026-10-11&to=2026-10-01")
+  await expect(page.getByTestId("report-notice")).toContainText("not a valid range")
+})
+
+test("a channel filter applies to session figures and blocks event figures", async ({ page }) => {
+  await gotoShell(page, `/reports?filter=${CHANNEL}`)
+  for (const id of ["sessions", "bounce-rate", "session-length"]) {
+    await expect(tile(page, id).getByTestId("stat-value")).toBeVisible()
+  }
+  for (const id of ["visitors", "page-views", "views-per-session"]) {
+    await expect(tile(page, id).getByTestId("report-tile-blocked")).toContainText("Channel")
+    await expect(tile(page, id).getByTestId("stat-value")).toHaveCount(0)
+  }
+  const chip = page.getByTestId("report-filter-chip")
+  await expect(chip).toHaveText("Channel: Organic search")
+  await page.getByRole("button", { name: "Remove Channel: Organic search filter" }).click()
+  await expect(page).not.toHaveURL(/filter=/)
+  await expect(tile(page, "page-views").getByTestId("stat-value")).toBeVisible()
+})
+
+test("a device filter applies to every figure", async ({ page }) => {
+  await gotoShell(page, `/reports?filter=${MOBILE}`)
+  await expect(page.getByTestId("report-filter-chip")).toHaveText("Device: mobile")
+  for (const [id] of TILES) {
+    await expect(tile(page, id).getByTestId("stat-value")).toBeVisible()
+  }
+})
+
+test("a failing route shows its code in its tiles, and the others still render", async ({
+  page,
+}) => {
+  await page.request.post(`${FAKE}/__fake/fail`, { data: { routes: ["sessions"] } })
+  await gotoShell(page, "/reports")
+  for (const id of ["sessions", "bounce-rate", "session-length"]) {
+    await expect(tile(page, id).getByTestId("chart-error")).toContainText("query_resource_limit")
+  }
+  await expect(tile(page, "page-views").getByTestId("stat-value")).toBeVisible()
+})
+
+test("a tile opens in the explorer with the same query", async ({ page }) => {
+  await gotoShell(page, "/reports")
+  await page.getByRole("button", { name: "Open Page views in explorer" }).click()
+  await expect(page).toHaveURL(/\/explore\//)
+  await expect(page).toHaveURL(/route=page-views/)
+})

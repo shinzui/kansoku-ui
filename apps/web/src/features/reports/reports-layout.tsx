@@ -1,0 +1,136 @@
+import type { CalendarDate } from "@internationalized/date"
+import { Link, useLocation } from "@tanstack/react-router"
+import { cn } from "cn"
+import { type ReactNode, useMemo } from "react"
+
+import { useConnection } from "@/lib/connection"
+import { formatDateRange } from "@/lib/format"
+import { RightSidebarContent } from "@/shell/right-sidebar"
+
+import { FilterChips } from "./filter-chips"
+import { PeriodControl } from "./period-control"
+import { ReportProvider, resolveReport } from "./report-context"
+import type { ReportSearch } from "./search"
+
+export interface ReportTab {
+  id: string
+  label: string
+  /** The tab's route; each tab is a URL, and switching keeps the period and filters. */
+  to: string
+  description: string
+}
+
+/** In display order. Later plans append their tab here and add its route under `/reports`. */
+export const REPORT_TABS: ReportTab[] = [
+  {
+    id: "web",
+    label: "Web",
+    to: "/reports",
+    description:
+      "How much traffic the site received, and which pages, places and devices it came from.",
+  },
+]
+
+function tabOf(pathname: string): ReportTab {
+  const path = pathname.replace(/\/$/, "")
+  return REPORT_TABS.find((tab) => tab.to === path) ?? (REPORT_TABS[0] as ReportTab)
+}
+
+function TabBar({ active }: { active: ReportTab }) {
+  return (
+    <nav aria-label="Report tabs" className="flex gap-1 border-b border-border">
+      {REPORT_TABS.map((tab) => (
+        <Link
+          key={tab.id}
+          to={tab.to as never}
+          search={((previous: ReportSearch) => previous) as never}
+          aria-current={tab.id === active.id ? "page" : undefined}
+          className={cn(
+            "-mb-px border-b-2 border-transparent px-3 py-1.5 text-sm font-medium text-foreground/60 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50",
+            tab.id === active.id && "border-foreground text-foreground",
+          )}
+        >
+          {tab.label}
+        </Link>
+      ))}
+    </nav>
+  )
+}
+
+const NOTICES = {
+  invalid: "The period in this link is not a valid range, so the report shows the last 30 days.",
+  clamped: "The period in this link was shortened to end today and span at most 366 days.",
+}
+
+function Explanation() {
+  return (
+    <div className="flex flex-col gap-2 text-sm" data-testid="reports-explanation">
+      <p>
+        Every number covers complete UTC days of the chosen period and is compared with the period
+        of the same length just before it.
+      </p>
+      <p>
+        <strong className="font-medium">Visitors</strong> are unique people who viewed a page.
+        kansoku counts them per day, so the tile shows a daily average until it can count them over
+        a whole period.
+      </p>
+      <p>
+        <strong className="font-medium">Sessions</strong> are visits that started in the period.{" "}
+        <strong className="font-medium">Bounce rate</strong> is the share of sessions with one page
+        view and no engagement event; it and session length are exact over the period, weighted by
+        each day&apos;s sessions.
+      </p>
+      <p className="text-muted-foreground">
+        Filters apply to every number that can honour them. A session is filtered by its first page
+        view, so a source filter (channel, referrer, UTM, entry page) applies to sessions; a page
+        view is filtered by its own request, so a page filter applies to page views. Device,
+        browser, OS and country apply to both. A number that cannot honour a filter says so rather
+        than showing an unfiltered value.
+      </p>
+    </div>
+  )
+}
+
+/** The Reports page: its header, period, filters and tab bar around the active tab. */
+export function ReportsLayout({
+  today,
+  search,
+  children,
+}: {
+  today: CalendarDate
+  search: ReportSearch
+  children: ReactNode
+}) {
+  const { active } = useConnection()
+  const pathname = useLocation({ select: (location) => location.pathname })
+  const tab = tabOf(pathname)
+  const report = useMemo(() => resolveReport(search, today), [search, today])
+  return (
+    <ReportProvider value={report}>
+      <div className="flex flex-col gap-4 p-4">
+        <header className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex min-w-0 flex-col gap-1">
+            <h1 className="text-lg font-semibold">Reports</h1>
+            <p className="text-sm text-muted-foreground">{tab.description}</p>
+            <p className="text-xs text-muted-foreground" data-testid="report-range">
+              {active.name} · {formatDateRange(report.current.from, report.current.to)} vs{" "}
+              {formatDateRange(report.previous.from, report.previous.to)}
+            </p>
+            {report.notice ? (
+              <p className="text-xs text-muted-foreground" data-testid="report-notice">
+                {NOTICES[report.notice]}
+              </p>
+            ) : null}
+          </div>
+          <PeriodControl />
+        </header>
+        <TabBar active={tab} />
+        <FilterChips />
+        {children}
+      </div>
+      <RightSidebarContent>
+        <Explanation />
+      </RightSidebarContent>
+    </ReportProvider>
+  )
+}

@@ -1,0 +1,168 @@
+import type { MetricQuery, MetricResult } from "@kansoku-ui/api"
+import { ErrorState, StatTile } from "@kansoku-ui/charts"
+import { Button } from "@kansoku-ui/ui/components/button"
+import { Card, CardContent } from "@kansoku-ui/ui/components/card"
+import { Skeleton } from "@kansoku-ui/ui/components/skeleton"
+import { Tooltip, TooltipTrigger } from "@kansoku-ui/ui/components/tooltip"
+import { useQueries } from "@tanstack/react-query"
+import { CompassIcon, InfoIcon } from "lucide-react"
+import { useMemo } from "react"
+
+import { useOpenInExplorer } from "@/features/overview/open-in-explorer"
+import { useConnection } from "@/lib/connection"
+import { metricQuery } from "@/lib/queries"
+
+import type { ReportFigure } from "./figures"
+import { figureQueries, useReport } from "./report-context"
+import { applyFilters, blockedReason, type Population } from "./scope"
+import { REPORT_DIMENSIONS, type ReportFilter } from "./search"
+
+export function OpenInExplorerButton({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Button
+      size="icon-xs"
+      variant="ghost"
+      aria-label={`Open ${label} in explorer`}
+      onPress={onPress}
+    >
+      <CompassIcon />
+    </Button>
+  )
+}
+
+/** "Not available with a Channel filter", and why in a tooltip, where a number would be. */
+export function BlockedNotice({
+  population,
+  blocked,
+}: {
+  population: Population
+  blocked: readonly ReportFilter[]
+}) {
+  const labels = [...new Set(blocked.map((filter) => REPORT_DIMENSIONS[filter.dimension].label))]
+  const reason = blocked[0] ? blockedReason(population, blocked[0]) : ""
+  return (
+    <div className="flex items-start gap-1 text-sm text-muted-foreground">
+      <span>Not available with a {labels.join(" or ")} filter</span>
+      <TooltipTrigger>
+        <Button size="icon-xs" variant="ghost" aria-label={`Why: ${reason}`}>
+          <InfoIcon />
+        </Button>
+        <Tooltip>{reason}</Tooltip>
+      </TooltipTrigger>
+    </div>
+  )
+}
+
+export interface Answers {
+  error: Error | null
+  data: MetricResult[] | null
+}
+
+// Module scope keeps it stable, so the combined value only changes when an answer does.
+const combineAnswers = (
+  results: readonly { error: Error | null; data: MetricResult | undefined }[],
+): Answers => ({
+  error: results.find((result) => result.error)?.error ?? null,
+  data: results.every((result) => result.data)
+    ? results.map((result) => result.data as MetricResult)
+    : null,
+})
+
+/** The answers of several queries: the first error, or all the data once every one has arrived. */
+export function useAnswers(queries: readonly MetricQuery[]): Answers {
+  const { active } = useConnection()
+  return useQueries({
+    queries: queries.map((query) => metricQuery(active.id, query)),
+    combine: combineAnswers,
+  })
+}
+
+function FigureTile({ figure }: { figure: ReportFigure }) {
+  const report = useReport()
+  const open = useOpenInExplorer()
+  const { filters, blocked } = useMemo(
+    () => applyFilters(figure.population, report.filters),
+    [figure, report.filters],
+  )
+  const current = useAnswers(
+    useMemo(() => figureQueries(figure, report.current, report), [figure, report]),
+  )
+  const previous = useAnswers(
+    useMemo(() => figureQueries(figure, report.previous, report), [figure, report]),
+  )
+  const now = useMemo(
+    () => (current.data ? figure.combine(current.data) : null),
+    [figure, current.data],
+  )
+  const before = useMemo(
+    () => (previous.data ? figure.combine(previous.data) : null),
+    [figure, previous.data],
+  )
+  const title = figure.note ? `${figure.title} · ${figure.note}` : figure.title
+
+  let body
+  if (blocked.length > 0) {
+    body = (
+      <Card size="sm" data-testid="report-tile-blocked">
+        <CardContent className="flex flex-col gap-1">
+          <span className="text-xs text-muted-foreground">{title}</span>
+          <BlockedNotice population={figure.population} blocked={blocked} />
+        </CardContent>
+      </Card>
+    )
+  } else if (current.error) {
+    body = (
+      <Card size="sm">
+        <CardContent className="flex flex-col gap-1">
+          <span className="text-xs text-muted-foreground">{title}</span>
+          <ErrorState error={current.error} />
+        </CardContent>
+      </Card>
+    )
+  } else if (now) {
+    body = (
+      <StatTile
+        result={now.series}
+        title={title}
+        options={{
+          valueKind: figure.valueKind,
+          ariaLabel: `${figure.title} trend`,
+          statHeadline: { current: now.headline, previous: before?.headline ?? null },
+          ...(before ? { comparison: { result: before.series, label: "previous period" } } : {}),
+        }}
+      />
+    )
+  } else {
+    body = <Skeleton className="h-32 w-full" />
+  }
+
+  return (
+    <div className="relative min-w-0" data-testid={`report-tile-${figure.id}`}>
+      {body}
+      {blocked.length === 0 ? (
+        <div className="absolute top-2 right-2">
+          <OpenInExplorerButton
+            label={figure.title}
+            onPress={() =>
+              open(figure.explore(report.current, filters, report.grain), "line", figure.title)
+            }
+          />
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+/** A row of headline figures for the report's period, each against the period before. */
+export function HeadlineStrip({ figures }: { figures: readonly ReportFigure[] }) {
+  return (
+    <section
+      aria-label="Headline numbers"
+      className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6"
+    >
+      {figures.map((figure) => (
+        <FigureTile key={figure.id} figure={figure} />
+      ))}
+    </section>
+  )
+}

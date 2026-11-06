@@ -1,5 +1,6 @@
 import {
   Bookmark,
+  ChartColumn,
   Compass,
   LayoutDashboard,
   ListTree,
@@ -8,7 +9,14 @@ import {
   Users,
 } from "lucide-react"
 
-export type SectionId = "overview" | "explore" | "cohorts" | "saved-metrics" | "events" | "settings"
+export type SectionId =
+  | "overview"
+  | "reports"
+  | "explore"
+  | "cohorts"
+  | "saved-metrics"
+  | "events"
+  | "settings"
 
 export interface Section {
   id: SectionId
@@ -20,6 +28,7 @@ export interface Section {
 /** In rail order; settings is pinned to the bottom. */
 export const sections: readonly Section[] = [
   { id: "overview", title: "Overview", href: "/", icon: LayoutDashboard },
+  { id: "reports", title: "Reports", href: "/reports", icon: ChartColumn },
   { id: "explore", title: "Explore", href: "/explore", icon: Compass },
   { id: "cohorts", title: "Cohorts", href: "/cohorts", icon: Users },
   { id: "saved-metrics", title: "Saved metrics", href: "/saved-metrics", icon: Bookmark },

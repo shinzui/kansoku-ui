@@ -185,7 +185,7 @@ numbers); EP-19 records **the key-event convention**.
 
 | # | Title | Path | Hard Deps | Soft Deps | Status |
 |---|-------|------|-----------|-----------|--------|
-| 18 | Build the Reports page and its Web tab | docs/plans/18-build-the-reports-page-and-its-web-tab.md | None | None | Not Started |
+| 18 | Build the Reports page and its Web tab | docs/plans/18-build-the-reports-page-and-its-web-tab.md | None | None | In Progress |
 | 19 | Mark key events and show their conversion on the Reports page | docs/plans/19-mark-key-events-and-show-their-conversion-on-the-reports-page.md | EP-18 M1 | EP-20 | Not Started |
 | 20 | Build the Marketing tab and the segment drill-down page | docs/plans/20-build-the-marketing-tab-and-the-segment-drill-down-page.md | EP-18 M3 | EP-19 | Not Started |
 
@@ -284,8 +284,9 @@ adds the `reports` section and `links.reports`; EP-20 adds `links.reportsMarketi
 
 ## Progress
 
-Created 2026-11-06. No child plan has started. EP-18 is ready to implement; EP-19 waits on
-EP-18 M1 and EP-20 on EP-18 M3.
+Created 2026-11-06. EP-18 is in progress: its M1 (the page, the search model, the filter-scope
+rule recorded as [ADR-9](../adr/0009-report-filters-apply-only-where-kansoku-honours-them.md),
+and the headline tiles) was accepted on 2026-11-06, so EP-19 may start. EP-20 waits on EP-18 M3.
 
 Request-gated milestones, none started (kansoku status on 2026-11-06: all `proposed`):
 

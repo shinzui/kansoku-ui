@@ -45,8 +45,12 @@ export function StatTile({
   title?: string
 }) {
   const valueKind: ValueKind = options.valueKind ?? "count"
-  const headline = headlineOf(result, options)
-  const previous = options.comparison ? headlineOf(options.comparison.result, options) : null
+  const headline = options.statHeadline ? options.statHeadline.current : headlineOf(result, options)
+  const previous = options.statHeadline
+    ? options.statHeadline.previous
+    : options.comparison
+      ? headlineOf(options.comparison.result, options)
+      : null
   const delta = deltaText(headline, previous)
   const definition = useMemo(() => {
     const [series] = toSeries(result, { topN: null })

@@ -1,0 +1,74 @@
+import type { CalendarDate } from "@internationalized/date"
+import type { QueryClient } from "@tanstack/react-query"
+import { createContext, type ReactNode, useContext } from "react"
+
+import { metricQuery } from "@/lib/queries"
+
+import type { ReportFigure } from "./figures"
+import { applyFilters } from "./scope"
+import {
+  grainFor,
+  type Period,
+  type ReportFilter,
+  type ReportSearch,
+  resolvePeriod,
+  type ResolvedPeriod,
+} from "./search"
+
+/** Everything a report's figures are computed from: one value for the whole page. */
+export interface ReportState extends ResolvedPeriod {
+  today: CalendarDate
+  search: ReportSearch
+  grain: ReturnType<typeof grainFor>
+  filters: ReportFilter[]
+}
+
+export function resolveReport(search: ReportSearch, today: CalendarDate): ReportState {
+  const period = resolvePeriod(search, today)
+  return {
+    ...period,
+    today,
+    search,
+    grain: grainFor(period.current),
+    filters: search.filter ?? [],
+  }
+}
+
+const ReportContext = createContext<ReportState | null>(null)
+
+export function ReportProvider({ value, children }: { value: ReportState; children: ReactNode }) {
+  return <ReportContext.Provider value={value}>{children}</ReportContext.Provider>
+}
+
+export function useReport(): ReportState {
+  const report = useContext(ReportContext)
+  if (!report) throw new Error("useReport is used outside the Reports layout")
+  return report
+}
+
+/** A figure's queries for one period, or none when a report filter blocks it. */
+export function figureQueries(figure: ReportFigure, period: Period, report: ReportState) {
+  const { filters, blocked } = applyFilters(figure.population, report.filters)
+  return blocked.length > 0 ? [] : figure.queries(period, filters, report.grain)
+}
+
+/**
+ * Prefetch, not ensure, on the server: the numbers arrive with the HTML, and one failing figure
+ * renders its own problem rather than an error page. Both periods, so the deltas arrive too.
+ */
+export async function prefetchFigures(
+  queryClient: QueryClient,
+  connectionId: string,
+  figures: readonly ReportFigure[],
+  report: ReportState,
+): Promise<void> {
+  const queries = figures.flatMap((figure) => [
+    ...figureQueries(figure, report.current, report),
+    ...figureQueries(figure, report.previous, report),
+  ])
+  await Promise.all(
+    queries.map((query) =>
+      queryClient.prefetchQuery({ ...metricQuery(connectionId, query), retry: false }),
+    ),
+  )
+}
