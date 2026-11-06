@@ -126,8 +126,34 @@ export const SESSION_LENGTH_COLUMN: BreakdownColumn = {
   reduce: ([length, sessions]) => weightedReduceByGroup(length ?? EMPTY, sessions ?? EMPTY),
 }
 
-/** How visits from one source behave: counted, bounced, and how long they lasted. */
-const ACQUISITION_COLUMNS = [SESSIONS_COLUMN, BOUNCE_RATE_COLUMN, SESSION_LENGTH_COLUMN]
+/**
+ * People whose visits came from a source, each counted once over the whole period (kansoku's
+ * acquisition `users` at `timeGrain=none`, IR-4). A person who came from two sources is in both
+ * rows, so the column does not add up to the Visitors tile.
+ */
+export const ACQUISITION_VISITORS_COLUMN: BreakdownColumn = {
+  label: "Visitors",
+  valueKind: "count",
+  population: "session",
+  queries: (period, filters, dimension) => [
+    {
+      route: "acquisition",
+      measure: "users",
+      ...grouped(period, filters, dimension),
+      timeGrain: "none",
+    },
+  ],
+  // Already one point per row for the whole period.
+  reduce: ([visitors]) => visitors ?? EMPTY,
+}
+
+/** How visits from one source behave: who came, how often, bounced, and how long they stayed. */
+const ACQUISITION_COLUMNS = [
+  ACQUISITION_VISITORS_COLUMN,
+  SESSIONS_COLUMN,
+  BOUNCE_RATE_COLUMN,
+  SESSION_LENGTH_COLUMN,
+]
 
 const sourceView = (id: string, label: string, dimension: Dimension): BreakdownView => ({
   id,

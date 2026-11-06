@@ -24,10 +24,18 @@ test("the Channels table ranks channels with bounce rate and session length", as
   await gotoShell(page, "/reports/marketing")
   const channels = page.getByTestId("breakdown-channels")
   await expect(channels).toContainText("Visits by where their first page came from")
-  for (const header of ["Channel", "Sessions", "Bounce rate", "Session length"]) {
-    await expect(channels.getByRole("columnheader", { name: header })).toBeVisible()
-  }
-  await expect(channels.getByTestId("ranked-row")).toHaveCount(6)
+  const headers = channels.getByRole("columnheader")
+  await expect(headers).toHaveText([
+    "Channel",
+    "Visitors",
+    "Sessions",
+    "Bounce rate",
+    "Session length",
+  ])
+  await expect(channels.getByTestId("ranked-row")).toHaveCount(7)
+  await expect(channels.getByTestId("ranked-row").filter({ hasText: "AI assistants" })).toHaveCount(
+    1,
+  )
   const search = channels.getByTestId("ranked-row").filter({ hasText: "Organic search" })
   await expect(search).toContainText("%")
   await expect(search).toContainText(/\d+[ms]/)

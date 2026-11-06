@@ -145,6 +145,8 @@ const CHANNEL_LABELS: Record<string, string> = {
   email: "Email",
   referral: "Referral",
   other_campaign: "Other campaign",
+  // Referrals from AI assistants (ChatGPT, Gemini, …), kansoku's channel rule version 2 (IR-6).
+  ai_assistant: "AI assistants",
   other: "Other",
   direct: "Direct",
 }

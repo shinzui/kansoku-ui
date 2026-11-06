@@ -75,6 +75,7 @@ describe("reportSearchSchema", () => {
 describe("valueLabel", () => {
   it("labels channels, absent values and raw values", () => {
     expect(valueLabel("channel", "organic_search")).toBe("Organic search")
+    expect(valueLabel("channel", "ai_assistant")).toBe("AI assistants")
     expect(valueLabel("channel", "direct")).toBe("Direct")
     expect(valueLabel("channel", "brand_new")).toBe("brand_new")
     expect(valueLabel("country_code", null)).toBe("Unknown")

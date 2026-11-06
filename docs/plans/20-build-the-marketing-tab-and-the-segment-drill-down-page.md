@@ -77,13 +77,22 @@ page, its search and scope model, and its ranked table from
   "Open in explorer"; values in the server HTML) and `segment.test.ts` pass, with the full
   fake-backed suite (288 tests) and 639 unit tests. Both tabs and a segment page read in both
   themes.
-- [ ] M3 (gated on `mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-4` and plan
+- [x] M3 (gated on `mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-4` and plan
   18's M4) — a Visitors column in the Channels and Sources tables.
+  Accepted 2026-11-06 against the fake: the Channels table's headers are Channel, Visitors,
+  Sessions, Bounce rate, Session length (`marketing.spec.ts`), every Sources view and the
+  segment page's acquisition panels carry the same column (acquisition `measure=users` at
+  `timeGrain=none`). That a row's visitors are at most its sessions holds against kansoku, not
+  the fake, whose routes are seeded independently; the real-session run reads it.
 - [ ] M4 (gated on `mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-5` and plan
   19's M1) — Converted and Rate columns, and the conversion measure in `packages/api` and the
   fake.
-- [ ] M5 (gated on `mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-6`) — the
+- [x] M5 (gated on `mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-6`) — the
   "AI assistants" channel.
+  Accepted 2026-11-06: kansoku chose `ai_assistant` (its plan 58, channel rule version 2;
+  events accepted under version 1 keep their old channel); `valueLabel` reads it as "AI
+  assistants", the fake's `channel` vocabulary has it, and the Channels table lists seven rows
+  including "AI assistants" (`marketing.spec.ts`, `search.test.ts`).
 - [x] M6 (gated on `mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-9` and plan 18
   being Complete) — page views, visitors and top pages under source filters and on source
   segment pages.
