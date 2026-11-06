@@ -14,7 +14,7 @@ export function WebTab() {
       <MainChart />
       <section aria-label="Breakdowns" className="grid grid-cols-1 gap-3 xl:grid-cols-3">
         {WEB_BREAKDOWNS.map((breakdown) => (
-          <BreakdownPanel key={breakdown.id} breakdown={breakdown} />
+          <BreakdownPanel key={breakdown.id} breakdown={breakdown} tab="web" />
         ))}
       </section>
     </div>

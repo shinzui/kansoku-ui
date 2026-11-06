@@ -3,15 +3,18 @@ import { composeResults, ErrorState, METRIC_PART_KEY, RankedTable } from "@kanso
 import { Card, CardContent, CardHeader, CardTitle } from "@kansoku-ui/ui/components/card"
 import { Skeleton } from "@kansoku-ui/ui/components/skeleton"
 import { ToggleGroup, ToggleGroupItem } from "@kansoku-ui/ui/components/toggle-group"
-import { useMemo, useState } from "react"
+import { useRouter } from "@tanstack/react-router"
+import { useCallback, useMemo, useState } from "react"
 
 import { useOpenInExplorer } from "@/features/overview/open-in-explorer"
+import { links } from "@/lib/links"
 
 import type { Breakdown, BreakdownColumn, BreakdownView } from "./breakdowns"
 import { BlockedNotice, OpenInExplorerButton, useAnswers } from "./headline-strip"
 import { useReport } from "./report-context"
 import { applyFilters } from "./scope"
 import { type Period, REPORT_DIMENSIONS, type ReportFilter, valueLabel } from "./search"
+import { isReportDimension, type ReportTabId } from "./segment"
 
 interface PlannedColumn {
   column: BreakdownColumn
@@ -67,9 +70,35 @@ function hiddenText(hidden: { column: BreakdownColumn; blocked: ReportFilter[] }
   return `${columns} not shown: not available with a ${labels.join(" or ")} filter`
 }
 
-function ViewBody({ view, title }: { view: BreakdownView; title: string }) {
+/**
+ * Each row opens the segment page for its value, under the filters this panel was computed with,
+ * so the page's numbers are the row's. Rows of a grouping that is no report dimension (exit page)
+ * are not links.
+ */
+function useRowHref(view: BreakdownView, tab: ReportTabId) {
+  const router = useRouter()
+  const { search, filters } = useReport()
+  const { dimension } = view
+  return useCallback(
+    (value: string | null) =>
+      isReportDimension(dimension)
+        ? router.buildLocation(
+            links.reportSegment({
+              dimension,
+              value,
+              tab,
+              search: { ...search, filter: filters.length > 0 ? filters : undefined },
+            }) as never,
+          ).href
+        : "",
+    [router, search, filters, dimension, tab],
+  )
+}
+
+function ViewBody({ view, title, tab }: { view: BreakdownView; title: string; tab: ReportTabId }) {
   const { filters, current: period } = useReport()
   const open = useOpenInExplorer()
+  const rowHref = useRowHref(view, tab)
   const { shown, hidden } = useMemo(() => planView(view, filters, period), [view, filters, period])
   const { queries, slots } = useMemo(() => distinctQueries(shown), [shown])
   const answers = useAnswers(queries)
@@ -124,6 +153,7 @@ function ViewBody({ view, title }: { view: BreakdownView; title: string }) {
           valueHeader={view.valueHeader}
           valueLabel={(value) => valueLabel(view.dimension, value)}
           ariaLabel={`${title}: ${view.label}`}
+          {...(isReportDimension(view.dimension) ? { rowHref } : {})}
         />
       ) : (
         <Skeleton className="h-64 w-full" />
@@ -132,8 +162,11 @@ function ViewBody({ view, title }: { view: BreakdownView; title: string }) {
   )
 }
 
-/** A card of ranked tables over one subject, one view at a time. */
-export function BreakdownPanel({ breakdown }: { breakdown: Breakdown }) {
+/**
+ * A card of ranked tables over one subject, one view at a time. `tab` is where a segment page
+ * opened from one of its rows returns to.
+ */
+export function BreakdownPanel({ breakdown, tab }: { breakdown: Breakdown; tab: ReportTabId }) {
   const [viewId, setViewId] = useState(breakdown.views[0]?.id ?? "")
   const view = breakdown.views.find((candidate) => candidate.id === viewId) ?? breakdown.views[0]
   const Icon = breakdown.icon
@@ -173,7 +206,7 @@ export function BreakdownPanel({ breakdown }: { breakdown: Breakdown }) {
         ) : null}
       </CardHeader>
       <CardContent>
-        <ViewBody key={view.id} view={view} title={breakdown.title} />
+        <ViewBody key={view.id} view={view} title={breakdown.title} tab={tab} />
       </CardContent>
     </Card>
   )

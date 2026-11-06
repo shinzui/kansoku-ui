@@ -12,7 +12,7 @@ import { BlockedNotice, OpenInExplorerButton, useAnswers } from "./headline-stri
 import { useReportNavigate } from "./period-control"
 import { useReport } from "./report-context"
 import { applyFilters } from "./scope"
-import type { ReportMeasure } from "./search"
+import type { ReportFilter, ReportMeasure } from "./search"
 
 const MEASURES: { id: ReportMeasure; label: string }[] = [
   { id: "visitors", label: "Visitors" },
@@ -40,12 +40,24 @@ function subtitle(
   return previous ? `${now} · ${value(previous)} the period before` : now
 }
 
+/**
+ * Visitors, unless the filters block it: then the first measure they allow, so a page filtered by
+ * a source (or a source's segment page) opens on a chart rather than on a notice. A measure named
+ * in the URL is kept even when blocked, and says why.
+ */
+export function defaultMeasure(filters: readonly ReportFilter[]): ReportMeasure {
+  const allowed = MEASURES.find(
+    ({ id }) => applyFilters(figureOf(id).population, filters).blocked.length === 0,
+  )
+  return allowed?.id ?? "visitors"
+}
+
 /** One measure over the period, with the period before dashed behind it, aligned by bucket. */
 export function MainChart() {
   const report = useReport()
   const navigate = useReportNavigate()
   const open = useOpenInExplorer()
-  const measure = report.search.measure ?? "visitors"
+  const measure = report.search.measure ?? defaultMeasure(report.filters)
   const figure = figureOf(measure)
   const { filters, blocked } = useMemo(
     () => applyFilters(figure.population, report.filters),

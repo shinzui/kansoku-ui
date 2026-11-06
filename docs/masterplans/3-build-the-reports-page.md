@@ -192,7 +192,7 @@ numbers); EP-19 records **the key-event convention**.
 |---|-------|------|-----------|-----------|--------|
 | 18 | Build the Reports page and its Web tab | docs/plans/18-build-the-reports-page-and-its-web-tab.md | None | None | Complete |
 | 19 | Mark key events and show their conversion on the Reports page | docs/plans/19-mark-key-events-and-show-their-conversion-on-the-reports-page.md | EP-18 M1 | EP-20 | Complete |
-| 20 | Build the Marketing tab and the segment drill-down page | docs/plans/20-build-the-marketing-tab-and-the-segment-drill-down-page.md | EP-18 M3 | EP-19 | In Progress |
+| 20 | Build the Marketing tab and the segment drill-down page | docs/plans/20-build-the-marketing-tab-and-the-segment-drill-down-page.md | EP-18 M3 | EP-19 | Complete |
 
 Status values: Not Started, In Progress, Complete, Cancelled.
 Hard Deps and Soft Deps reference other rows by their # prefix (e.g., EP-1, EP-3).
@@ -299,8 +299,12 @@ see EP-18's Decision Log.
 EP-19's ungated milestones M1 to M3 were accepted on 2026-11-06: key events are saved ratio
 metrics ([ADR-10](../adr/0010-key-events-are-kansoku-saved-ratio-metrics.md)), marked from the
 event page, and drawn as a second row of tiles on the Web tab with the `conversion` population
-(honours no filter until IR-5). EP-20 is next and is the second of the two to land, so it adds
-`KeyEventTiles` to the Marketing tab.
+(honours no filter until IR-5).
+
+EP-20's ungated milestones M1 and M2 were accepted on 2026-11-06: the Marketing tab (with
+`KeyEventTiles`, since EP-19 landed first), the segment page at `/reports/segment`, row links on
+every Reports table, and "Filter all reports"; ADR-9 records the segment rule. Every child's
+ungated work is complete; what remains is gated on kansoku and on the release gate below.
 
 Request-gated milestones, none started (kansoku status on 2026-11-06: all `proposed`):
 
@@ -324,6 +328,12 @@ Release gate, after EP-18 to EP-20 are Complete:
   strip breaks titles after underscores so long identifiers do not run under the explorer
   button. The fake answers every ratio independently, so its key-event numbers are not
   consistent with one another (Converted can be below a goal's rate).
+- 2026-11-06 (EP-20): shared pieces EP-18 owns changed under EP-20: `BreakdownPanel` takes the
+  `tab` its row links return to and de-duplicates queries its columns share; `RankedTable` wraps
+  headers in narrow tables; `MainChart` opens on a measure the filters allow; and the Reports
+  layout keeps only report keys from its search and matches tab links exactly (TanStack's `Link`
+  otherwise marks `/reports` current on every child page). The gated milestones that touch
+  these files should start from the current code, not from EP-18's plan text.
 - 2026-11-06: kansoku has already started IR-7 (percentile aggregation) as its ExecPlan 55
   (`mori://shinzui/kansoku/plans/55-add-percentile-aggregation-to-custom-metrics`), so the
   Health tab may become plannable sooner than IR-8 alone suggests.
@@ -367,4 +377,11 @@ plan for IR-7.
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+2026-11-06, interim. All three children's ungated milestones are complete: the Reports page
+with its Web and Marketing tabs, key events marked from the catalog and shown as tiles, and a
+segment page for any row, with ADR-9 (report filters and segments) and ADR-10 (key events)
+recording the durable decisions. The initiative is not complete: the request-gated milestones
+wait on kansoku (IR-4, IR-5, IR-6, IR-9, all `proposed`), and the release gate (a real-kansoku
+session read in both themes) has not run. No friction was recorded under any child, so there is
+no recurring friction to cite. The ADR distillation pass is due when the gated work and release
+gate are done.

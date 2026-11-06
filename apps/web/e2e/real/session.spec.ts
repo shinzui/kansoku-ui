@@ -65,6 +65,35 @@ test("the Reports page reads the real service", async ({ page }) => {
   }
 })
 
+test("the Marketing tab and a channel's segment page read the real service", async ({ page }) => {
+  await go(page, "/reports/marketing")
+  await page.waitForLoadState("networkidle")
+  if (process.env.SHOTS) {
+    await page.screenshot({ path: `${process.env.SHOTS}/reports-marketing.png`, fullPage: true })
+  }
+  for (const id of ["breakdown-channels", "breakdown-sources"]) {
+    report(id, (await textOf(page, id)).slice(0, 200))
+  }
+  const first = page.getByTestId("breakdown-channels").getByTestId("ranked-row").first()
+  if ((await first.count()) === 0) {
+    report("segment", "no channel rows: the account has no sessions in the period")
+    return
+  }
+  await first.click()
+  await expect(page.getByTestId("segment-page")).toBeVisible()
+  await page.waitForLoadState("networkidle")
+  report("segment url", page.url())
+  report("segment subtitle", await textOf(page, "segment-subtitle"))
+  for (const tile of await page.locator('[data-testid^="report-tile-"]').all()) {
+    const id = await tile.getAttribute("data-testid")
+    if (id === "report-tile-blocked") continue
+    report(`segment ${id}`, (await tile.innerText()).replace(/\s+/g, " ").slice(0, 110))
+  }
+  if (process.env.SHOTS) {
+    await page.screenshot({ path: `${process.env.SHOTS}/reports-segment.png`, fullPage: true })
+  }
+})
+
 test("page views by week grouped by route", async ({ page }) => {
   await go(page, "/explore")
   await expect(page.getByTestId("query-panel")).toBeVisible()

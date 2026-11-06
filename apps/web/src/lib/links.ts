@@ -1,4 +1,5 @@
-import type { ReportSearch } from "@/features/reports/search"
+import type { ReportDimension, ReportSearch } from "@/features/reports/search"
+import type { ReportTabId } from "@/features/reports/segment"
 
 /**
  * One typed builder per route, spread into `<Link {...links.x()}>` or `navigate(links.x())`.
@@ -11,6 +12,18 @@ export const links = {
   /** The Marketing tab, with the same period and filters. */
   reportsMarketing: (search?: ReportSearch) =>
     ({ to: "/reports/marketing", search: search ?? {} }) as const,
+  /** The page about one value of a report dimension, returning to `tab`. */
+  reportSegment: ({
+    dimension,
+    value,
+    tab,
+    search,
+  }: {
+    dimension: ReportDimension
+    value: string | null
+    tab: ReportTabId
+    search?: ReportSearch
+  }) => ({ to: "/reports/segment", search: { ...search, dimension, value, tab } }) as const,
   explore: (tabId?: string) =>
     tabId === undefined
       ? ({ to: "/explore" } as const)

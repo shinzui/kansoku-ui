@@ -37,10 +37,27 @@ export const REPORT_TABS: ReportTab[] = [
   },
 ]
 
+/** The segment page is not a tab: no tab is current on it, and its own header says what it is. */
+const SEGMENT_PAGE: ReportTab = {
+  id: "segment",
+  label: "Segment",
+  to: "/reports/segment",
+  description: "Everything the report can say about one source, page, place or device.",
+}
+
 function tabOf(pathname: string): ReportTab {
   const path = pathname.replace(/\/$/, "")
+  if (path === SEGMENT_PAGE.to) return SEGMENT_PAGE
   return REPORT_TABS.find((tab) => tab.to === path) ?? (REPORT_TABS[0] as ReportTab)
 }
+
+/** A tab keeps the period, filters and measure, and drops a segment page's own keys. */
+const keepReport = ({ from, to, filter, measure }: ReportSearch): ReportSearch => ({
+  from,
+  to,
+  filter,
+  measure,
+})
 
 function TabBar({ active }: { active: ReportTab }) {
   return (
@@ -49,7 +66,9 @@ function TabBar({ active }: { active: ReportTab }) {
         <Link
           key={tab.id}
           to={tab.to as never}
-          search={((previous: ReportSearch) => previous) as never}
+          search={keepReport as never}
+          // Exact, or Web ("/reports") would be current on every page under it.
+          activeOptions={{ exact: true, includeSearch: false }}
           aria-current={tab.id === active.id ? "page" : undefined}
           className={cn(
             "-mb-px border-b-2 border-transparent px-3 py-1.5 text-sm font-medium text-foreground/60 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50",
@@ -117,7 +136,8 @@ export function ReportsLayout({
   const { active } = useConnection()
   const pathname = useLocation({ select: (location) => location.pathname })
   const tab = tabOf(pathname)
-  const report = useMemo(() => resolveReport(search, today), [search, today])
+  // A child route's own keys (a segment's dimension and value) are not the report's.
+  const report = useMemo(() => resolveReport(keepReport(search), today), [search, today])
   return (
     <ReportProvider value={report}>
       <div className="flex flex-col gap-4 p-4">

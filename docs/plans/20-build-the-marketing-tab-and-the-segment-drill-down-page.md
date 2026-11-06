@@ -67,8 +67,16 @@ page, its search and scope model, and its ranked table from
   the first header and show "Direct / none", "launch" and "/pricing"; period and filters kept
   across tabs; headline values in `GET /reports/marketing` HTML) passes with `web.spec.ts`.
   Plan 19 had landed, so the tab renders `KeyEventTiles` under its headline strip.
-- [ ] M2 — Row links to the segment page on every Reports table, the segment page, and "Filter
+- [x] M2 — Row links to the segment page on every Reports table, the segment page, and "Filter
   all reports".
+  Accepted 2026-11-06: `apps/web/e2e/reports/segment.spec.ts` (Organic search row → segment URL,
+  Sessions and Bounce rate values, Page views blocked, Pages with Entry and Exit, Devices and
+  Locations, no Channels, and "Filter all reports" → `/reports/marketing` with the chip; a
+  `/pricing` row → Page views value, Sessions blocked; a null referrer → "Direct / none"; a
+  mobile segment fills all six tiles; rows on a segment page keep the segment; the back link;
+  "Open in explorer"; values in the server HTML) and `segment.test.ts` pass, with the full
+  fake-backed suite (288 tests) and 639 unit tests. Both tabs and a segment page read in both
+  themes.
 - [ ] M3 (gated on `mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-4` and plan
   18's M4) — a Visitors column in the Channels and Sources tables.
 - [ ] M4 (gated on `mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-5` and plan
@@ -83,7 +91,18 @@ page, its search and scope model, and its ranked table from
 
 ## Surprises & Discoveries
 
-(None yet.)
+- TanStack Router's `Link` marks itself current (`aria-current="page"`, overriding the prop we
+  pass) when the location is under its path, so the Web tab (`/reports`) was current on every
+  page under it. The tab links now use `activeOptions={{exact: true, includeSearch: false}}`.
+- A parent route's `useSearch()` carries its children's keys, so the layout's report search held
+  a segment's `dimension`, `value` and `tab`, and links built from it (the back link, the tabs)
+  kept them. The layout now keeps only `from`, `to`, `filter` and `measure`.
+- Four numeric columns did not fit a half-width panel: the label column takes all slack and
+  numeric headers never wrapped, so "Session length" was clipped. `RankedTable` now wraps its
+  headers when the table is narrower than 32rem (a container query) and caps labels at 12rem;
+  the chart gallery's baselines are unchanged.
+- On a source's segment page the main chart defaulted to Visitors, which a source filter blocks,
+  leaving a large empty card. It now opens on the first measure the filters allow.
 
 
 ## Decision Log
@@ -106,13 +125,47 @@ page, its search and scope model, and its ranked table from
   only after plan 18 is Complete, so the two plans never edit it at once.
   Date: 2026-11-06
 
+- Decision: A row links to the segment page under the filters its own numbers were computed
+  with (on a segment page, including the segment), not under the report's filters alone.
+  Rationale: the page a row opens should show the row's numbers; a device row on the "Organic
+  search" segment opens "mobile" with a "Channel: Organic search" chip the reader can remove.
+  Date: 2026-11-06
+- Decision: The segment page does not show key-event tiles.
+  Rationale: they honour no report filter until IR-5, so on a segment page every one would be
+  blocked; the sidebar says so.
+  Date: 2026-11-06
+- Decision: The main chart opens on the first measure the filters allow when the URL names none;
+  a named measure is kept and explains itself.
+  Rationale: a segment page for a source otherwise opens on a blocked chart; the existing
+  behaviour for an explicit measure is unchanged.
+  Date: 2026-11-06
+- Decision: The segment page lays its breakdowns out in two columns, not three.
+  Rationale: it shows the four-column acquisition tables, which do not fit a third of the page.
+  Date: 2026-11-06
+
 Revision 2026-11-06: added M6 for IR-9 at the owner's request, and pointed the segment page's
 known-gap text at that request.
 
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+2026-11-06, M1 and M2 (the ungated milestones) complete. `/reports/marketing` shows the headline
+and key-event tiles and two ranked tables of first-touch sources (Channels; Sources by referrer,
+UTM source, medium, campaign and landing page) with sessions, bounce rate and session length,
+each exact over the period. Every row of every Reports table whose grouping is a report
+dimension opens `/reports/segment`, which is the report with that value as one more filter
+([ADR-9](../adr/0009-report-filters-apply-only-where-kansoku-honours-them.md) now records the
+rule), with "Filter all reports", "Open in explorer", a back link to its tab, and a sidebar that
+names the gap IR-9 will close. Exit-page rows are not links, because `exit_page` is not a report
+dimension.
+
+Shared pieces changed on the way: a breakdown panel asks kansoku once for a query its columns
+share (`distinctQueries`), which also removed TanStack Query's "Duplicate Queries" warnings;
+`RankedTable` fits four columns in half a page; the main chart picks an allowed default measure.
+
+Left: M3 to M6, each gated on a kansoku improvement request (IR-4, IR-5, IR-6, IR-9), all
+`proposed` on 2026-11-06; and the real-session step added here, which runs at the MasterPlan's
+release gate. No friction was recorded under this plan.
 
 
 ## Context and Orientation

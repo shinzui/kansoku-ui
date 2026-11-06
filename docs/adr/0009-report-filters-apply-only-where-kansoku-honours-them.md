@@ -7,7 +7,7 @@ status: Accepted
 date: 2026-11-06
 generated:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-06T15:57:00Z
+  at: 2026-11-06T16:22:00Z
 ---
 
 # Report filters apply only where kansoku honours them
@@ -44,6 +44,15 @@ both kinds of route. A page (`route`) belongs to one event; on sessions kansoku 
   as Σ(rate·sessions)/Σsessions with the bucket's session count (`weightedReduce` in `@kansoku-ui/charts`), never as a
   plain average of buckets, which would give a quiet day the weight of a busy one. A ratio of two answers (views per
   session) is the ratio of their totals.
+
+- **A segment page is the report with one more filter.** The page about one value (`/reports/segment`, reached from
+  any row of a Reports table) adds `{dimension, value}` to the report filters, replacing a filter on the same
+  dimension, and every figure and breakdown on it follows this rule; a breakdown view grouped by the segment's own
+  dimension (one row) is left out, as is a panel whose every column is blocked. A row links to the segment page under
+  the filters its own numbers were computed with, so the page's headline numbers are the row's. "Filter all reports"
+  turns the segment into an ordinary report filter.
+- **The main chart opens on a measure the filters allow** (Visitors, else the first of Page views and Sessions that
+  can honour them); a measure named in the URL is kept and says why it is not available.
 
 ## Consequences
 

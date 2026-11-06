@@ -95,14 +95,18 @@ export function RankedTable({
   const visible = rows.slice(0, all ? RANKED_SHOW_ALL_LIMIT : limit)
   const max = rows.reduce((top, row) => Math.max(top, row.cells[0] ?? 0), 0)
   return (
-    <div className="flex flex-col gap-1" data-testid="ranked-table">
+    <div className="@container/ranked flex flex-col gap-1" data-testid="ranked-table">
       <Table aria-label={ariaLabel}>
         <TableHeader>
           <TableHead isRowHeader className="w-full">
             {valueHeader ?? keyLabel(dimension)}
           </TableHead>
           {columns.map((column) => (
-            <TableHead key={column.label} className="text-right">
+            // In a narrow table the headers wrap ("Session / length"), so four columns fit half a page.
+            <TableHead
+              key={column.label}
+              className="h-auto py-2 text-right @max-lg/ranked:whitespace-normal"
+            >
               {column.label}
             </TableHead>
           ))}
@@ -117,7 +121,7 @@ export function RankedTable({
                 data-testid="ranked-row"
                 {...(rowHref ? { href: rowHref(row.value) } : {})}
               >
-                <TableCell className="relative max-w-64">
+                <TableCell className="relative max-w-48">
                   <span
                     aria-hidden
                     data-testid="share-bar"
