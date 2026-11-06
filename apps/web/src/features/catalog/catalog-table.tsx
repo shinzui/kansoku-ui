@@ -18,6 +18,8 @@ import {
 } from "@tanstack/react-table"
 import { useMemo, useState } from "react"
 
+import { KeyEventBadge } from "@/features/reports/key-events/key-event-control"
+import { useKeyEvents } from "@/features/reports/key-events/use-key-events"
 import { links } from "@/lib/links"
 
 import type { CatalogRow } from "./dimensions"
@@ -37,6 +39,7 @@ export function matchesCatalogSearch(row: CatalogRow, search: string): boolean {
 /** The registered events: search by event or property name, sort by name or version. */
 export function CatalogTable({ rows }: { rows: readonly CatalogRow[] }) {
   const [search, setSearch] = useState("")
+  const { byEvent } = useKeyEvents()
   const [sorting, setSorting] = useState<SortingState>([])
   const visible = useMemo(
     () => rows.filter((row) => matchesCatalogSearch(row, search)),
@@ -99,6 +102,7 @@ export function CatalogTable({ rows }: { rows: readonly CatalogRow[] }) {
           <TableHead id="latestVersion" allowsSorting>
             Version
           </TableHead>
+          <TableHead id="keyEvent">Key event</TableHead>
           <TableHead id="versions">Versions</TableHead>
           <TableHead id="properties">Properties</TableHead>
           <TableHead id="note">Note</TableHead>
@@ -114,6 +118,9 @@ export function CatalogTable({ rows }: { rows: readonly CatalogRow[] }) {
                   </Link>
                 </TableCell>
                 <TableCell>{event.latestVersion}</TableCell>
+                <TableCell>
+                  <KeyEventBadge keyEvent={byEvent.get(event.name)} />
+                </TableCell>
                 <TableCell>{event.versions}</TableCell>
                 <TableCell>{event.properties}</TableCell>
                 <TableCell className="max-w-96 truncate">{event.note}</TableCell>

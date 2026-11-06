@@ -15,6 +15,7 @@ import { useMemo } from "react"
 
 import { useOpenInExplorer } from "@/features/overview/open-in-explorer"
 import { overviewRange } from "@/features/overview/queries"
+import { KeyEventControl } from "@/features/reports/key-events/key-event-control"
 import { useConnection } from "@/lib/connection"
 import { links } from "@/lib/links"
 import { schemaCatalogQuery } from "@/lib/queries"
@@ -131,6 +132,7 @@ export function EventDetail({ name }: { name: string }) {
           </Button>
         </div>
       </header>
+      <KeyEventControl event={name} />
       {[...event.versions].toReversed().map((version) => (
         <VersionSection key={version.version} version={version} />
       ))}

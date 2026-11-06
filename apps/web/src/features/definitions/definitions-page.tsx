@@ -14,6 +14,8 @@ import { useQuery } from "@tanstack/react-query"
 import { Link, useNavigate } from "@tanstack/react-router"
 import { useMemo } from "react"
 
+import { parseKeyEvent } from "@/features/reports/key-events/convention"
+import { KeyEventBadge } from "@/features/reports/key-events/key-event-control"
 import { useConnection } from "@/lib/connection"
 import { formatRelativeTime } from "@/lib/format"
 import { links } from "@/lib/links"
@@ -61,9 +63,15 @@ export function DefinitionsPage({ search }: { search: RelaySearch }) {
               {rows.map((saved) => (
                 <TableRow key={saved.id} id={saved.id}>
                   <TableCell>
-                    <Link {...links.definition(saved.id)} className="underline underline-offset-2">
-                      {saved.definition.name}
-                    </Link>
+                    <span className="flex items-center gap-2">
+                      <Link
+                        {...links.definition(saved.id)}
+                        className="underline underline-offset-2"
+                      >
+                        {saved.definition.name}
+                      </Link>
+                      <KeyEventBadge keyEvent={parseKeyEvent(saved) ?? undefined} />
+                    </span>
                   </TableCell>
                   <TableCell>
                     <Badge variant="secondary">

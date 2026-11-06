@@ -5,14 +5,18 @@ import { useMemo } from "react"
 import { CatalogTable } from "@/features/catalog/catalog-table"
 import { catalogRows } from "@/features/catalog/dimensions"
 import { useConnection } from "@/lib/connection"
-import { schemaCatalogQuery } from "@/lib/queries"
+import { allDefinitionsQuery, schemaCatalogQuery } from "@/lib/queries"
 import { getActiveConnectionId } from "@/server/kansoku"
 
 export const Route = createFileRoute("/_shell/events/")({
   loader: async ({ context: { queryClient } }) => {
     const connectionId = await getActiveConnectionId()
     if (connectionId) {
-      await queryClient.prefetchQuery({ ...schemaCatalogQuery(connectionId), retry: false })
+      // Key events are saved metrics; prefetched so their badges are in the server HTML.
+      await Promise.all([
+        queryClient.prefetchQuery({ ...schemaCatalogQuery(connectionId), retry: false }),
+        queryClient.prefetchQuery({ ...allDefinitionsQuery(connectionId), retry: false }),
+      ])
     }
   },
   component: Page,

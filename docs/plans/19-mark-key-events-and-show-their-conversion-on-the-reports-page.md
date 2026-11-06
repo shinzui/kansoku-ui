@@ -52,7 +52,10 @@ page from `docs/plans/18-build-the-reports-page-and-its-web-tab.md` (milestone M
   Accepted 2026-11-06: `convention.test.ts` (build, parse, eight rejections, sorting and
   duplicates) and the `allDefinitionsQuery` paging tests in `apps/web/src/lib/queries.test.ts`
   pass; [ADR-10](../adr/0010-key-events-are-kansoku-saved-ratio-metrics.md) validates strictly.
-- [ ] M2 — Marking and unmarking from the event page, and the catalog column.
+- [x] M2 — Marking and unmarking from the event page, and the catalog column.
+  Accepted 2026-11-06: `apps/web/e2e/reports/key-events.spec.ts` (mark, re-mark, unmark; badge
+  in the server HTML; `page_view` not markable; the limit of eight; a mis-shaped `key:` metric;
+  kansoku's `invalid_metric` shown) passes, as do the `catalog` and `saved` projects.
 - [ ] M3 — Key-event tiles and the Converted tile on the Reports page (and on the Marketing tab
   if `docs/plans/20-build-the-marketing-tab-and-the-segment-drill-down-page.md` has added it).
 - [ ] M4 (gated on `mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-5` and on the
