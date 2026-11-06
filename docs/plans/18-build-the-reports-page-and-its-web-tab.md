@@ -68,15 +68,28 @@ and tile-strip model, the exact weighted reduction, and the ranked table.
   2026-11-06: `svg.ts-chart` with two line series, the toggle sets `measure=sessions` (and
   drops it for the default Visitors), a channel filter blocks Page views, and "Open in explorer"
   opens `/explore/<id>?…&compare=true` (3 tests in `apps/web/e2e/reports/web.spec.ts`).
-- [ ] M3 — The ranked table in `@kansoku-ui/charts` and the Pages, Locations and Devices
-  tables on the Web tab; the real-session spec visits `/reports`.
+- [x] M3 — The ranked table in `@kansoku-ui/charts` and the Pages, Locations and Devices
+  tables on the Web tab; the real-session spec visits `/reports`. Done 2026-11-06: the three
+  panels rank the fake's values, Entry shows a Bounce rate column in `%`, "Show all 12" reveals
+  the rest of the pages, a channel filter removes Page views with "Page views not shown: not
+  available with a Channel filter", and a panel opens as `kind=bar` (3 tests); the
+  `ranked-table-sources` gallery scenario is screenshotted in both themes; `bun run check`,
+  `bun run test` (606 tests) and the whole Playwright suite pass. The real-session step was
+  added to `apps/web/e2e/real/session.spec.ts` but not run here; it runs with the release gate.
 - [ ] M4 (gated on `mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-4`) — exact
   visitors for the period and a Visitors column in every Web-tab table.
 
 
 ## Surprises & Discoveries
 
-(None yet.)
+- Tailwind scanned `packages/ui` and `apps/` but not `packages/charts`, so the ranked table's
+  share bar had no CSS at all (transparent, zero height) while every class it shared with the
+  app worked. `packages/ui/src/styles/globals.css` now also lists `packages/charts/src`; the
+  existing chart screenshots did not change. Recorded as FRIC-3 in `docs/friction-log/`.
+- The fake's vocabularies have at most six values per dimension, under the ranked table's
+  default eight rows, so "Show all" could never appear in a browser test. The fake's `route`
+  vocabulary in `packages/testing/src/fake/metrics/shared.ts` now has twelve pages (the first
+  five unchanged), as a real site would.
 
 
 ## Decision Log
@@ -126,11 +139,46 @@ and tile-strip model, the exact weighted reduction, and the ranked table.
   Rationale: the plan asks for `compare=true` in the opened tab's URL, and the hook previously
   accepted only a query and a chart kind.
   Date: 2026-11-06
+- Decision: `RankedTable`'s `rowHref` is `(value: string | null) => string`, a path rendered as
+  the React Aria row's `href`, not TanStack Router `LinkProps`; EP-20 builds the path (for
+  example with `router.buildLocation(links.reportSegment(...)).href`).
+  Rationale: `@kansoku-ui/charts` does not depend on the router, and React Aria links already
+  navigate through it via the `RouterProvider` in `apps/web/src/routes/__root.tsx`; a row link
+  also makes the whole row the target.
+  Date: 2026-11-06
+- Decision: The share bar is drawn behind each row's label (the dimension value), sized by the
+  first numeric column's share of its largest value, rather than inside the first numeric cell.
+  Rationale: in the narrow, right-aligned number cell the bar was a few pixels wide and spilled
+  into the padding (see the first `ranked-table-sources` screenshots); behind the label it reads
+  as a ranked list.
+  Date: 2026-11-06
 
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+2026-11-06, M1 to M3 complete. `/reports` is in the rail; its Web tab shows six server-rendered
+headline tiles with deltas (Daily visitors, Page views, Sessions, Bounce rate, Session length,
+Views per session), a main chart of visitors, page views or sessions with the previous period
+dashed behind it, and Pages (Top, Entry, Exit), Locations and Devices (Device, Browser, OS)
+ranked tables. The period and report filters live in the URL; every figure honours only the
+filters its population can (ADR-9) and says so otherwise; rates over a period are exact
+(`weightedReduce`, `weightedReduceByGroup`). Every tile, the chart and every panel open their
+query in the explorer. The shared pieces EP-19 and EP-20 build on exist under the names in
+Interfaces and Dependencies, with one change: `RankedTable.rowHref` returns a path string
+(Decision Log; EP-20's interface line was corrected to match).
+
+What remains: M4 is gated on `mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-4`
+(still `proposed`); the new real-session step for `/reports` has not yet been run against a real
+kansoku and belongs to the MasterPlan's release gate.
+
+Lessons. Read the page, not only the tests: the first screenshots showed tile titles colliding
+with the explorer button, a daily average with stray decimals, and a share bar that rendered
+nothing, none of which a test caught. The last was a missing Tailwind source for the chart
+package, now recorded in ADR-6.
+
+Friction recorded under this plan: FRIC-3 (Tailwind does not scan the chart package) —
+resolved: `packages/ui/src/styles/globals.css` lists `packages/charts/src`, and ADR-6 states the
+rule.
 
 
 ## Context and Orientation
@@ -413,11 +461,11 @@ per group (`bucket: null`) and is grouped by the same single dimension; each par
 column whose header is the part's label. Props: `result`, `dimension` (the grouping key),
 `columns: {label: string; valueKind: ValueKind}[]` in display order, `valueLabel(value)` for the
 first column, `limit` (default 8) with a "Show all" button that shows up to 100 rows,
-`rowHref?: (value: string | null) => LinkProps` (rendered as a `Link` on the value when given;
-the Marketing plan supplies it), and `ariaLabel`. Rows sort by the first column descending; a
-value absent from a part shows "—" (ADR-3: absent stays absent). The first numeric cell carries
-a share bar: a background bar whose width is the value divided by the column's maximum, drawn
-with CSS in the table cell (no chart library). Rows use `data-testid="ranked-row"`. Unit-test
+`rowHref?: (value: string | null) => string` (a path, rendered as the React Aria row's `href`
+so the whole row navigates through the app router; the Marketing plan supplies it), an optional
+`valueHeader` for the first column's header, and `ariaLabel`. Rows sort by the first column descending; a
+value absent from a part shows "—" (ADR-3: absent stays absent). Each row's label carries a share bar: a background bar whose width is the row's first-column
+value divided by that column's maximum, drawn with CSS in the table cell (no chart library). Rows use `data-testid="ranked-row"`. Unit-test
 sorting, absent values, the limit and the share width, and add one screenshot scenario per theme
 to `apps/web/e2e/charts/gallery.spec.ts` with its fixtures.
 

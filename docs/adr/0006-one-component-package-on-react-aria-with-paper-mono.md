@@ -7,7 +7,7 @@ status: Accepted
 date: 2026-11-04
 generated:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-04T19:00:00Z
+  at: 2026-11-06T15:38:00Z
 ---
 
 # One component package on React Aria, with Paper Mono as the only typeface
@@ -34,3 +34,7 @@ analytics tool benefits from one typographic voice where numbers align.
 - A screen cannot drift to another component library without adding a dependency a reviewer will see.
 - Third-party surfaces that set their own type need overriding, as `packages/charts/src/theme.css` does for the chart
   legend, whose style the library writes inline.
+- Tailwind generates CSS only for the sources `packages/ui/src/styles/globals.css` lists with `@source`: this package,
+  `apps/`, and `packages/charts/src`. A class written only in a package missing from that list is silently dropped, as
+  the ranked table's share bar was before the chart package was added (EP-18). Every package that draws UI with
+  Tailwind classes must be listed there.

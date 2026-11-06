@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test"
 
+import { shootScenario } from "./fixtures"
+
 test("renders every supported kind over every fixture without console errors", async ({ page }) => {
   test.setTimeout(120_000)
   const errors: string[] = []
@@ -96,3 +98,6 @@ for (const theme of ["light", "dark"]) {
     })
   }
 }
+
+// The Reports page's ranked table: rows, columns by kind, and each row's share bar.
+shootScenario("ranked-table-sources", '[data-testid="ranked-row"]')

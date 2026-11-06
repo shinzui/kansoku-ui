@@ -137,3 +137,48 @@ test("the main chart opens in the explorer with the comparison", async ({ page }
   await expect(page).toHaveURL(/compare=true/)
   await expect(page).toHaveURL(/route=page-views/)
 })
+
+test("the Pages, Locations and Devices panels rank the fake's values", async ({ page }) => {
+  await gotoShell(page, "/reports")
+  const pages = page.getByTestId("breakdown-pages")
+  await expect(pages.getByTestId("ranked-row")).toHaveCount(8)
+  await expect(pages.getByRole("columnheader", { name: "Page views" })).toBeVisible()
+  await pages.getByRole("button", { name: "Show all 12" }).click()
+  await expect(pages.getByTestId("ranked-row")).toHaveCount(12)
+
+  await pages.getByRole("radio", { name: "Entry" }).click()
+  await expect(pages.getByRole("columnheader", { name: "Bounce rate" })).toBeVisible()
+  await expect(pages.getByTestId("ranked-row").first()).toContainText("%")
+  await pages.getByRole("radio", { name: "Exit" }).click()
+  await expect(pages.getByTestId("ranked-row").first()).toBeVisible()
+
+  const locations = page.getByTestId("breakdown-locations")
+  await expect(locations.getByTestId("ranked-row").first()).toBeVisible()
+  await expect(locations).toContainText("Unknown")
+
+  const devices = page.getByTestId("breakdown-devices")
+  await expect(devices.getByTestId("ranked-row")).toHaveCount(4)
+  await devices.getByRole("radio", { name: "Browser" }).click()
+  await expect(devices.getByTestId("ranked-row").first()).toBeVisible()
+  await expect(devices).toContainText("chrome")
+})
+
+test("a channel filter removes the page-view columns and says why", async ({ page }) => {
+  await gotoShell(page, `/reports?filter=${CHANNEL}`)
+  const pages = page.getByTestId("breakdown-pages")
+  await expect(pages.getByTestId("breakdown-subtitle")).toContainText(
+    "Page views not shown: not available with a Channel filter",
+  )
+  await expect(pages.getByTestId("ranked-row")).toHaveCount(0)
+  const devices = page.getByTestId("breakdown-devices")
+  await expect(devices.getByRole("columnheader", { name: "Sessions" })).toBeVisible()
+  await expect(devices.getByRole("columnheader", { name: "Page views" })).toHaveCount(0)
+})
+
+test("a panel opens its first column in the explorer as a bar chart", async ({ page }) => {
+  await gotoShell(page, "/reports")
+  await page.getByRole("button", { name: "Open Devices Device in explorer" }).click()
+  await expect(page).toHaveURL(/\/explore\//)
+  await expect(page).toHaveURL(/kind=bar/)
+  await expect(page).toHaveURL(/groupBy=.*device_class/)
+})

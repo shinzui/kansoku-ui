@@ -42,6 +42,15 @@ export {
   kindLabel,
   kindRequirements,
 } from "./registry"
+export {
+  RANKED_DEFAULT_LIMIT,
+  RANKED_SHOW_ALL_LIMIT,
+  type RankedColumn,
+  type RankedRow,
+  RankedTable,
+  rankedRows,
+  shareWidth,
+} from "./ranked-table"
 export { ResultTable } from "./result-table"
 export { headlineOf, StatTile } from "./stat-tile"
 export { type ResultShape, shapeOf } from "./shape"

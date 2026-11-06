@@ -43,6 +43,25 @@ test("the health dot and overview read the real service", async ({ page }) => {
   }
 })
 
+test("the Reports page reads the real service", async ({ page }) => {
+  await go(page, "/reports")
+  await page.waitForLoadState("networkidle")
+  if (process.env.SHOTS) {
+    await page.screenshot({ path: `${process.env.SHOTS}/reports.png`, fullPage: true })
+  }
+  for (const tile of await page.locator('[data-testid^="report-tile-"]').all()) {
+    const id = await tile.getAttribute("data-testid")
+    if (id === "report-tile-blocked") continue
+    report(id ?? "report-tile", (await tile.innerText()).replace(/\s+/g, " ").slice(0, 110))
+  }
+  report("reports main chart", await textOf(page, "report-main-chart"))
+  for (const panel of await page.locator('[data-testid^="breakdown-"]').all()) {
+    const id = await panel.getAttribute("data-testid")
+    if (!id || id.startsWith("breakdown-subtitle") || id.startsWith("breakdown-notice")) continue
+    report(id, (await panel.innerText()).replace(/\s+/g, " ").slice(0, 200))
+  }
+})
+
 test("page views by week grouped by route", async ({ page }) => {
   await go(page, "/explore")
   await expect(page.getByTestId("query-panel")).toBeVisible()

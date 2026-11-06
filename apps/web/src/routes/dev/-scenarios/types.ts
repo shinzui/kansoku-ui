@@ -1,5 +1,5 @@
 import type { MetricQuery, MetricResult, TimeGrain } from "@kansoku-ui/api"
-import type { ChartKind, ChartOptions } from "@kansoku-ui/charts"
+import type { ChartKind, ChartOptions, RankedColumn } from "@kansoku-ui/charts"
 
 /** A fixture's answer by name; throws for a name no fixture has. */
 export type FixtureOf = (name: string) => MetricResult
@@ -13,5 +13,7 @@ export interface Scenario {
     options?: ChartOptions
     grain?: TimeGrain
     query?: MetricQuery
+    /** Draw the result as a ranked table of this dimension instead of a chart. */
+    ranked?: { dimension: string; columns: RankedColumn[]; valueHeader?: string }
   }
 }

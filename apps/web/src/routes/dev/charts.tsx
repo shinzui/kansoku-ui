@@ -1,5 +1,5 @@
 import { metricResult } from "@kansoku-ui/api"
-import { type ChartKind, MetricChart, supportedKinds, toCsv } from "@kansoku-ui/charts"
+import { type ChartKind, MetricChart, RankedTable, supportedKinds, toCsv } from "@kansoku-ui/charts"
 import { createFileRoute, notFound } from "@tanstack/react-router"
 import { useMemo } from "react"
 
@@ -46,13 +46,23 @@ function ScenarioFigure({ scenario, kind }: { scenario: Scenario; kind: ChartKin
       <figcaption className="text-xs text-muted-foreground">
         {scenario.name} <span data-testid="scenario-csv-header">{header}</span>
       </figcaption>
-      <MetricChart
-        result={built.result}
-        kind={kind ?? built.kind}
-        {...(built.options ? { options: built.options } : {})}
-        {...(built.grain ? { grain: built.grain } : {})}
-        {...(built.query ? { query: built.query } : {})}
-      />
+      {built.ranked && kind === undefined ? (
+        <RankedTable
+          result={built.result}
+          dimension={built.ranked.dimension}
+          columns={built.ranked.columns}
+          {...(built.ranked.valueHeader ? { valueHeader: built.ranked.valueHeader } : {})}
+          ariaLabel={scenario.name}
+        />
+      ) : (
+        <MetricChart
+          result={built.result}
+          kind={kind ?? built.kind}
+          {...(built.options ? { options: built.options } : {})}
+          {...(built.grain ? { grain: built.grain } : {})}
+          {...(built.query ? { query: built.query } : {})}
+        />
+      )}
     </figure>
   )
 }

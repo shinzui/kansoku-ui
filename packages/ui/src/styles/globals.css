@@ -6,6 +6,8 @@
 /* This package's components and every application that imports them. */
 @source "../**/*.{ts,tsx}";
 @source "../../../../apps/**/*.{ts,tsx}";
+/* The chart package draws its own tables and tiles; its classes exist nowhere else. */
+@source "../../../charts/src/**/*.{ts,tsx}";
 
 @custom-variant dark (&:is(.dark *));
 

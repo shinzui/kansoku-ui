@@ -1,5 +1,9 @@
 # Bundle Update Log
 
+## 2026-11-06
+* **Update**: FRIC-3 resolved: Resolved in EP-18: the chart package is scanned, and the rule is recorded in ADR-6
+* **Addition**: FRIC-3 records detour tooling friction with mori://shinzui/kansoku-ui: Tailwind does not scan the chart package, so its own classes are silently dropped
+
 ## 2026-11-05
 * **Update**: FRIC-2 accepted: The factory form behaves as designed, so this is accepted rather than promoted.
 * **Addition**: FRIC-2 records detour interface friction with mori://TanStack/charts: A band scale factory silently overwrites a domain set inside it

@@ -17,6 +17,11 @@ provenance:
       at: 2026-11-06T03:39:42Z
       mode: "update"
       note: "Adopt kansoku IR-9 (session-scoped dimensions) as a gated EP-20 milestone"
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-06T15:36:34Z
+      mode: "update"
+      note: "Correct the RankedTable rowHref interface to EP-18's implementation"
 ---
 
 # Build the Marketing tab and the segment drill-down page
@@ -144,7 +149,9 @@ own attributes, so an acquisition filter there would select only landing pages.
 - `reports-layout.tsx` (header, period control, tab links, filter chips, right sidebar) and the
   routes `apps/web/src/routes/_shell/reports.tsx` and `apps/web/src/routes/_shell/reports/index.tsx`
   (the Web tab, `web-tab.tsx`, whose loader prefetches the headline queries on the server).
-- `@kansoku-ui/charts`: `RankedTable` with an optional `rowHref(value)` returning link props;
+- `@kansoku-ui/charts`: `RankedTable` with an optional `rowHref(value)` returning a path string
+  (the row's React Aria `href`; build it with `router.buildLocation(...).href`, see EP-18's
+  Decision Log);
   `weightedReduceByGroup(rate, weight)` for exact bounce rate and session length per row.
 - `apps/web/src/lib/links.ts`: `links.reports(search?)`.
 - The filter-scope ADR in `docs/adr/` ("Report filters apply only where kansoku honours them").
@@ -400,3 +407,6 @@ needs plan 18's M4; M4 here needs plan 19's M1 and kansoku's implementation of
 `mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-5`; M5 needs
 `mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-6`; M6 needs plan 18 Complete and
 `mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-9`.
+
+Revision 2026-11-06: EP-18 implemented `RankedTable.rowHref` as a function returning a path
+string rather than router link props; the interface line above now says so.
