@@ -1,6 +1,7 @@
 # Bundle Update Log
 
 ## 2026-11-06
+* **Addition**: ADR-10: Key events are kansoku saved ratio metrics
 * **Update**: ADR-6: every package that draws UI with Tailwind classes must be a Tailwind source in the ui package's stylesheet
 * **Addition**: ADR-9: Report filters apply only where kansoku honours them
 

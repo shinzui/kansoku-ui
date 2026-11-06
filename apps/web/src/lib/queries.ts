@@ -4,6 +4,7 @@ import {
   KansokuError,
   type MetricQuery,
   normalizeQuery,
+  type SavedMetric,
   toSearch,
 } from "@kansoku-ui/api"
 import { type QueryClient, queryOptions, useMutation, useQueryClient } from "@tanstack/react-query"
@@ -90,6 +91,36 @@ export const definitionsQuery = (connectionId: string, page: PageInput = {}) =>
   queryOptions({
     queryKey: [...connectionKey(connectionId), "definitions", "list", page],
     queryFn: async () => unwrap(await listDefinitions({ data: { connectionId, page } })),
+  })
+
+/** kansoku's largest page of definitions, and how many pages `allDefinitionsQuery` follows. */
+export const DEFINITIONS_PAGE_SIZE = 100
+export const MAX_DEFINITION_PAGES = 10
+
+/**
+ * Every saved metric of the account, page after page (at most ten pages of a hundred). Its key is
+ * under "definitions", so the definition mutations invalidate it with the paged lists.
+ */
+export const allDefinitionsQuery = (connectionId: string) =>
+  queryOptions({
+    queryKey: [...connectionKey(connectionId), "definitions", "all"],
+    queryFn: async (): Promise<SavedMetric[]> => {
+      const all: SavedMetric[] = []
+      let after: string | undefined
+      for (let index = 0; index < MAX_DEFINITION_PAGES; index += 1) {
+        const page: PageInput =
+          after === undefined
+            ? { first: DEFINITIONS_PAGE_SIZE }
+            : { first: DEFINITIONS_PAGE_SIZE, after }
+        // oxlint-disable-next-line eslint/no-await-in-loop -- each page needs the previous cursor
+        const result = unwrap(await listDefinitions({ data: { connectionId, page } }))
+        all.push(...result.edges.map((edge) => edge.node))
+        if (!result.pageInfo.hasNextPage || !result.pageInfo.endCursor) break
+        after = result.pageInfo.endCursor
+      }
+      return all
+    },
+    staleTime: 60_000,
   })
 
 export const definitionQuery = (connectionId: string, id: string) =>

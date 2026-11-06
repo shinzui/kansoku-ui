@@ -16,6 +16,11 @@ provenance:
       at: 2026-11-06T03:39:42Z
       mode: "update"
       note: "Adopt kansoku IR-9 (session-scoped dimensions) as a gated EP-20 milestone"
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-06T15:48:01Z
+      mode: "implement"
+      note: "Coordinate EP-19 implementation; registry and progress"
 ---
 
 # Build the Reports page
@@ -186,7 +191,7 @@ numbers); EP-19 records **the key-event convention**.
 | # | Title | Path | Hard Deps | Soft Deps | Status |
 |---|-------|------|-----------|-----------|--------|
 | 18 | Build the Reports page and its Web tab | docs/plans/18-build-the-reports-page-and-its-web-tab.md | None | None | Complete |
-| 19 | Mark key events and show their conversion on the Reports page | docs/plans/19-mark-key-events-and-show-their-conversion-on-the-reports-page.md | EP-18 M1 | EP-20 | Not Started |
+| 19 | Mark key events and show their conversion on the Reports page | docs/plans/19-mark-key-events-and-show-their-conversion-on-the-reports-page.md | EP-18 M1 | EP-20 | In Progress |
 | 20 | Build the Marketing tab and the segment drill-down page | docs/plans/20-build-the-marketing-tab-and-the-segment-drill-down-page.md | EP-18 M3 | EP-19 | Not Started |
 
 Status values: Not Started, In Progress, Complete, Cancelled.

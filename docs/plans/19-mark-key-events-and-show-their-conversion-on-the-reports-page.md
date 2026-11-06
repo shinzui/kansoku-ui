@@ -11,6 +11,12 @@ provenance:
     model: "claude-opus-5-5"
     harness: "claude-code"
     at: 2026-11-06T03:24:39Z
+  revisions:
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-06T15:48:01Z
+      mode: "implement"
+      note: "Implement M1 to M3: key-event convention, marking, tiles; ADR-10"
 ---
 
 # Mark key events and show their conversion on the Reports page
@@ -42,7 +48,10 @@ page from `docs/plans/18-build-the-reports-page-and-its-web-tab.md` (milestone M
 
 ## Progress
 
-- [ ] M1 — The key-event convention, its parser, the hook that lists key events, and the ADR.
+- [x] M1 — The key-event convention, its parser, the hook that lists key events, and the ADR.
+  Accepted 2026-11-06: `convention.test.ts` (build, parse, eight rejections, sorting and
+  duplicates) and the `allDefinitionsQuery` paging tests in `apps/web/src/lib/queries.test.ts`
+  pass; [ADR-10](../adr/0010-key-events-are-kansoku-saved-ratio-metrics.md) validates strictly.
 - [ ] M2 — Marking and unmarking from the event page, and the catalog column.
 - [ ] M3 — Key-event tiles and the Converted tile on the Reports page (and on the Marketing tab
   if `docs/plans/20-build-the-marketing-tab-and-the-segment-drill-down-page.md` has added it).
