@@ -1,4 +1,11 @@
-import { type FilterGroup, type MetricQuery, type TimeGrain, todayUtc } from "@kansoku-ui/api"
+import {
+  acceptsSessionDimensions,
+  type FilterGroup,
+  isSessionDimension,
+  type MetricQuery,
+  type TimeGrain,
+  todayUtc,
+} from "@kansoku-ui/api"
 import { Button } from "@kansoku-ui/ui/components/button"
 import { Input } from "@kansoku-ui/ui/components/input"
 import { Label } from "@kansoku-ui/ui/components/label"
@@ -26,7 +33,19 @@ import {
 import type { MetricTabState } from "./search"
 import { SimpleSelect } from "./simple-select"
 
-/** A fresh state for a route: the range and filters carry over, route options do not. */
+/** Filters a route accepts: only page views, users and custom select events by their visit. */
+function filtersFor(route: CoveredRoute, filters: MetricTabState["filters"]) {
+  if (acceptsSessionDimensions(route)) return filters
+  return filters.filter(
+    (group) =>
+      !group.terms.some((term) => "dimension" in term && isSessionDimension(term.dimension)),
+  )
+}
+
+/**
+ * A fresh state for a route: the range and filters carry over, route options do not, and nor do
+ * visit filters on a route that does not take them.
+ */
 export function stateForRoute(state: MetricTabState, route: CoveredRoute): MetricTabState {
   const capability = routeCapabilities[route]
   const grains = grainsFor(route)
@@ -43,7 +62,7 @@ export function stateForRoute(state: MetricTabState, route: CoveredRoute): Metri
     route,
     from: state.from,
     to,
-    filters: state.filters,
+    filters: filtersFor(route, state.filters),
     ...(timeGrain ? { timeGrain } : {}),
     ...(capability.defaultGroupBy ? { groupBy: [capability.defaultGroupBy] } : {}),
   }

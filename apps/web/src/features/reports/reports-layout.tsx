@@ -113,11 +113,11 @@ function Explanation() {
         request, and conversions are often sent from a server.
       </p>
       <p className="text-muted-foreground">
-        Filters apply to every number that can honour them. A session is filtered by its first page
-        view, so a source filter (channel, referrer, UTM, entry page) applies to sessions; a page
-        view is filtered by its own request, so a page filter applies to page views. Device,
-        browser, OS and country apply to both. A number that cannot honour a filter says so rather
-        than showing an unfiltered value.
+        Filters apply to every number that can honour them. A source filter (channel, referrer, UTM,
+        entry page) selects visits by their first page: sessions directly, and page views and
+        visitors by the visit they belong to. A page filter applies to page views and visitors;
+        kansoku would read it on sessions as their first page, so session numbers say they are not
+        available. Device, browser, OS and country apply to everything.
       </p>
     </div>
   )

@@ -84,13 +84,31 @@ page, its search and scope model, and its ranked table from
   fake.
 - [ ] M5 (gated on `mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-6`) — the
   "AI assistants" channel.
-- [ ] M6 (gated on `mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-9` and plan 18
+- [x] M6 (gated on `mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-9` and plan 18
   being Complete) — page views, visitors and top pages under source filters and on source
   segment pages.
+  Accepted 2026-11-06 against the fake (kansoku marked IR-9 `completed` that day, commit
+  `0654b8c`, with the names the request proposed): with a `channel` filter every headline tile
+  has a value and Top pages lists rows (`web.spec.ts`); the `channel=organic_search` segment
+  page has a Top view and a Page views value (`segment.spec.ts`); "Open in explorer" from the
+  filtered Page views tile opens a tab whose filter reads "channel (first page)" is
+  `organic_search` (`web.spec.ts`, and read in a screenshot); `session:` dimensions parse in
+  `packages/api` and the fake rejects them off page-views, users and custom (unit tests). The
+  real-session comparison with a direct `curl` is a new step in
+  `apps/web/e2e/real/session.spec.ts` and runs at the MasterPlan's release gate.
 
 
 ## Surprises & Discoveries
 
+- kansoku's improvement-request profile marks a delivered request `status: completed`, not
+  `implemented` as this plan's gated milestones say; IR-9 read `completed` on 2026-11-06. Read
+  "implemented" in the gates as "completed".
+- The shorthand filter grammar in `packages/api/src/query/filters.ts` knew only the `prop`,
+  `user` and `org` prefixes, so `session:channel:eq:organic_search` failed to parse (in the fake
+  and in the app's own parser alike). It now knows `session`.
+- kansoku's API already describes IR-5's `conversionEvents`, `converted_users` and
+  `conversion_rate` on `/metrics/acquisition` (`kansoku-api/src/Kansoku/Metrics/Api.hs`), but the
+  request was still `accepted` on 2026-11-06, so M4 did not start.
 - TanStack Router's `Link` marks itself current (`aria-current="page"`, overriding the prop we
   pass) when the location is under its path, so the Web tab (`/reports`) was current on every
   page under it. The tab links now use `activeOptions={{exact: true, includeSearch: false}}`.
@@ -143,6 +161,23 @@ page, its search and scope model, and its ranked table from
   Rationale: it shows the four-column acquisition tables, which do not fit a third of the page.
   Date: 2026-11-06
 
+- Decision: Send a source filter as `session:<dimension>` per query, by the query's route
+  (`scopeQuery`), rather than per figure population.
+  Rationale: Views per session gives page-views and sessions the same filters, and sessions
+  rejects the `session:` form; rewriting at the query keeps every figure definition unchanged.
+  Date: 2026-11-06
+- Decision: The explorer drops `session:` filter groups when the route changes to one that does
+  not take them, and offers `session:` dimensions under "Visit (first page)" labelled
+  "<attribute> (first page)" on page views, users and custom only.
+  Rationale: a tab opened from a filtered report would otherwise fail on the first route switch;
+  a bare `session:channel` reads as code to an analyst.
+  Date: 2026-11-06
+- Decision: The fake rejects a `session:` filter with `invalid_filter` and a `session:` grouping
+  with `invalid_query_parameter` on other routes.
+  Rationale: kansoku's guide says other routes reject the namespace without naming the code;
+  these are the codes kansoku uses for any other unacceptable filter or grouping.
+  Date: 2026-11-06
+
 Revision 2026-11-06: added M6 for IR-9 at the owner's request, and pointed the segment page's
 known-gap text at that request.
 
@@ -163,9 +198,13 @@ Shared pieces changed on the way: a breakdown panel asks kansoku once for a quer
 share (`distinctQueries`), which also removed TanStack Query's "Duplicate Queries" warnings;
 `RankedTable` fits four columns in half a page; the main chart picks an allowed default measure.
 
-Left: M3 to M6, each gated on a kansoku improvement request (IR-4, IR-5, IR-6, IR-9), all
-`proposed` on 2026-11-06; and the real-session step added here, which runs at the MasterPlan's
-release gate. No friction was recorded under this plan.
+Later the same day kansoku completed IR-9, and M6 landed: a source filter now reaches page
+views, visitors and the Top pages through `session:<dimension>`, so a source's segment page
+shows the pages its visitors viewed, and the explorer can read and edit those filters.
+
+Left: M3 to M5, gated on IR-4, IR-5 and IR-6 (all `accepted`, not completed, on 2026-11-06);
+and the real-session steps added here, which run at the MasterPlan's release gate. No friction
+was recorded under this plan.
 
 
 ## Context and Orientation

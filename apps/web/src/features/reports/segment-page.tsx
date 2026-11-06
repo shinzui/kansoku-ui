@@ -12,7 +12,7 @@ import { pageViewsQuery, sessionsQuery, WEB_FIGURES } from "./figures"
 import { HeadlineStrip } from "./headline-strip"
 import { MainChart } from "./main-chart"
 import { ReportProvider, type ReportState, useReport } from "./report-context"
-import { applyFilters } from "./scope"
+import { applyFilters, scopeQuery } from "./scope"
 import { type DimensionKind, REPORT_DIMENSIONS, valueLabel } from "./search"
 import {
   reportSearchOf,
@@ -44,10 +44,9 @@ function SegmentExplanation({ kind }: { kind: DimensionKind }) {
       </p>
       {kind === "acquisition" ? (
         <p className="text-muted-foreground">
-          kansoku cannot yet count the page views or visitors of visits from a source, or list the
-          pages those visitors viewed: it filters each page view by its own request, and only the
-          landing page carries the source. This is a known gap, requested from kansoku as
-          improvement request IR-9 (session-scoped dimensions).
+          Page views, visitors and the pages listed are those of the visits from this source, every
+          page they viewed, not only the first: kansoku selects each page view by the first page of
+          the visit it belongs to.
         </p>
       ) : null}
       {kind === "page" ? (
@@ -89,7 +88,7 @@ function SegmentBody({ segment }: { segment: Segment }) {
       kind === "page"
         ? pageViewsQuery(report.current, filters, report.grain)
         : sessionsQuery(report.current, filters, report.grain)
-    open(query, "line", `${label}: ${title}`)
+    open(scopeQuery(query), "line", `${label}: ${title}`)
   }
 
   return (

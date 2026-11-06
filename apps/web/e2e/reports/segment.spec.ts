@@ -35,13 +35,15 @@ test("a channel row opens its segment page, and Filter all reports applies it", 
   )
   await expectValue(page, "sessions")
   await expectValue(page, "bounce-rate")
-  await expectBlocked(page, "page-views")
-  await expect(page.getByTestId("breakdown-pages")).toBeVisible()
-  await expect(page.getByTestId("breakdown-pages").getByRole("radio")).toHaveText(["Entry", "Exit"])
+  // Since kansoku's IR-9, page views count every page of the visits from the source.
+  await expectValue(page, "page-views")
+  const pages = page.getByTestId("breakdown-pages")
+  await expect(pages.getByRole("radio")).toHaveText(["Top", "Entry", "Exit"])
+  await expect(pages.getByTestId("ranked-row").first()).toBeVisible()
   await expect(page.getByTestId("breakdown-devices")).toBeVisible()
   await expect(page.getByTestId("breakdown-locations")).toBeVisible()
   await expect(page.getByTestId("breakdown-channels")).toHaveCount(0)
-  await expect(page.getByTestId("segment-explanation")).toContainText("IR-9")
+  await expect(page.getByTestId("segment-explanation")).toContainText("every page they viewed")
   // No tab is current on a segment page.
   await expect(
     page.getByRole("navigation", { name: "Report tabs" }).locator("[aria-current]"),
@@ -118,8 +120,8 @@ test("the segment's numbers are in the server-rendered HTML", async ({ page }) =
     await page.request.get("/reports/segment?dimension=channel&value=organic_search&tab=web")
   ).text()
   expect(html).toContain("Organic search")
-  // Sessions, bounce rate and session length honour a channel; the other three are blocked.
-  expect(html.match(/data-testid="stat-value"/g)).toHaveLength(3)
+  // Every headline figure honours a channel.
+  expect(html.match(/data-testid="stat-value"/g)).toHaveLength(6)
 })
 
 test("a link without a segment says so", async ({ page }) => {

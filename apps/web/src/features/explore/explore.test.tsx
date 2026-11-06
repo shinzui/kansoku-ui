@@ -315,6 +315,18 @@ describe("routes", () => {
     expect("window" in events).toBe(false)
   })
 
+  it("drops visit filters on a route that does not take them", () => {
+    const visit = { terms: [{ dimension: "session:channel", op: "eq" as const, value: "email" }] }
+    const pages: MetricTabState = {
+      ...base,
+      route: "page-views",
+      filters: [...base.filters, visit],
+      kind: undefined,
+    }
+    expect(stateForRoute(pages, "users").filters).toEqual([...base.filters, visit])
+    expect(stateForRoute(pages, "sessions").filters).toEqual(base.filters)
+  })
+
   it("clamps a range to today for closed-day routes", () => {
     const future: MetricTabState = { ...base, to: "2999-01-01" }
     const users = stateForRoute(future, "users")

@@ -11,7 +11,7 @@ import { type ReportFigure, WEB_FIGURES, wholeNumber } from "./figures"
 import { BlockedNotice, OpenInExplorerButton, useAnswers } from "./headline-strip"
 import { useReportNavigate } from "./period-control"
 import { useReport } from "./report-context"
-import { applyFilters } from "./scope"
+import { applyFilters, scopeQuery } from "./scope"
 import type { ReportFilter, ReportMeasure } from "./search"
 
 const MEASURES: { id: ReportMeasure; label: string }[] = [
@@ -65,14 +65,14 @@ export function MainChart() {
   )
   // The figure's first query is the measure itself, as its tile draws it.
   const { current: period, previous: before, grain } = report
-  const query = useMemo(
-    () => figure.queries(period, filters, grain)[0],
-    [figure, period, filters, grain],
-  )
-  const earlier = useMemo(
-    () => figure.queries(before, filters, grain)[0],
-    [figure, before, filters, grain],
-  )
+  const query = useMemo(() => {
+    const first = figure.queries(period, filters, grain)[0]
+    return first && scopeQuery(first)
+  }, [figure, period, filters, grain])
+  const earlier = useMemo(() => {
+    const first = figure.queries(before, filters, grain)[0]
+    return first && scopeQuery(first)
+  }, [figure, before, filters, grain])
   const current = useAnswers(
     useMemo(() => (blocked.length || !query ? [] : [query]), [blocked, query]),
   )

@@ -2,9 +2,9 @@ import { CalendarDate, parseDate } from "@internationalized/date"
 import { describe, expect, it } from "vitest"
 
 import { validateBounds } from "./bounds"
-import { formatDimension, parseDimension } from "./dimensions"
+import { formatDimension, isSessionDimension, parseDimension } from "./dimensions"
 import { filterGroupToGrammar, filterGroupToJson, parseFilterGrammar } from "./filters"
-import type { MetricQuery } from "./model"
+import { acceptsSessionDimensions, METRIC_ROUTES, type MetricQuery } from "./model"
 import { normalizeQuery } from "./normalize"
 import { rangePresets } from "./presets"
 import { fromSearch, metricQuerySearchSchema, toSearch } from "./search"
@@ -106,6 +106,8 @@ describe("filter grammar", () => {
     "user:plan:set",
     'prop:plan:in:["pro","enterprise"]',
     'prop:code:eq:"123"',
+    "session:channel:eq:organic_search",
+    "session:country_code:unset",
   ])("round-trips %s", (text) => {
     expect(filterGroupToGrammar(parseFilterGrammar(text))).toBe(text)
   })
@@ -142,6 +144,24 @@ describe("dimensions", () => {
     for (const text of ["sorce", "prop:", "cohort:not-a-uuid", "other:thing"]) {
       expect(parseDimension(text).ok).toBe(false)
     }
+  })
+
+  it("parses the session attributes kansoku accepts, and no others", () => {
+    for (const text of ["session:channel", "session:entry_page", "session:is_bot"]) {
+      const parsed = parseDimension(text)
+      expect(parsed.ok && parsed.parsed).toEqual({ kind: "session", name: text.slice(8) })
+      expect(parsed.ok && formatDimension(parsed.parsed)).toBe(text)
+    }
+    for (const text of ["session:", "session:prop:plan", "session:organization"]) {
+      expect(parseDimension(text).ok).toBe(false)
+    }
+    expect(isSessionDimension("session:channel")).toBe(true)
+    expect(isSessionDimension("channel")).toBe(false)
+  })
+
+  it("accepts session dimensions only on page views, users and custom", () => {
+    const accepting = METRIC_ROUTES.filter(acceptsSessionDimensions)
+    expect(accepting).toEqual(["page-views", "users", "custom"])
   })
 })
 

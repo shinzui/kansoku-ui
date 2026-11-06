@@ -1,4 +1,5 @@
 import {
+  acceptsSessionDimensions,
   type FilterGroup,
   MAX_RANGE_DAYS,
   type MetricRoute,
@@ -190,6 +191,26 @@ function parseFilters(raw: readonly string[]): FilterGroup[] {
   return filters
 }
 
+/** Only page views, users and custom select events by their visit; other routes reject it. */
+function rejectSessionDimensions(
+  route: MetricRoute,
+  groupBy: readonly string[],
+  filters: readonly FilterGroup[],
+): void {
+  if (acceptsSessionDimensions(route)) return
+  const grouped = groupBy.find((name) => name.startsWith("session:"))
+  if (grouped) {
+    throw badRequest("invalid_query_parameter", `${route} does not accept ${grouped}`)
+  }
+  for (const group of filters) {
+    for (const term of group.terms) {
+      if ("dimension" in term && term.dimension.startsWith("session:")) {
+        throw badRequest("invalid_filter", `${route} does not accept ${term.dimension}`)
+      }
+    }
+  }
+}
+
 function parseBoolean(text: string | null, name: string): boolean {
   if (text === null) return false
   if (text === "true") return true
@@ -226,13 +247,15 @@ export function parseQuery(route: MetricRoute, params: URLSearchParams): ParsedQ
     }
   }
   const filters = parseFilters(params.getAll("filter"))
+  const groupBy = parseGroupBy(params.get("groupBy"))
+  rejectSessionDimensions(route, groupBy, filters)
   return {
     route,
     params,
     from,
     to,
     timeGrain: parseGrain(route, params.get("timeGrain")),
-    groupBy: parseGroupBy(params.get("groupBy")),
+    groupBy,
     filters,
     includeBots: parseBoolean(params.get("includeBots"), "includeBots"),
     seed: fnv1a64(canonicalQuery(route, seedParams(params, filters))),

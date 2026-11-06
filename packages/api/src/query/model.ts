@@ -130,6 +130,8 @@ export interface RouteCapabilities {
   groupBy: boolean
   /** Observes complete UTC days: `to` must be no later than today. */
   closedDay: boolean
+  /** Accepts `session:<attribute>` filters and grouping (kansoku's IR-9). */
+  sessionDimensions?: true
 }
 
 const ALL_GRAINS: readonly TimeGrain[] = ["hour", "day", "week", "month"]
@@ -149,10 +151,10 @@ const noGrain: RouteCapabilities = { grains: [], groupBy: true, closedDay: false
 
 export const ROUTE_CAPABILITIES: Record<MetricRoute, RouteCapabilities> = {
   events: standard,
-  "page-views": standard,
+  "page-views": { ...standard, sessionDimensions: true },
   acquisition: standard,
   sessions: standard,
-  users: { ...standard, closedDay: true },
+  users: { ...standard, closedDay: true, sessionDimensions: true },
   stickiness: dayOnly,
   lifecycle: dayOnly,
   retention: dayOnly,
@@ -165,7 +167,12 @@ export const ROUTE_CAPABILITIES: Record<MetricRoute, RouteCapabilities> = {
   experiments: { ...standard, grains: ["day", "week", "month"] },
   "experiments/conversion": noGrain,
   "experiments/funnel": noGrain,
-  custom: standard,
+  custom: { ...standard, sessionDimensions: true },
+}
+
+/** Whether a route selects events by the visit they belong to with `session:<attribute>`. */
+export function acceptsSessionDimensions(route: MetricRoute): boolean {
+  return ROUTE_CAPABILITIES[route].sessionDimensions === true
 }
 
 export function isClosedDayRoute(route: MetricRoute): boolean {

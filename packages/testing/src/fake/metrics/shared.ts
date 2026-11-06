@@ -111,6 +111,8 @@ const GENERIC_TRAIT: readonly GroupValue[] = ["alpha", "beta", "gamma", null]
 
 /** Four to six deterministic values per dimension; `""` and null stay distinct on purpose. */
 export function vocabularyOf(dimension: string): readonly GroupValue[] {
+  // A visit's attribute takes the values the attribute does on events.
+  if (dimension.startsWith("session:")) return vocabularyOf(dimension.slice("session:".length))
   const known = VOCABULARY[dimension]
   if (known) return known
   if (dimension.startsWith("cohort:")) return ["in", "out"]

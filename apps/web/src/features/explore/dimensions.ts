@@ -4,6 +4,7 @@ import {
   ENRICHMENT_DIMENSIONS,
   type MetricQuery,
   type SchemaCatalog,
+  SESSION_ATTRIBUTES,
 } from "@kansoku-ui/api"
 
 import type { Namespace } from "./routes"
@@ -100,6 +101,7 @@ const NAMESPACE_LABELS: Record<Namespace, string> = {
   user: "User trait",
   org: "Organization trait",
   cohort: "Cohort",
+  session: "Visit (first page)",
 }
 
 export const namespaceLabel = (namespace: Namespace) => NAMESPACE_LABELS[namespace]
@@ -132,6 +134,16 @@ export function dimensionOptions(args: {
       options.push({ id: `org:${name}`, label: `org:${name}`, namespace: "org", type })
     }
   }
+  if (allowed.has("session")) {
+    for (const attribute of SESSION_ATTRIBUTES) {
+      options.push({
+        id: `session:${attribute}`,
+        label: sessionDimensionLabel(attribute),
+        namespace: "session",
+        type: attribute === "is_bot" ? "boolean" : "string",
+      })
+    }
+  }
   if (allowed.has("cohort")) {
     for (const cohort of args.cohorts) {
       options.push({
@@ -145,13 +157,25 @@ export function dimensionOptions(args: {
   return options
 }
 
-export const NAMESPACE_ORDER: readonly Namespace[] = ["builtin", "prop", "user", "org", "cohort"]
+export const NAMESPACE_ORDER: readonly Namespace[] = [
+  "builtin",
+  "session",
+  "prop",
+  "user",
+  "org",
+  "cohort",
+]
+
+/** `channel (first page)`: the attribute of the visit, from its first page view. */
+export function sessionDimensionLabel(attribute: string): string {
+  return `${attribute} (first page)`
+}
 
 export function dimensionTypeOf(
   dimension: string,
   properties: readonly { name: string; type: DimensionType }[],
 ): DimensionType {
-  if (dimension === "is_bot") return "boolean"
+  if (dimension === "is_bot" || dimension === "session:is_bot") return "boolean"
   if (dimension.startsWith("prop:")) {
     const name = dimension.slice("prop:".length)
     return properties.find((property) => property.name === name)?.type ?? "string"

@@ -1,6 +1,7 @@
 # Bundle Update Log
 
 ## 2026-11-06
+* **Update**: ADR-9: since kansoku's IR-9, a source filter reaches page views, users and custom as the session-scoped dimension, so only a page filter blocks anything
 * **Update**: ADR-9: a segment page is the report with one more filter, row links carry their filters, and the main chart opens on an allowed measure
 * **Update**: ADR-9: key-event tiles add a conversion population that honours no report filter until IR-5
 * **Addition**: ADR-10: Key events are kansoku saved ratio metrics

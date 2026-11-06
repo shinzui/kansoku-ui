@@ -1,13 +1,13 @@
 ---
 type: Architecture Decision Record
 title: Report filters apply only where kansoku honours them
-description: A report filter is an equality on one report dimension; each figure declares the population its queries count, applies only the filters that population honours, and says it is not available instead of showing an unfiltered number, and rates over a period are weighted by sessions.
+description: A report filter is an equality on one report dimension; each figure declares the population its queries count, applies only the filters that population honours (sending a source to event routes as the session-scoped dimension), and says it is not available instead of showing an unfiltered number, and rates over a period are weighted by sessions.
 docId: ADR-9
 status: Accepted
 date: 2026-11-06
 generated:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-06T16:22:00Z
+  at: 2026-11-06T16:37:00Z
 ---
 
 # Report filters apply only where kansoku honours them
@@ -21,6 +21,8 @@ page view of the visit (`mori://shinzui/kansoku/okf/adrs/concepts/ADR-13`). On `
 filter selects each event by that event's own request. So `channel=organic_search` on sessions means "visits that arrived
 from search", while on page views it means "page views whose own request came from a search engine", which is only the
 landing page of such a visit. Both answers are valid kansoku answers, and the second looks exactly like a real number.
+Since `mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-9`, those three routes also accept a session-scoped
+form, `session:channel`, which selects every event of the visits whose first touch has that value.
 
 The device class, browser, operating system and country are the same on every event of a visit, so they mean the same on
 both kinds of route. A page (`route`) belongs to one event; on sessions kansoku would read it as the first page, which
@@ -34,9 +36,14 @@ both kinds of route. A page (`route`) belongs to one event; on sessions kansoku 
   `device_class`, `browser_family`, `os_family`) and *page* (`route`).
 - **Each figure declares its population**: `session` for the sessions and acquisition routes, `event` for page-views,
   users and custom, `both` for a figure that combines the two (views per session).
-- **A figure applies only the filters its population honours.** Visit dimensions are honoured by every population,
-  acquisition dimensions only by `session`, page dimensions only by `event`; `both` honours what both honour. The rule is
-  `honours` and `applyFilters` in `apps/web/src/features/reports/scope.ts`, the only place it is written.
+- **A figure applies only the filters its population honours.** Visit and acquisition dimensions are honoured by
+  every population, page dimensions only by `event`; `both` honours what both honour. The rule is `honours` and
+  `applyFilters` in `apps/web/src/features/reports/scope.ts`, the only place it is written.
+- **On page-views, users and custom, an acquisition filter is sent as the session-scoped dimension** (`channel` →
+  `session:channel`, `entry_page` → `session:entry_page`), so a source filter selects whole visits on every route.
+  The rewrite is per query, by route (`scopeQuery` in `scope.ts`), because one figure may combine routes (views per
+  session asks page-views and sessions with the same filters), and sessions and acquisition reject the `session:`
+  form. Visit dimensions stay per event: they are the same on every event of a visit.
 - **A figure that cannot honour an active filter says so** ("Not available with a Channel filter", with the reason)
   instead of showing a number, and a table column that cannot honour it is left out with its panel naming it. A number
   computed under fewer filters than the chips show is never drawn beside one computed under all of them.
@@ -56,11 +63,10 @@ both kinds of route. A page (`route`) belongs to one event; on sessions kansoku 
 
 ## Consequences
 
-With an acquisition filter the page shows fewer numbers. That is the honest state until kansoku can filter events by
-the session they belong to: `mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-9` (session-scoped
-dimensions) requests it, and
-[ExecPlan 20](../plans/20-build-the-marketing-tab-and-the-segment-drill-down-page.md) adopts it in a gated milestone
-that sends acquisition filters to event routes as the session-scoped dimension and updates this record.
+Until kansoku implemented IR-9 an acquisition filter blocked every event figure; since
+[ExecPlan 20](../plans/20-build-the-marketing-tab-and-the-segment-drill-down-page.md)'s milestone M6 (2026-11-06) only a
+page filter blocks anything, and only session figures. An explorer tab opened from a filtered figure carries the
+`session:` filter, which the explorer shows as "channel (first page)".
 
 Later figures (key events, the Marketing tab, the segment page) declare a population and inherit the rule; a new
 population, such as a conversion one, is added in `scope.ts` with its own row of the rule and noted here.

@@ -5,7 +5,7 @@ import { createContext, type ReactNode, useContext } from "react"
 import { metricQuery } from "@/lib/queries"
 
 import type { ReportFigure } from "./figures"
-import { applyFilters } from "./scope"
+import { applyFilters, scopeQuery } from "./scope"
 import {
   grainFor,
   type Period,
@@ -49,7 +49,7 @@ export function useReport(): ReportState {
 /** A figure's queries for one period, or none when a report filter blocks it. */
 export function figureQueries(figure: ReportFigure, period: Period, report: ReportState) {
   const { filters, blocked } = applyFilters(figure.population, report.filters)
-  return blocked.length > 0 ? [] : figure.queries(period, filters, report.grain)
+  return blocked.length > 0 ? [] : figure.queries(period, filters, report.grain).map(scopeQuery)
 }
 
 /**

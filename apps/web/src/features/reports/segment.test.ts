@@ -79,9 +79,9 @@ describe("withFilter", () => {
 })
 
 describe("segmentBreakdowns", () => {
-  it("keeps session breakdowns for a source, without its own grouping", () => {
+  it("keeps every breakdown for a source but its own grouping", () => {
     expect(ids("channel", "organic_search")).toEqual([
-      "pages:entry,exit",
+      "pages:top,entry,exit",
       "locations:country",
       "devices:device,browser,os",
       "sources:referrer,utm-source,utm-medium,utm-campaign,landing",
@@ -90,7 +90,7 @@ describe("segmentBreakdowns", () => {
 
   it("drops the landing-page views on an entry-page segment", () => {
     expect(ids("entry_page", "/pricing")).toEqual([
-      "pages:exit",
+      "pages:top,exit",
       "locations:country",
       "devices:device,browser,os",
       "channels:channel",

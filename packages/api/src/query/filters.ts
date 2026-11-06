@@ -52,7 +52,7 @@ function termToGrammar(term: FilterTerm): string {
 }
 
 /** A dimension the shorthand can split back: an optional namespace and a name without `:` or `|`. */
-const SHORTHAND_DIMENSION = /^(?:(?:prop|user|org):)?[^:|]+$/
+const SHORTHAND_DIMENSION = /^(?:(?:prop|user|org|session):)?[^:|]+$/
 
 function fitsShorthand(group: FilterGroup, text: string): boolean {
   return (
@@ -92,7 +92,8 @@ function operandFromGrammar(op: string, text: string): FilterScalar | FilterScal
 
 function termFromGrammar(piece: string): FilterTerm {
   const parts = piece.split(":")
-  const prefixed = parts[0] === "prop" || parts[0] === "user" || parts[0] === "org"
+  const prefixed =
+    parts[0] === "prop" || parts[0] === "user" || parts[0] === "org" || parts[0] === "session"
   const dimension = prefixed ? `${parts[0]}:${parts[1]}` : (parts[0] ?? "")
   const [op, ...operand] = parts.slice(prefixed ? 2 : 1)
   if (dimension.length === 0 || op === undefined) {

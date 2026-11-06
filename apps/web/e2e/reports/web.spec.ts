@@ -13,6 +13,7 @@ const CHANNEL = encodeURIComponent(
   JSON.stringify([{ dimension: "channel", value: "organic_search" }]),
 )
 const MOBILE = encodeURIComponent(JSON.stringify([{ dimension: "device_class", value: "mobile" }]))
+const PRICING = encodeURIComponent(JSON.stringify([{ dimension: "route", value: "/pricing" }]))
 
 const tile = (page: import("@playwright/test").Page, id: string) =>
   page.getByTestId(`report-tile-${id}`)
@@ -67,20 +68,42 @@ test("a link with a period no preset matches shows it as Custom", async ({ page 
   await expect(page.getByTestId("report-notice")).toContainText("not a valid range")
 })
 
-test("a channel filter applies to session figures and blocks event figures", async ({ page }) => {
+test("a channel filter applies to every headline figure", async ({ page }) => {
   await gotoShell(page, `/reports?filter=${CHANNEL}`)
-  for (const id of ["sessions", "bounce-rate", "session-length"]) {
+  for (const [id] of TILES) {
     await expect(tile(page, id).getByTestId("stat-value")).toBeVisible()
-  }
-  for (const id of ["visitors", "page-views", "views-per-session"]) {
-    await expect(tile(page, id).getByTestId("report-tile-blocked")).toContainText("Channel")
-    await expect(tile(page, id).getByTestId("stat-value")).toHaveCount(0)
   }
   const chip = page.getByTestId("report-filter-chip")
   await expect(chip).toHaveText("Channel: Organic search")
   await page.getByRole("button", { name: "Remove Channel: Organic search filter" }).click()
   await expect(page).not.toHaveURL(/filter=/)
   await expect(tile(page, "page-views").getByTestId("stat-value")).toBeVisible()
+})
+
+test("a page filter applies to page views and visitors and blocks session figures", async ({
+  page,
+}) => {
+  await gotoShell(page, `/reports?filter=${PRICING}`)
+  for (const id of ["visitors", "page-views"]) {
+    await expect(tile(page, id).getByTestId("stat-value")).toBeVisible()
+  }
+  for (const id of ["sessions", "bounce-rate", "session-length", "views-per-session"]) {
+    await expect(tile(page, id).getByTestId("report-tile-blocked")).toContainText("Page")
+    await expect(tile(page, id).getByTestId("stat-value")).toHaveCount(0)
+  }
+})
+
+test("a filtered page-views tile opens in the explorer as a filter on the visit", async ({
+  page,
+}) => {
+  await gotoShell(page, `/reports?filter=${CHANNEL}`)
+  await page.getByRole("button", { name: "Open Page views in explorer" }).click()
+  await expect(page).toHaveURL(/\/explore\//)
+  await expect(page).toHaveURL(/session%3Achannel/)
+  await expect(page.getByRole("button", { name: /Filter dimension/ })).toContainText(
+    "channel (first page)",
+  )
+  await expect(page.getByLabel("Filter value", { exact: true })).toHaveValue("organic_search")
 })
 
 test("a device filter applies to every figure", async ({ page }) => {
@@ -123,10 +146,10 @@ test("the main chart draws the period over the one before, by measure", async ({
 })
 
 test("the main chart says when its measure cannot honour a filter", async ({ page }) => {
-  await gotoShell(page, `/reports?filter=${CHANNEL}&measure=page-views`)
+  await gotoShell(page, `/reports?filter=${PRICING}&measure=sessions`)
   const chart = page.getByTestId("report-main-chart")
-  await expect(chart).toContainText("Not available with a Channel filter")
-  await chart.getByRole("radio", { name: "Sessions" }).click()
+  await expect(chart).toContainText("Not available with a Page filter")
+  await chart.getByRole("radio", { name: "Page views" }).click()
   await expect(chart.locator("svg.ts-chart")).toBeVisible()
 })
 
@@ -163,16 +186,24 @@ test("the Pages, Locations and Devices panels rank the fake's values", async ({ 
   await expect(devices).toContainText("chrome")
 })
 
-test("a channel filter removes the page-view columns and says why", async ({ page }) => {
+test("a channel filter keeps the Top pages, counted inside the visits", async ({ page }) => {
   await gotoShell(page, `/reports?filter=${CHANNEL}`)
   const pages = page.getByTestId("breakdown-pages")
-  await expect(pages.getByTestId("breakdown-subtitle")).toContainText(
-    "Page views not shown: not available with a Channel filter",
-  )
-  await expect(pages.getByTestId("ranked-row")).toHaveCount(0)
+  await expect(pages.getByTestId("ranked-row").first()).toBeVisible()
+  await expect(pages.getByRole("columnheader", { name: "Page views" })).toBeVisible()
   const devices = page.getByTestId("breakdown-devices")
   await expect(devices.getByRole("columnheader", { name: "Sessions" })).toBeVisible()
-  await expect(devices.getByRole("columnheader", { name: "Page views" })).toHaveCount(0)
+  await expect(devices.getByRole("columnheader", { name: "Page views" })).toBeVisible()
+})
+
+test("a page filter removes the session columns and says why", async ({ page }) => {
+  await gotoShell(page, `/reports?filter=${PRICING}`)
+  const devices = page.getByTestId("breakdown-devices")
+  await expect(devices.getByTestId("breakdown-subtitle")).toContainText(
+    "Sessions not shown: not available with a Page filter",
+  )
+  await expect(devices.getByRole("columnheader", { name: "Page views" })).toBeVisible()
+  await expect(devices.getByRole("columnheader", { name: "Sessions" })).toHaveCount(0)
 })
 
 test("a panel opens its first column in the explorer as a bar chart", async ({ page }) => {

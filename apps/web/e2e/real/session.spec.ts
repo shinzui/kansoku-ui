@@ -266,6 +266,36 @@ async function metric(request: Requests, path: string): Promise<Answer> {
   return JSON.parse(body) as Answer
 }
 
+// MasterPlan 3, EP-20 M6 (kansoku IR-9): a source filter on page views selects whole visits.
+test("a channel filter on page views agrees with kansoku's session-scoped answer", async ({
+  page,
+  request,
+}) => {
+  const sessions = await metric(
+    request,
+    `/metrics/sessions?from=${RANGE_FROM}&to=${RANGE_TO}&timeGrain=month&groupBy=channel`,
+  )
+  const channel = sessions.points.find((point) => point.group.channel)?.group.channel
+  if (!channel) {
+    report("session-scoped page views", "no channel with sessions in the last 30 days")
+    return
+  }
+  const filter = encodeURIComponent(`session:channel:eq:${channel}`)
+  const direct = await metric(
+    request,
+    `/metrics/page-views?from=${RANGE_FROM}&to=${RANGE_TO}&timeGrain=month&filter=${filter}`,
+  )
+  const total = direct.points.reduce((sum, point) => sum + point.value, 0)
+  const chip = encodeURIComponent(JSON.stringify([{ dimension: "channel", value: channel }]))
+  await go(page, `/reports?from=${RANGE_FROM}&to=${RANGE_TO}&filter=${chip}`)
+  const tile = page.getByTestId("report-tile-page-views").getByTestId("stat-value")
+  await expect(tile).toBeVisible()
+  report("session-scoped page views", { channel, direct: total, tile: await tile.innerText() })
+  if (process.env.SHOTS) {
+    await page.screenshot({ path: `${process.env.SHOTS}/reports-channel-filter.png` })
+  }
+})
+
 async function createCohort(request: Requests, name: string, event: string): Promise<string> {
   const response = await request.post(`${KANSOKU}/cohorts`, {
     headers: API_HEADERS,

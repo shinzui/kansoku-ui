@@ -1,4 +1,9 @@
-import type { FilterGroup } from "@kansoku-ui/api"
+import {
+  acceptsSessionDimensions,
+  type FilterGroup,
+  type MetricQuery,
+  sessionDimension,
+} from "@kansoku-ui/api"
 
 import { REPORT_DIMENSIONS, type ReportDimension, type ReportFilter } from "./search"
 
@@ -14,19 +19,47 @@ export type Population = "session" | "event" | "both" | "conversion"
 /**
  * Whether a filter on `dimension` means what its chip says on a figure of `population`. Device,
  * browser, OS and country are the same on every event of a visit, so every population honours
- * them. A source (channel, referrer, UTM, entry page) is a session's first touch: on page views it
- * would select only the landing page. A page (`route`) is an event's own; on sessions kansoku would
- * read it as the first page, which `entry_page` already says.
+ * them. A source (channel, referrer, UTM, entry page) is a session's first touch: sessions honour
+ * it directly, and events through kansoku's session-scoped form (`session:channel`, IR-9), which
+ * `scopeQuery` sends. A page (`route`) is an event's own; on sessions kansoku would read it as the
+ * first page, which `entry_page` already says.
  */
 export function honours(population: Population, dimension: ReportDimension): boolean {
   if (population === "conversion") return false
   switch (REPORT_DIMENSIONS[dimension].kind) {
     case "visit":
-      return true
     case "acquisition":
-      return population === "session"
+      return true
     case "page":
       return population === "event"
+  }
+}
+
+const isAcquisition = (dimension: string) =>
+  dimension in REPORT_DIMENSIONS &&
+  REPORT_DIMENSIONS[dimension as ReportDimension].kind === "acquisition"
+
+/**
+ * A query as kansoku must receive it: on page views, users and custom, a filter on a source
+ * becomes the same filter on the visit (`channel` → `session:channel`), so it selects every event
+ * of the visits from that source rather than only their landing page. The sessions and
+ * acquisition routes already read a source as the visit's, and reject the `session:` form.
+ */
+export function scopeQuery(query: MetricQuery): MetricQuery {
+  if (!acceptsSessionDimensions(query.route)) return query
+  if (!query.filters.some((group) => group.terms.some((term) => isAcquisition(term.dimension)))) {
+    return query
+  }
+  return {
+    ...query,
+    filters: query.filters.map((group) => ({
+      ...group,
+      terms: group.terms.map((term) =>
+        isAcquisition(term.dimension)
+          ? { ...term, dimension: sessionDimension(term.dimension as ReportDimension) }
+          : term,
+      ),
+    })),
   }
 }
 
@@ -59,10 +92,7 @@ export function blockedReason(population: Population, filter: ReportFilter): str
     return "Key events are not filtered: kansoku filters each event by its own request, and conversions are often sent from a server."
   }
   const label = REPORT_DIMENSIONS[filter.dimension].label
-  if (REPORT_DIMENSIONS[filter.dimension].kind === "page") {
-    return `kansoku reads a ${label} filter on sessions as their first page; use Entry page instead.`
-  }
   return population === "both"
-    ? `This number combines page views with sessions, and kansoku filters each page view by its own request, so a ${label} filter would keep only landing pages.`
-    : `kansoku filters this number by each event's own request, not by the visit's first page, so a ${label} filter would keep only landing pages.`
+    ? `This number combines page views with sessions, and kansoku reads a ${label} filter on sessions as their first page; use Entry page instead.`
+    : `kansoku reads a ${label} filter on sessions as their first page; use Entry page instead.`
 }

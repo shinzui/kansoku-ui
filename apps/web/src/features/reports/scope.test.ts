@@ -1,19 +1,18 @@
+import { parseDate } from "@internationalized/date"
+import type { MetricQuery } from "@kansoku-ui/api"
 import { describe, expect, it } from "vitest"
 
-import { applyFilters, blockedReason, honours, type Population } from "./scope"
+import { applyFilters, blockedReason, honours, type Population, scopeQuery } from "./scope"
 import { REPORT_DIMENSION_IDS, REPORT_DIMENSIONS } from "./search"
 
 const POPULATIONS: Population[] = ["session", "event", "both"]
 
 describe("honours", () => {
-  it("honours visit dimensions everywhere, sources only on sessions, pages only on events", () => {
+  it("honours visit and source dimensions everywhere, pages only on events", () => {
     for (const dimension of REPORT_DIMENSION_IDS) {
       const kind = REPORT_DIMENSIONS[dimension].kind
       for (const population of POPULATIONS) {
-        const expected =
-          kind === "visit" ||
-          (kind === "acquisition" && population === "session") ||
-          (kind === "page" && population === "event")
+        const expected = kind === "visit" || kind === "acquisition" || population === "event"
         expect(honours(population, dimension), `${dimension} on ${population}`).toBe(expected)
       }
     }
@@ -44,10 +43,10 @@ describe("applyFilters", () => {
     })
   })
 
-  it("blocks sources on events and both sources and pages on combined figures", () => {
-    expect(applyFilters("event", filters).blocked).toEqual([filters[0]])
-    expect(applyFilters("both", filters).blocked).toEqual([filters[0], filters[3]])
-    expect(applyFilters("both", filters).filters).toHaveLength(2)
+  it("blocks pages on sessions and on combined figures, and nothing on events", () => {
+    expect(applyFilters("event", filters).blocked).toEqual([])
+    expect(applyFilters("both", filters).blocked).toEqual([filters[3]])
+    expect(applyFilters("both", filters).filters).toHaveLength(3)
   })
 
   it("blocks every filter on key-event conversions, and says why", () => {
@@ -59,5 +58,31 @@ describe("applyFilters", () => {
 
   it("applies nothing and blocks nothing without filters", () => {
     expect(applyFilters("event", [])).toEqual({ filters: [], blocked: [] })
+  })
+})
+
+const dimensions = (query: MetricQuery) =>
+  query.filters.flatMap((group) => group.terms.map((term) => term.dimension))
+
+describe("scopeQuery", () => {
+  const period = { from: parseDate("2026-10-01"), to: parseDate("2026-10-08") }
+  const filters = applyFilters("event", [
+    { dimension: "channel", value: "organic_search" },
+    { dimension: "entry_page", value: "/pricing" },
+    { dimension: "device_class", value: "mobile" },
+  ]).filters
+
+  it("sends a source to page views, users and custom as the visit's", () => {
+    for (const route of ["page-views", "users", "custom"] as const) {
+      const query = scopeQuery({ route, ...period, filters } as MetricQuery)
+      expect(dimensions(query)).toEqual(["session:channel", "session:entry_page", "device_class"])
+    }
+  })
+
+  it("leaves sessions and acquisition alone, which read a source as the visit's already", () => {
+    for (const route of ["sessions", "acquisition"] as const) {
+      const query = { route, ...period, filters } as MetricQuery
+      expect(scopeQuery(query)).toBe(query)
+    }
   })
 })

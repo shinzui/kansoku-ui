@@ -306,19 +306,24 @@ EP-20's ungated milestones M1 and M2 were accepted on 2026-11-06: the Marketing 
 every Reports table, and "Filter all reports"; ADR-9 records the segment rule. Every child's
 ungated work is complete; what remains is gated on kansoku and on the release gate below.
 
-Request-gated milestones, none started (kansoku status on 2026-11-06: all `proposed`):
+Request-gated milestones (kansoku status at 16:40Z on 2026-11-06: IR-4, IR-5 and IR-6
+`accepted`; IR-9 `completed`; kansoku writes a delivered request as `completed`):
 
-- EP-18 — IR-4, exact visitors.
+- EP-18 — IR-4, exact visitors. Not started.
 - EP-19 — IR-5, key-event tiles under acquisition filters (also needs EP-20's IR-5 milestone).
-- EP-20 — IR-4 Visitors columns, IR-5 conversion columns, IR-6 AI assistants label, IR-9
-  page views, visitors and top pages under source filters and on source segment pages.
+  Not started.
+- EP-20 — IR-4 Visitors columns, IR-5 conversion columns, IR-6 AI assistants label: not
+  started. IR-9 (page views, visitors and top pages under source filters and on source segment
+  pages): accepted 2026-11-06 as EP-20's M6, against the fake; its real-kansoku comparison is
+  part of the release gate.
 
 Release gate, after EP-18 to EP-20 are Complete:
 
 - [ ] A session against a real kansoku (see `apps/web/e2e/real/session.spec.ts` and
   `docs/plans/10-package-the-application-for-deployment.md` for how it is run) opens the Web and
   Marketing tabs, a segment page, and a key event's tile; the screenshots are read in both
-  themes, and the numbers agree with direct `curl` queries for the same period.
+  themes, and the numbers agree with direct `curl` queries for the same period, including a
+  channel-filtered page-view total against `/metrics/page-views` with `session:channel`.
 
 
 ## Surprises & Discoveries
@@ -334,6 +339,11 @@ Release gate, after EP-18 to EP-20 are Complete:
   layout keeps only report keys from its search and matches tab links exactly (TanStack's `Link`
   otherwise marks `/reports` current on every child page). The gated milestones that touch
   these files should start from the current code, not from EP-18's plan text.
+- 2026-11-06 (EP-20 M6): kansoku completed IR-9 (`0654b8c`) and, the same day, IR-8 (client
+  error and web-vital events). IR-7 (percentiles) is still `proposed`, so the Health plan still
+  waits. The `session:` dimension is now part of `packages/api`'s `Dimension`, the explorer and
+  the fake; an acquisition report filter reaches event routes through `scopeQuery` in
+  `apps/web/src/features/reports/scope.ts` (ADR-9). Key-event tiles are unchanged, as planned.
 - 2026-11-06: kansoku has already started IR-7 (percentile aggregation) as its ExecPlan 55
   (`mori://shinzui/kansoku/plans/55-add-percentile-aggregation-to-custom-metrics`), so the
   Health tab may become plannable sooner than IR-8 alone suggests.
@@ -380,8 +390,9 @@ plan for IR-7.
 2026-11-06, interim. All three children's ungated milestones are complete: the Reports page
 with its Web and Marketing tabs, key events marked from the catalog and shown as tiles, and a
 segment page for any row, with ADR-9 (report filters and segments) and ADR-10 (key events)
-recording the durable decisions. The initiative is not complete: the request-gated milestones
-wait on kansoku (IR-4, IR-5, IR-6, IR-9, all `proposed`), and the release gate (a real-kansoku
-session read in both themes) has not run. No friction was recorded under any child, so there is
+recording the durable decisions; IR-9's gated milestone also landed once kansoku completed it.
+The initiative is not complete: the other request-gated milestones wait on kansoku (IR-4, IR-5,
+IR-6, all `accepted`), and the release gate (a real-kansoku session read in both themes) has not
+run. No friction was recorded under any child, so there is
 no recurring friction to cite. The ADR distillation pass is due when the gated work and release
 gate are done.

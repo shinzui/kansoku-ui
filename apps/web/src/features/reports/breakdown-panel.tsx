@@ -12,7 +12,7 @@ import { links } from "@/lib/links"
 import type { Breakdown, BreakdownColumn, BreakdownView } from "./breakdowns"
 import { BlockedNotice, OpenInExplorerButton, useAnswers } from "./headline-strip"
 import { useReport } from "./report-context"
-import { applyFilters } from "./scope"
+import { applyFilters, scopeQuery } from "./scope"
 import { type Period, REPORT_DIMENSIONS, type ReportFilter, valueLabel } from "./search"
 import { isReportDimension, type ReportTabId } from "./segment"
 
@@ -28,7 +28,10 @@ function planView(view: BreakdownView, filters: readonly ReportFilter[], period:
   for (const column of view.columns) {
     const applied = applyFilters(column.population, filters)
     if (applied.blocked.length > 0) hidden.push({ column, blocked: applied.blocked })
-    else shown.push({ column, queries: column.queries(period, applied.filters, view.dimension) })
+    else {
+      const queries = column.queries(period, applied.filters, view.dimension).map(scopeQuery)
+      shown.push({ column, queries })
+    }
   }
   return { shown, hidden }
 }

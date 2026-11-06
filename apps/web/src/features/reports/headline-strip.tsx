@@ -14,7 +14,7 @@ import { metricQuery } from "@/lib/queries"
 
 import type { ReportFigure } from "./figures"
 import { figureQueries, useReport } from "./report-context"
-import { applyFilters, blockedReason, type Population } from "./scope"
+import { applyFilters, blockedReason, type Population, scopeQuery } from "./scope"
 import { REPORT_DIMENSIONS, type ReportFilter } from "./search"
 
 export function OpenInExplorerButton({ label, onPress }: { label: string; onPress: () => void }) {
@@ -175,7 +175,11 @@ function FigureTile({ figure }: { figure: ReportFigure }) {
           <OpenInExplorerButton
             label={figure.title}
             onPress={() =>
-              open(figure.explore(report.current, filters, report.grain), "line", figure.title)
+              open(
+                scopeQuery(figure.explore(report.current, filters, report.grain)),
+                "line",
+                figure.title,
+              )
             }
           />
         </div>

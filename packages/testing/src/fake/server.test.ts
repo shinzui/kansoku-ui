@@ -198,6 +198,32 @@ describe("metric routes", () => {
     )
   })
 
+  it("accepts session dimensions on page views, users and custom only", async () => {
+    const filter = `&filter=${encodeURIComponent("session:channel:eq:organic_search")}`
+    expect((await call(`/metrics/page-views?${RANGE}${filter}`)).status).toBe(200)
+    expect((await call(`/metrics/users?${RANGE}${filter}`)).status).toBe(200)
+    const custom = "&events=page_view&aggregation=unique_count"
+    expect((await call(`/metrics/custom?${RANGE}${custom}${filter}`)).status).toBe(200)
+    expect(await codeOf(await call(`/metrics/sessions?${RANGE}${filter}`))).toBe("invalid_filter")
+    expect(await codeOf(await call(`/metrics/events?${RANGE}&groupBy=session:channel`))).toBe(
+      "invalid_query_parameter",
+    )
+    expect(
+      await codeOf(await call(`/metrics/page-views?${RANGE}&groupBy=session:organization`)),
+    ).toBe("invalid_query_parameter")
+  })
+
+  it("groups page views by a session attribute with that attribute's values", async () => {
+    const response = await call(
+      `/metrics/page-views?${RANGE}&timeGrain=month&groupBy=route,session:referrer_host`,
+    )
+    const { points } = metricResult.parse(await response.json())
+    const referrers = new Set(points.map((point) => point.group["session:referrer_host"]))
+    expect(referrers).toEqual(
+      new Set(["google.com", "twitter.com", "news.ycombinator.com", "github.com", null]),
+    )
+  })
+
   it("rejects a grain the route does not take", async () => {
     expect(await codeOf(await call(`/metrics/conversion?${RANGE}&timeGrain=day`))).toBe(
       "invalid_query_parameter",

@@ -17,9 +17,11 @@ export type CoveredRoute = Extract<
   | "custom"
 >
 
-export type Namespace = "builtin" | "prop" | "user" | "org" | "cohort"
+export type Namespace = "builtin" | "prop" | "user" | "org" | "cohort" | "session"
 
 const EVERY_NAMESPACE: readonly Namespace[] = ["builtin", "prop", "user", "org", "cohort"]
+/** Page views, users and custom also select events by their visit (`session:<attribute>`). */
+const WITH_SESSION: readonly Namespace[] = [...EVERY_NAMESPACE, "session"]
 const NO_PROPERTIES: readonly Namespace[] = ["builtin", "user", "org", "cohort"]
 
 export interface RouteOption {
@@ -68,7 +70,7 @@ export const routeCapabilities: Record<CoveredRoute, RouteCapability> = {
   "page-views": {
     label: "Page views",
     description: "Distinct page_view events.",
-    namespaces: EVERY_NAMESPACE,
+    namespaces: WITH_SESSION,
     options: [INCLUDE_BOTS],
     impliedEvents: ["page_view"],
     valueKind: "count",
@@ -120,7 +122,7 @@ export const routeCapabilities: Record<CoveredRoute, RouteCapability> = {
   users: {
     label: "Users",
     description: "Exact active subjects, calendar or rolling.",
-    namespaces: EVERY_NAMESPACE,
+    namespaces: WITH_SESSION,
     options: [
       {
         name: "window",
@@ -192,7 +194,7 @@ export const routeCapabilities: Record<CoveredRoute, RouteCapability> = {
   custom: {
     label: "Custom",
     description: "A saved definition, or an ad-hoc aggregation over events.",
-    namespaces: EVERY_NAMESPACE,
+    namespaces: WITH_SESSION,
     options: [],
     valueKind: "count",
     measureStructured: false,
