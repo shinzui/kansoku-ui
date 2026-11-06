@@ -21,6 +21,11 @@ provenance:
       at: 2026-11-06T15:48:01Z
       mode: "implement"
       note: "Coordinate EP-19 implementation; registry and progress"
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-06T19:26:14Z
+      mode: "implement"
+      note: "Coordinate the IR-4, IR-5 and IR-6 gated milestones; registry and progress"
 ---
 
 # Build the Reports page
@@ -312,12 +317,19 @@ complete, at `c77ebba`), with the parameter names the requests proposed, so ever
 
 - EP-18 — IR-4, exact visitors: accepted 2026-11-06 as EP-18's M4, against the fake (the
   whole-range grain is `QueryGrain`'s `none` in `packages/api`, the fake and the explorer).
-- EP-19 — IR-5, key-event tiles under acquisition filters (also needs EP-20's IR-5 milestone).
-  Not started.
+- EP-19 — IR-5, key-event tiles under acquisition filters (also needs EP-20's IR-5 milestone):
+  accepted 2026-11-06 as EP-19's M4, against the fake. Filtered tiles use the acquisition
+  conversion rate grouped by the filtered dimension; unfiltered tiles keep the saved ratio,
+  because kansoku's acquisition route has no ungrouped answer (ADR-10).
 - EP-20 — IR-4 Visitors columns (M3), IR-6 AI assistants (M5) and IR-5 Converted and
   Conversion rate columns (M4): accepted 2026-11-06 against the fake. IR-9 (page views, visitors and top pages under source filters and on source segment
   pages): accepted 2026-11-06 as EP-20's M6, against the fake; its real-kansoku comparison is
   part of the release gate.
+
+Every request-gated milestone is accepted as of 2026-11-06; EP-18 to EP-20 are Complete with
+all their milestones. What remains is the release gate, whose real-session steps now also
+compare whole-range visitors, conversions by channel and a filtered key-event tile with direct
+kansoku answers.
 
 Release gate, after EP-18 to EP-20 are Complete:
 
@@ -350,6 +362,21 @@ Release gate, after EP-18 to EP-20 are Complete:
   (`mori://shinzui/kansoku/plans/55-add-percentile-aggregation-to-custom-metrics`), so the
   Health tab may become plannable sooner than IR-8 alone suggests.
 
+
+- 2026-11-06 (gated milestones): kansoku delivered IR-4, IR-5 and IR-6 (its plans 60, 56, 58)
+  while their request files still read `accepted`; the gated milestones started on the evidence
+  of kansoku's completed plans and acceptance runs at `c77ebba`, which is what "implemented on a
+  commit kansoku-ui can test against" asks. IR-7 (percentiles, kansoku plan 55) and IR-8 are both
+  delivered too, so the Health plan this MasterPlan defers can now be written.
+- 2026-11-06 (EP-19, EP-20): `/metrics/acquisition` is always grouped (`channel` by default), so
+  no single conversion rate exists for an unfiltered period. EP-20's tables are unaffected (they
+  are grouped); EP-19's filtered key-event tiles group by the filtered dimension, and its
+  unfiltered tiles keep the saved ratio (ADR-10). An ungrouped acquisition answer would be a new
+  improvement request.
+- 2026-11-06 (all children): Playwright against the dev server failed tests at random once the
+  Reports pages made more requests, because Vite replays a closed page's aborted request as an
+  error on the next page (FRIC-4, recorded under EP-18). The Playwright dev server now runs
+  without the overlay; every child's browser tests depend on that.
 
 ## Decision Log
 
@@ -398,3 +425,11 @@ IR-6, all `accepted`), and the release gate (a real-kansoku session read in both
 run. No friction was recorded under any child, so there is
 no recurring friction to cite. The ADR distillation pass is due when the gated work and release
 gate are done.
+
+2026-11-06, later. Kansoku delivered IR-4, IR-5 and IR-6, and every gated milestone landed:
+exact whole-range visitors and Visitors columns (EP-18 M4, EP-20 M3), the AI assistants channel
+(EP-20 M5), Converted and Conversion rate by source (EP-20 M4), and key-event tiles that honour
+source and device filters, also on segment pages (EP-19 M4). ADR-9 and ADR-10 record the changed
+rules. The initiative is complete except for the release gate. One friction entry was recorded
+(FRIC-4, the dev server's replayed aborted request, under EP-18); it did not recur under another
+child as a separate entry, though every child's browser tests met it.

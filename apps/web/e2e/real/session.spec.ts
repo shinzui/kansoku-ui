@@ -350,6 +350,42 @@ test("the Channels table's conversions agree with kansoku's acquisition answer",
   }
 })
 
+// MasterPlan 3, EP-19 M4 (kansoku IR-5): under a filter, a key event is an acquisition rate.
+test("a filtered key-event tile agrees with kansoku's acquisition conversion rate", async ({
+  page,
+  request,
+}) => {
+  const [goal] = await conversionGoals(request)
+  if (!goal) {
+    report("filtered key event", "no conversion goal marked in this account")
+    return
+  }
+  const sessions = await metric(
+    request,
+    `/metrics/sessions?from=${RANGE_FROM}&to=${RANGE_TO}&timeGrain=month&groupBy=channel`,
+  )
+  const channel = sessions.points.find((point) => point.group.channel)?.group.channel
+  if (!channel) {
+    report("filtered key event", "no channel with sessions in the last 30 days")
+    return
+  }
+  const filter = encodeURIComponent(`channel:eq:${channel}`)
+  const direct = await metric(
+    request,
+    `/metrics/acquisition?from=${RANGE_FROM}&to=${RANGE_TO}&timeGrain=none&groupBy=channel&measure=conversion_rate&conversionEvents=${goal}&filter=${filter}`,
+  )
+  const chip = encodeURIComponent(JSON.stringify([{ dimension: "channel", value: channel }]))
+  await go(page, `/reports?from=${RANGE_FROM}&to=${RANGE_TO}&filter=${chip}`)
+  const tile = page.getByTestId(`report-tile-key-${goal}`).getByTestId("stat-value")
+  await expect(tile).toBeVisible()
+  report("filtered key event", {
+    goal,
+    channel,
+    direct: direct.points[0]?.value ?? null,
+    tile: await tile.innerText(),
+  })
+})
+
 async function createCohort(request: Requests, name: string, event: string): Promise<string> {
   const response = await request.post(`${KANSOKU}/cohorts`, {
     headers: API_HEADERS,

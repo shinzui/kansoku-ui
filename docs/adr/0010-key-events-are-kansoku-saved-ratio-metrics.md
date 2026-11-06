@@ -7,7 +7,7 @@ status: Accepted
 date: 2026-11-06
 generated:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-06T15:48:00Z
+  at: 2026-11-06T19:40:00Z
 ---
 
 # Key events are kansoku saved ratio metrics
@@ -40,11 +40,18 @@ unbucketed value, numerator ÷ denominator, over the whole range.
   delete to unmark. The saved metric stays visible and editable in `/saved-metrics`, with a badge saying why it exists.
 - **At most eight key events.** Each tile costs three queries per period; eight keeps the strip readable and the load
   bounded, in the spirit of [ADR-8](0008-a-chart-may-combine-several-aggregate-answers.md)'s eight answers.
-- **Key-event tiles have their own population, `conversion`**, which honours no report filter until kansoku attributes
-  conversions to first-touch acquisition (`mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-5`). kansoku
-  filters each event by its own request, and conversions are often sent from a server with no device, country or
-  referrer, so any filter would drop them and show a false zero. See
+- **Key-event tiles have their own population, `conversion`**, which honours what sessions honour (every report
+  dimension but a page). Unfiltered, a tile is the saved ratio: people who did the event over people who viewed a page.
+  Under a filter it is kansoku's acquisition conversion rate
+  (`mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-5`): people whose first visit in the period the filters
+  select, and the share of them who did the event at or after that visit, from any source, server included. Its
+  sparkline is the people converted per day of that visit. `/metrics/acquisition` is always grouped (`channel` by
+  default) and per-group rates cannot be recombined when a group converts nobody, so the filtered tile groups by the
+  first filter's dimension, which leaves one group whose rate is exact. Filtering the saved ratio instead would drop
+  conversions sent from a server, which carry no device, country or referrer. See
   [ADR-9](0009-report-filters-apply-only-where-kansoku-honours-them.md) for the rule this extends.
+- **Conversion goals also drive the Marketing tables**: with at least one goal, every acquisition table (Marketing tab,
+  segment page) adds Converted and Conversion rate over all goals, the same events the Converted tile counts.
 
 Rejected: a kansoku-ui configuration file or database (ADR-7 excludes it, and it would not follow the account across
 deployments); a new kansoku resource, or a tag field on saved metrics. The naming convention needs nothing from kansoku;
@@ -54,6 +61,11 @@ if it proves fragile (for example, people rename the metrics by hand), a tag fie
 
 Key events live wherever the account's saved metrics live, and a kansoku export or another client sees them as ordinary
 ratio metrics. The tile's headline is exact over the period because kansoku computes the ratio over the whole range; its
-sparkline, daily unique users of the event, is a separate query. When IR-5 lands, the tiles switch to the acquisition
-conversion measure so that filtered and unfiltered tiles share one definition, the `conversion` population honours what
-`session` honours, and this record is updated; the saved ratios remain the record of which events are key events.
+sparkline, daily unique users of the event, is a separate query. The saved ratios remain the record of which events are
+key events.
+
+A filtered tile and an unfiltered one answer slightly different questions: the share of page viewers who did the event,
+against the share of the people a filtered set of first visits brought who did it afterwards. The tile's caption says
+which ("of visitors", "of these visitors"), and each is compared only with itself over the previous period. One
+definition for both would need an ungrouped acquisition answer, or the population of a selection as a measure, which
+kansoku does not offer; it can be requested if the difference proves confusing.

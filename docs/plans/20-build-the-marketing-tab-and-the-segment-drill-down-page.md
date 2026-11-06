@@ -185,6 +185,8 @@ page, its search and scope model, and its ranked table from
   Rationale: they honour no report filter until IR-5, so on a segment page every one would be
   blocked; the sidebar says so.
   Date: 2026-11-06
+  Superseded 2026-11-06 by plan 19's M4: once IR-5 landed the tiles honour every filter but a
+  page, so the segment page shows them except for a page segment.
 - Decision: The main chart opens on the first measure the filters allow when the URL names none;
   a named measure is kept and explains itself.
   Rationale: a segment page for a source otherwise opens on a blocked chart; the existing

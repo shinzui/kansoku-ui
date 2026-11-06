@@ -18,9 +18,9 @@ describe("honours", () => {
     }
   })
 
-  it("honours nothing on key-event conversions", () => {
+  it("honours on key-event conversions what sessions honour", () => {
     for (const dimension of REPORT_DIMENSION_IDS)
-      expect(honours("conversion", dimension)).toBe(false)
+      expect(honours("conversion", dimension)).toBe(honours("session", dimension))
   })
 })
 
@@ -49,10 +49,11 @@ describe("applyFilters", () => {
     expect(applyFilters("both", filters).filters).toHaveLength(3)
   })
 
-  it("blocks every filter on key-event conversions, and says why", () => {
-    expect(applyFilters("conversion", filters)).toEqual({ filters: [], blocked: filters })
+  it("blocks only a page filter on key-event conversions, and says why", () => {
+    const { blocked } = applyFilters("conversion", filters)
+    expect(blocked.map((filter) => filter.dimension)).toEqual(["route"])
     expect(blockedReason("conversion", filters[3] as (typeof filters)[number])).toMatch(
-      /Key events are not filtered/,
+      /credited to the visit/,
     )
   })
 

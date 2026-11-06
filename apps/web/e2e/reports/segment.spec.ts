@@ -1,6 +1,8 @@
 import type { Page } from "@playwright/test"
 
+import { createDefinition } from "../saved/fixtures"
 import { expect, gotoShell, resetFake, test } from "../shell/fixtures"
+import { keyEventDefinition } from "./fixtures"
 
 const tile = (page: Page, id: string) => page.getByTestId(`report-tile-${id}`)
 const row = (page: Page, panel: string, text: string) =>
@@ -127,4 +129,23 @@ test("the segment's numbers are in the server-rendered HTML", async ({ page }) =
 test("a link without a segment says so", async ({ page }) => {
   await gotoShell(page, "/reports/segment")
   await expect(page.getByTestId("segment-missing")).toContainText("names no segment")
+})
+
+test("a source's segment shows key events credited to the visits it brought", async ({ page }) => {
+  await createDefinition(page, keyEventDefinition("conversion", "user_registered"))
+  const html = await (
+    await page.request.get("/reports/segment?dimension=channel&value=organic_search&tab=web")
+  ).text()
+  expect(html).toContain('data-testid="report-tile-key-user_registered"')
+  await gotoShell(page, "/reports/segment?dimension=channel&value=organic_search&tab=web")
+  const goal = page.getByTestId("report-tile-key-user_registered")
+  await expect(goal.getByTestId("stat-value")).toContainText("%")
+  await expect(goal.getByTestId("stat-caption")).toContainText("of these visitors")
+})
+
+test("a page's segment has no key events", async ({ page }) => {
+  await createDefinition(page, keyEventDefinition("conversion", "user_registered"))
+  await gotoShell(page, "/reports/segment?dimension=route&value=%2Fpricing&tab=web")
+  await expect(page.getByTestId("report-tile-page-views").getByTestId("stat-value")).toBeVisible()
+  await expect(page.getByTestId("report-tile-key-user_registered")).toHaveCount(0)
 })

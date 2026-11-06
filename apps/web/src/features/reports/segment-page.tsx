@@ -10,6 +10,7 @@ import { RightSidebarContent } from "@/shell/right-sidebar"
 import { BreakdownPanel } from "./breakdown-panel"
 import { pageViewsQuery, sessionsQuery, WEB_FIGURES } from "./figures"
 import { HeadlineStrip } from "./headline-strip"
+import { KeyEventTiles } from "./key-events/key-event-tiles"
 import { useConversionGoals } from "./key-events/use-key-events"
 import { MainChart } from "./main-chart"
 import { ReportProvider, type ReportState, useReport } from "./report-context"
@@ -40,8 +41,10 @@ function SegmentExplanation({ kind }: { kind: DimensionKind }) {
       <p>
         <strong className="font-medium">This segment</strong> is the report with its value added as
         a filter. A number that cannot honour that filter says so; a breakdown grouped by the
-        segment&apos;s own dimension, which would be one row, is left out. Key events are not shown
-        here because they are not filtered.
+        segment&apos;s own dimension, which would be one row, is left out. Key events are the share
+        of the people this segment brought who then reached them, each person credited to their
+        first visit in the period; a page segment has none, since a visit is credited to its source,
+        not to the pages it viewed.
       </p>
       {kind === "acquisition" ? (
         <p className="text-muted-foreground">
@@ -122,6 +125,7 @@ function SegmentBody({ segment }: { segment: Segment }) {
           </div>
         </header>
         <HeadlineStrip figures={WEB_FIGURES} />
+        {kind === "page" ? null : <KeyEventTiles />}
         <MainChart />
         <section aria-label="Breakdowns" className="grid grid-cols-1 gap-3 xl:grid-cols-2">
           {breakdowns.map((breakdown) => (

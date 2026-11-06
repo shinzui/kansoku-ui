@@ -11,8 +11,9 @@ import { REPORT_DIMENSIONS, type ReportDimension, type ReportFilter } from "./se
  * What a figure's queries count. kansoku filters a session by its first page view (the sessions
  * and acquisition routes) but an event by that event's own request (page-views, users, custom);
  * `both` is a figure that combines the two, and so honours only what both honour. `conversion` is
- * a key event's people (ADR-10): conversions are often sent from a server with no device, country
- * or referrer, so until kansoku attributes them to the visit's first touch (IR-5) it honours none.
+ * a key event's people (ADR-10): under a filter they are credited to their first visit in the
+ * period (kansoku's acquisition conversions, IR-5), so it honours what sessions honour, and a
+ * conversion sent from a server still counts toward the visit's source.
  */
 export type Population = "session" | "event" | "both" | "conversion"
 
@@ -25,7 +26,6 @@ export type Population = "session" | "event" | "both" | "conversion"
  * first page, which `entry_page` already says.
  */
 export function honours(population: Population, dimension: ReportDimension): boolean {
-  if (population === "conversion") return false
   switch (REPORT_DIMENSIONS[dimension].kind) {
     case "visit":
     case "acquisition":
@@ -89,7 +89,7 @@ export function applyFilters(
 /** Why a figure says "Not available": shown in its tooltip and read by screen readers. */
 export function blockedReason(population: Population, filter: ReportFilter): string {
   if (population === "conversion") {
-    return "Key events are not filtered: kansoku filters each event by its own request, and conversions are often sent from a server."
+    return "Under a filter, key events are credited to the visit that brought the person, and kansoku cannot credit a visit to a page it did not start on; use Entry page instead."
   }
   const label = REPORT_DIMENSIONS[filter.dimension].label
   return population === "both"

@@ -17,6 +17,11 @@ provenance:
       at: 2026-11-06T15:48:01Z
       mode: "implement"
       note: "Implement M1 to M3: key-event convention, marking, tiles; ADR-10"
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-06T19:26:14Z
+      mode: "implement"
+      note: "M4 (IR-5): key-event tiles honour source and device filters"
 ---
 
 # Mark key events and show their conversion on the Reports page
@@ -64,9 +69,17 @@ page from `docs/plans/18-build-the-reports-page-and-its-web-tab.md` (milestone M
   empty state links to `/events`; a mis-shaped `key:` metric draws no tile) pass, with the full
   fake-backed suite (274 tests) and 630 unit tests. Screenshots read in both themes. The
   Marketing tab does not exist yet, so plan 20 adds `KeyEventTiles` to it.
-- [ ] M4 (gated on `mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-5` and on the
+- [x] M4 (gated on `mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-5` and on the
   IR-5 milestone of `docs/plans/20-build-the-marketing-tab-and-the-segment-drill-down-page.md`) —
   key-event tiles that honour acquisition and visit filters.
+  Accepted 2026-11-06 against the fake: with a `channel` or a `device_class` filter the three
+  tiles show a percentage captioned "of these visitors", with a page filter they say why they
+  are not available, and a filtered tile opens in the explorer as acquisition converted users
+  (`key-events.spec.ts`); a source's segment page shows the tiles, in its server HTML, and a
+  page's segment page shows none (`segment.spec.ts`); the queries and the combine are unit-tested
+  (`key-events/figures.test.ts`, `scope.test.ts`). ADR-9 and ADR-10 are updated. The plan's
+  "same value as a direct `curl` with no filter" became a filtered comparison, a new
+  real-session step that reads existing goals and runs at the release gate (see Decision Log).
 
 
 ## Surprises & Discoveries
@@ -75,6 +88,12 @@ page from `docs/plans/18-build-the-reports-page-and-its-web-tab.md` (milestone M
   "Converted" can be lower than one of its goals (33% beside 91% in the 2026-11-06
   screenshots). Against a real kansoku Converted is at least the largest goal's rate. Nobody
   should read the fake's key-event numbers as consistent with each other.
+- 2026-11-06 (M4): `/metrics/acquisition` is always grouped (an omitted `groupBy` means
+  `channel`, `requestedGroupingWith … ["channel"]` in kansoku's `Kansoku.Metrics.Query`), and
+  per-group conversion rates cannot be recombined into one when a group converts nobody (the
+  population behind a zero rate is unknown). So the plan's "switch every tile to that measure,
+  ungrouped" cannot be done for an unfiltered tile. A filtered tile can group by the dimension
+  its first filter fixes, leaving one group whose rate is exact.
 - Event names have no spaces, so a long one (`subscription_started`) ran under the tile's
   explorer button. Titles now carry a `<wbr>` after each underscore and may break anywhere as a
   last resort; this applies to every headline tile with an icon.
@@ -118,6 +137,21 @@ page from `docs/plans/18-build-the-reports-page-and-its-web-tab.md` (milestone M
   Date: 2026-11-06
 
 
+- Decision (M4): Unfiltered tiles keep the saved ratio (share of page viewers who did the event);
+  filtered tiles use `/metrics/acquisition?measure=conversion_rate&timeGrain=none` grouped by the
+  first filter's dimension, with `converted_users` per day as the sparkline and "of these
+  visitors · <n> people" as the caption; the `conversion` population honours what `session`
+  honours.
+  Rationale: kansoku has no ungrouped acquisition answer (Surprises), so one definition for both
+  is not available; each tile is compared only with itself, and its caption says which question
+  it answers. An improvement request for an ungrouped acquisition answer, or a population
+  measure, would let the two converge.
+  Date: 2026-11-06
+- Decision (M4): The segment page now shows key-event tiles, except for a page segment.
+  Rationale: plan 20 left them out only because they honoured no filter; a source's or device's
+  segment is now exactly the question they answer, and a page filter would block every tile.
+  Date: 2026-11-06
+
 ## Outcomes & Retrospective
 
 2026-11-06, M1 to M3 (the ungated milestones) complete. An analyst marks an event as a
@@ -133,6 +167,14 @@ Left: M4, gated on kansoku's IR-5 and on plan 20's IR-5 milestone; and rendering
 `KeyEventTiles` on the Marketing tab, which plan 20 does because it lands second. No friction
 was recorded under this plan. The real-session step reports the key-event tiles, or that there
 are none, and never marks an event; it runs at the MasterPlan's release gate.
+
+2026-11-06, M4 complete. Kansoku delivered IR-5 the same day. Under a source or device filter,
+and on a source's or device's segment page, every key-event tile is the exact share of the
+people those first visits brought who did the event, conversions sent from a server included;
+only a page filter blocks them. The unfiltered tile keeps its saved-ratio definition, because
+kansoku's acquisition route is always grouped; the two are told apart by their captions, and
+ADR-10 records why. Only the real-session comparison remains, at the release gate. No friction
+was recorded for M4.
 
 
 ## Context and Orientation

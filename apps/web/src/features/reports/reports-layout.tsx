@@ -110,8 +110,9 @@ function Explanation() {
         <strong className="font-medium">Key events</strong> are events marked from their page in the
         event catalog. Each tile is the share of the period&apos;s visitors who did the event, exact
         over the period; <strong className="font-medium">Converted</strong> is the share who reached
-        any conversion goal. Key events are not filtered: kansoku filters each event by its own
-        request, and conversions are often sent from a server.
+        any conversion goal. Under a filter, a key event is the share of the people whose first
+        visit in the period the filter selects (from this source, on this device) who did the event
+        afterwards, even from a server; a page filter does not apply to them.
       </p>
       <p>
         In the Marketing tables, <strong className="font-medium">Converted</strong> counts the

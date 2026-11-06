@@ -7,7 +7,7 @@ status: Accepted
 date: 2026-11-06
 generated:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-06T16:37:00Z
+  at: 2026-11-06T19:40:00Z
 ---
 
 # Report filters apply only where kansoku honours them
@@ -71,8 +71,12 @@ page filter blocks anything, and only session figures. An explorer tab opened fr
 Later figures (key events, the Marketing tab, the segment page) declare a population and inherit the rule; a new
 population, such as a conversion one, is added in `scope.ts` with its own row of the rule and noted here.
 
-Key-event tiles have the population `conversion`, which honours no report dimension: conversions are often sent from a
-server with no device, country or referrer, so any filter would drop them and show a false zero. They show the blocked
-state under every filter until kansoku attributes conversions to first-touch acquisition
-(`mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-5`); see
+Key-event tiles have the population `conversion`. Since kansoku attributes conversions to first-touch acquisition
+(`mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-5`, adopted by
+[ExecPlan 19](../plans/19-mark-key-events-and-show-their-conversion-on-the-reports-page.md)'s M4 on 2026-11-06) it
+honours exactly what `session` honours: under a filter a tile asks `/metrics/acquisition` for the conversion measures,
+which select people by their first visit and credit a conversion sent from a server to that visit. Before IR-5 it
+honoured nothing, because filtering a conversion by its own request would drop server-sent ones and show a false zero.
+A page filter still blocks it. kansoku's acquisition route is always grouped, so a figure that needs one value for a
+filtered population groups by a dimension a filter fixes (one group); see
 [ADR-10](0010-key-events-are-kansoku-saved-ratio-metrics.md).

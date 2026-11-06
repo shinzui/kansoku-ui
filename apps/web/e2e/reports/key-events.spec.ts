@@ -133,16 +133,41 @@ test.describe("on the Reports page", () => {
     expect(html.match(/data-testid="stat-value"/g)).toHaveLength(9)
   })
 
-  test("are not available under any report filter", async ({ page }) => {
-    const mobile = encodeURIComponent(
-      JSON.stringify([{ dimension: "device_class", value: "mobile" }]),
-    )
-    await gotoShell(page, `/reports?filter=${mobile}`)
-    await expect(tile(page, "sessions").getByTestId("stat-value")).toBeVisible()
+  test("under a source or device filter, count the people that traffic brought", async ({
+    page,
+  }) => {
+    for (const [dimension, value] of [
+      ["channel", "organic_search"],
+      ["device_class", "mobile"],
+    ] as const) {
+      const filter = encodeURIComponent(JSON.stringify([{ dimension, value }]))
+      await gotoShell(page, `/reports?filter=${filter}`)
+      for (const id of KEY_TILES) {
+        await expect(tile(page, id).getByTestId("stat-value")).toContainText("%")
+        await expect(tile(page, id).getByTestId("stat-caption")).toContainText("of these visitors")
+      }
+    }
+  })
+
+  test("under a page filter, say why they are not available", async ({ page }) => {
+    const pricing = encodeURIComponent(JSON.stringify([{ dimension: "route", value: "/pricing" }]))
+    await gotoShell(page, `/reports?filter=${pricing}`)
     for (const id of KEY_TILES) {
-      await expect(tile(page, id).getByTestId("report-tile-blocked")).toContainText("Device")
+      await expect(tile(page, id).getByTestId("report-tile-blocked")).toContainText("Page")
       await expect(tile(page, id).getByTestId("stat-value")).toHaveCount(0)
     }
+  })
+
+  test("filtered, open in the explorer as people converted by source", async ({ page }) => {
+    const channel = encodeURIComponent(
+      JSON.stringify([{ dimension: "channel", value: "organic_search" }]),
+    )
+    await gotoShell(page, `/reports?filter=${channel}`)
+    await tile(page, "key-user_registered")
+      .getByRole("button", { name: "Open user_registered in explorer" })
+      .click()
+    await expect(page).toHaveURL(/route=acquisition/)
+    await expect(page).toHaveURL(/converted_users/)
   })
 
   test("open in the explorer as daily people", async ({ page }) => {
