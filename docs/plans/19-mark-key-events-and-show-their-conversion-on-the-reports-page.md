@@ -56,8 +56,14 @@ page from `docs/plans/18-build-the-reports-page-and-its-web-tab.md` (milestone M
   Accepted 2026-11-06: `apps/web/e2e/reports/key-events.spec.ts` (mark, re-mark, unmark; badge
   in the server HTML; `page_view` not markable; the limit of eight; a mis-shaped `key:` metric;
   kansoku's `invalid_metric` shown) passes, as do the `catalog` and `saved` projects.
-- [ ] M3 — Key-event tiles and the Converted tile on the Reports page (and on the Marketing tab
+- [x] M3 — Key-event tiles and the Converted tile on the Reports page (and on the Marketing tab
   if `docs/plans/20-build-the-marketing-tab-and-the-segment-drill-down-page.md` has added it).
+  Accepted 2026-11-06: the Reports-page tests in `apps/web/e2e/reports/key-events.spec.ts`
+  (three tiles with rates, deltas and captions; their values in `GET /reports` HTML, nine
+  `stat-value`s in all; blocked under a `device_class` filter; explorer opens daily people; the
+  empty state links to `/events`; a mis-shaped `key:` metric draws no tile) pass, with the full
+  fake-backed suite (274 tests) and 630 unit tests. Screenshots read in both themes. The
+  Marketing tab does not exist yet, so plan 20 adds `KeyEventTiles` to it.
 - [ ] M4 (gated on `mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-5` and on the
   IR-5 milestone of `docs/plans/20-build-the-marketing-tab-and-the-segment-drill-down-page.md`) —
   key-event tiles that honour acquisition and visit filters.
@@ -65,7 +71,13 @@ page from `docs/plans/18-build-the-reports-page-and-its-web-tab.md` (milestone M
 
 ## Surprises & Discoveries
 
-(None yet.)
+- The fake kansoku answers every ratio with an independent seeded value, so on the fake
+  "Converted" can be lower than one of its goals (33% beside 91% in the 2026-11-06
+  screenshots). Against a real kansoku Converted is at least the largest goal's rate. Nobody
+  should read the fake's key-event numbers as consistent with each other.
+- Event names have no spaces, so a long one (`subscription_started`) ran under the tile's
+  explorer button. Titles now carry a `<wbr>` after each underscore and may break anywhere as a
+  last resort; this applies to every headline tile with an icon.
 
 
 ## Decision Log
@@ -87,11 +99,40 @@ page from `docs/plans/18-build-the-reports-page-and-its-web-tab.md` (milestone M
   a server with no device, country or referrer, so any filter would drop them and show a false
   zero.
   Date: 2026-11-06
+- Decision: The sparkline and caption of a key-event tile are always daily unique people, even
+  when the period is drawn by week.
+  Rationale: the caption says "<n> people on an average day", which weekly buckets could not
+  give; this matches the Daily visitors tile. A 366-day period is 366 points, far under
+  kansoku's bound.
+  Date: 2026-11-06
+- Decision: `StatTile` gains a `caption` slot and accepts a node as its title; `ReportFigure`
+  gains `icon`, `iconLabel`, and an optional `caption` from `combine`.
+  Rationale: the tile must say what its percentage is of ("of visitors · 1,672 people on an
+  average day") and show the role; a caption inside the card keeps ADR-3's rule that tiles are
+  drawn by the chart package.
+  Date: 2026-11-06
+- Decision: When two saved metrics mark the same event, the conversion goal wins and the other
+  is listed as not a key event on the event's page.
+  Rationale: kansoku's unique names allow `key:conversion:x` and `key:important:x` together; one
+  tile per event keeps Converted and the strip unambiguous.
+  Date: 2026-11-06
 
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+2026-11-06, M1 to M3 (the ungated milestones) complete. An analyst marks an event as a
+conversion goal or as important from `/events/<name>`; the mark is a saved ratio metric in the
+account ([ADR-10](../adr/0010-key-events-are-kansoku-saved-ratio-metrics.md)), badged in the
+catalog and in `/saved-metrics`. The Web tab shows a second row of server-rendered tiles,
+"Converted" and one per key event, each the exact share of the period's visitors with the daily
+people as its sparkline and caption; under any report filter they show the blocked state with
+the reason, recorded as the `conversion` population in
+[ADR-9](../adr/0009-report-filters-apply-only-where-kansoku-honours-them.md).
+
+Left: M4, gated on kansoku's IR-5 and on plan 20's IR-5 milestone; and rendering
+`KeyEventTiles` on the Marketing tab, which plan 20 does because it lands second. No friction
+was recorded under this plan. The real-session step reports the key-event tiles, or that there
+are none, and never marks an event; it runs at the MasterPlan's release gate.
 
 
 ## Context and Orientation

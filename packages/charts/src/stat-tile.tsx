@@ -4,7 +4,7 @@ import { defineChart, lineY } from "@tanstack/charts"
 import { Chart } from "@tanstack/charts/react"
 import { scaleLinear } from "@tanstack/charts/scales/linear"
 import { scaleUtc } from "d3-scale"
-import { useMemo } from "react"
+import { type ReactNode, useMemo } from "react"
 
 import { formatValue, type ValueKind } from "./format"
 import type { ChartOptions } from "./options"
@@ -33,16 +33,21 @@ function deltaText(current: number | null, previous: number | null): string | nu
   return `${change >= 0 ? "+" : "−"}${Math.abs(change * 100).toFixed(1)}%`
 }
 
-/** A headline number, the delta against a comparison, and a sparkline without guides. */
+/**
+ * A headline number, the delta against a comparison, and a sparkline without guides. `caption` is
+ * a line under the number that says what it is of, for example "of visitors".
+ */
 export function StatTile({
   result,
   options,
   title,
+  caption,
 }: {
   result: MetricResult
   options: ChartOptions
   grain?: TimeGrain | undefined
-  title?: string
+  title?: ReactNode
+  caption?: ReactNode
 }) {
   const valueKind: ValueKind = options.valueKind ?? "count"
   const headline = options.statHeadline ? options.statHeadline.current : headlineOf(result, options)
@@ -70,6 +75,11 @@ export function StatTile({
         <span className="text-2xl font-semibold" data-testid="stat-value">
           {formatValue(headline, valueKind)}
         </span>
+        {caption ? (
+          <span className="text-xs text-muted-foreground" data-testid="stat-caption">
+            {caption}
+          </span>
+        ) : null}
         {delta ? (
           <span className="text-xs text-muted-foreground" data-testid="stat-delta">
             {delta === "no prior data" ? delta : `${delta} vs ${options.comparison?.label}`}

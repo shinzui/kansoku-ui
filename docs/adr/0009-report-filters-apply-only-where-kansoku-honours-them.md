@@ -7,7 +7,7 @@ status: Accepted
 date: 2026-11-06
 generated:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-06T15:26:00Z
+  at: 2026-11-06T15:57:00Z
 ---
 
 # Report filters apply only where kansoku honours them
@@ -55,3 +55,9 @@ that sends acquisition filters to event routes as the session-scoped dimension a
 
 Later figures (key events, the Marketing tab, the segment page) declare a population and inherit the rule; a new
 population, such as a conversion one, is added in `scope.ts` with its own row of the rule and noted here.
+
+Key-event tiles have the population `conversion`, which honours no report dimension: conversions are often sent from a
+server with no device, country or referrer, so any filter would drop them and show a false zero. They show the blocked
+state under every filter until kansoku attributes conversions to first-touch acquisition
+(`mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-5`); see
+[ADR-10](0010-key-events-are-kansoku-saved-ratio-metrics.md).

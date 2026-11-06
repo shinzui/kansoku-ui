@@ -14,11 +14,7 @@ const uniqueUsers = (name: string, event: string) => ({
 })
 
 /** The saved ratio a key event is (ADR-10), written as another client would. */
-export function keyEventDefinition(
-  role: "conversion" | "important",
-  event: string,
-  description = "",
-) {
+function keyEventDefinition(role: "conversion" | "important", event: string, description = "") {
   const name = `key:${role}:${event}`
   return {
     name,
@@ -125,4 +121,75 @@ test("a failed mark shows kansoku's problem", async ({ page }) => {
   })
   await role(page, "Conversion goal").click()
   await expect(page.getByTestId("key-event-error")).toContainText("invalid_metric")
+})
+
+const tile = (page: Page, id: string) => page.getByTestId(`report-tile-${id}`)
+const KEY_TILES = ["key-converted", "key-user_registered", "key-feature_used"]
+
+test.describe("on the Reports page", () => {
+  test.beforeEach(async ({ page }) => {
+    await createDefinition(page, keyEventDefinition("conversion", "user_registered"))
+    await createDefinition(page, keyEventDefinition("important", "feature_used"))
+  })
+
+  test("shows Converted and a tile per key event, with rates and deltas", async ({ page }) => {
+    await gotoShell(page, "/reports")
+    const strip = page.getByRole("region", { name: "Key events" })
+    await expect(strip.getByTestId(/^report-tile-/)).toHaveCount(3)
+    for (const id of KEY_TILES) {
+      await expect(tile(page, id).getByTestId("stat-value")).toContainText("%")
+      await expect(tile(page, id).getByTestId("stat-delta")).toContainText("previous period")
+      await expect(tile(page, id).getByTestId("stat-caption")).toContainText("on an average day")
+    }
+    await expect(tile(page, "key-converted")).toContainText("Converted")
+    await expect(tile(page, "key-user_registered")).toContainText("Conversion goal")
+    await expect(tile(page, "key-feature_used")).toContainText("Important event")
+  })
+
+  test("their rates are in the server-rendered HTML", async ({ page }) => {
+    const html = await (await page.request.get("/reports")).text()
+    for (const id of KEY_TILES) expect(html).toContain(`data-testid="report-tile-${id}"`)
+    // Six headline tiles and three key-event tiles.
+    expect(html.match(/data-testid="stat-value"/g)).toHaveLength(9)
+  })
+
+  test("are not available under any report filter", async ({ page }) => {
+    const mobile = encodeURIComponent(
+      JSON.stringify([{ dimension: "device_class", value: "mobile" }]),
+    )
+    await gotoShell(page, `/reports?filter=${mobile}`)
+    await expect(tile(page, "sessions").getByTestId("stat-value")).toBeVisible()
+    for (const id of KEY_TILES) {
+      await expect(tile(page, id).getByTestId("report-tile-blocked")).toContainText("Device")
+      await expect(tile(page, id).getByTestId("stat-value")).toHaveCount(0)
+    }
+  })
+
+  test("open in the explorer as daily people", async ({ page }) => {
+    await gotoShell(page, "/reports")
+    await tile(page, "key-user_registered")
+      .getByRole("button", { name: "Open user_registered in explorer" })
+      .click()
+    await expect(page).toHaveURL(/\/explore\//)
+    await expect(page).toHaveURL(/aggregation=unique_count/)
+    await expect(page).toHaveURL(/user_registered/)
+  })
+})
+
+test("with no key events, the Reports page says how to mark one", async ({ page }) => {
+  await gotoShell(page, "/reports")
+  const empty = page.getByTestId("key-events-empty")
+  await expect(empty).toContainText("No key events yet")
+  await empty.getByRole("link", { name: "event catalog" }).click()
+  await expect(page).toHaveURL(/\/events$/)
+})
+
+test("a mis-shaped key: metric draws no tile", async ({ page }) => {
+  const definition = keyEventDefinition("conversion", "user_registered")
+  await createDefinition(page, {
+    ...definition,
+    numerator: { ...definition.numerator, filters: ["device_class:eq:mobile"] },
+  })
+  await gotoShell(page, "/reports")
+  await expect(page.getByTestId("key-events-empty")).toBeVisible()
 })

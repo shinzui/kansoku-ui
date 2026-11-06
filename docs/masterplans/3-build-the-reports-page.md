@@ -191,7 +191,7 @@ numbers); EP-19 records **the key-event convention**.
 | # | Title | Path | Hard Deps | Soft Deps | Status |
 |---|-------|------|-----------|-----------|--------|
 | 18 | Build the Reports page and its Web tab | docs/plans/18-build-the-reports-page-and-its-web-tab.md | None | None | Complete |
-| 19 | Mark key events and show their conversion on the Reports page | docs/plans/19-mark-key-events-and-show-their-conversion-on-the-reports-page.md | EP-18 M1 | EP-20 | In Progress |
+| 19 | Mark key events and show their conversion on the Reports page | docs/plans/19-mark-key-events-and-show-their-conversion-on-the-reports-page.md | EP-18 M1 | EP-20 | Complete |
 | 20 | Build the Marketing tab and the segment drill-down page | docs/plans/20-build-the-marketing-tab-and-the-segment-drill-down-page.md | EP-18 M3 | EP-19 | Not Started |
 
 Status values: Not Started, In Progress, Complete, Cancelled.
@@ -292,9 +292,15 @@ adds the `reports` section and `links.reports`; EP-20 adds `links.reportsMarketi
 Created 2026-11-06. EP-18's ungated milestones M1 to M3 were accepted on 2026-11-06: the page,
 the search model, the filter-scope rule recorded as
 [ADR-9](../adr/0009-report-filters-apply-only-where-kansoku-honours-them.md), the headline
-tiles, the main chart, and the ranked table with the Web tab's panels. EP-19 and EP-20 may
-start. Note for EP-20: `RankedTable`'s `rowHref` returns a path string (a React Aria row link),
-not router `LinkProps`; see EP-18's Decision Log.
+tiles, the main chart, and the ranked table with the Web tab's panels. Note for EP-20:
+`RankedTable`'s `rowHref` returns a path string (a React Aria row link), not router `LinkProps`;
+see EP-18's Decision Log.
+
+EP-19's ungated milestones M1 to M3 were accepted on 2026-11-06: key events are saved ratio
+metrics ([ADR-10](../adr/0010-key-events-are-kansoku-saved-ratio-metrics.md)), marked from the
+event page, and drawn as a second row of tiles on the Web tab with the `conversion` population
+(honours no filter until IR-5). EP-20 is next and is the second of the two to land, so it adds
+`KeyEventTiles` to the Marketing tab.
 
 Request-gated milestones, none started (kansoku status on 2026-11-06: all `proposed`):
 
@@ -313,6 +319,11 @@ Release gate, after EP-18 to EP-20 are Complete:
 
 ## Surprises & Discoveries
 
+- 2026-11-06 (EP-19): `StatTile` now takes a `caption` and a node title, and `ReportFigure` an
+  `icon`, `iconLabel` and a `caption` from `combine`. EP-20's figures may use them; the headline
+  strip breaks titles after underscores so long identifiers do not run under the explorer
+  button. The fake answers every ratio independently, so its key-event numbers are not
+  consistent with one another (Converted can be below a goal's rate).
 - 2026-11-06: kansoku has already started IR-7 (percentile aggregation) as its ExecPlan 55
   (`mori://shinzui/kansoku/plans/55-add-percentile-aggregation-to-custom-metrics`), so the
   Health tab may become plannable sooner than IR-8 alone suggests.

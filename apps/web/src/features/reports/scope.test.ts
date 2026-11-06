@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { applyFilters, honours, type Population } from "./scope"
+import { applyFilters, blockedReason, honours, type Population } from "./scope"
 import { REPORT_DIMENSION_IDS, REPORT_DIMENSIONS } from "./search"
 
 const POPULATIONS: Population[] = ["session", "event", "both"]
@@ -17,6 +17,11 @@ describe("honours", () => {
         expect(honours(population, dimension), `${dimension} on ${population}`).toBe(expected)
       }
     }
+  })
+
+  it("honours nothing on key-event conversions", () => {
+    for (const dimension of REPORT_DIMENSION_IDS)
+      expect(honours("conversion", dimension)).toBe(false)
   })
 })
 
@@ -43,6 +48,13 @@ describe("applyFilters", () => {
     expect(applyFilters("event", filters).blocked).toEqual([filters[0]])
     expect(applyFilters("both", filters).blocked).toEqual([filters[0], filters[3]])
     expect(applyFilters("both", filters).filters).toHaveLength(2)
+  })
+
+  it("blocks every filter on key-event conversions, and says why", () => {
+    expect(applyFilters("conversion", filters)).toEqual({ filters: [], blocked: filters })
+    expect(blockedReason("conversion", filters[3] as (typeof filters)[number])).toMatch(
+      /Key events are not filtered/,
+    )
   })
 
   it("applies nothing and blocks nothing without filters", () => {

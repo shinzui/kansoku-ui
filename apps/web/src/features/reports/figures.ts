@@ -6,6 +6,7 @@ import type {
   TimeGrain,
 } from "@kansoku-ui/api"
 import { headlineOf, type ValueKind, weightedReduce } from "@kansoku-ui/charts"
+import type { LucideIcon } from "lucide-react"
 
 import type { Population } from "./scope"
 import type { Period } from "./search"
@@ -21,11 +22,20 @@ export interface ReportFigure {
   valueKind: ValueKind
   population: Population
   queries: (period: Period, filters: FilterGroup[], grain: TimeGrain) => MetricQuery[]
-  combine: (results: MetricResult[]) => { series: MetricResult; headline: number | null }
+  combine: (results: MetricResult[]) => {
+    series: MetricResult
+    headline: number | null
+    /** A line under the number, for example "of visitors · 42 people on an average day". */
+    caption?: string
+  }
   /** The query "Open in explorer" opens, drawn as a line. */
   explore: (period: Period, filters: FilterGroup[], grain: TimeGrain) => MetricQuery
   /** Shown beside the title, for example "daily average". */
   note?: string
+  /** Drawn before the title, for example a key event's role. */
+  icon?: LucideIcon
+  /** Names the icon for screen readers, for example "Conversion goal". */
+  iconLabel?: string
 }
 
 const EMPTY: MetricResult = { metric: "", points: [] }

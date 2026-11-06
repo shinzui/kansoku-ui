@@ -54,6 +54,9 @@ test("the Reports page reads the real service", async ({ page }) => {
     if (id === "report-tile-blocked") continue
     report(id ?? "report-tile", (await tile.innerText()).replace(/\s+/g, " ").slice(0, 110))
   }
+  // Key-event tiles (report-tile-key-*) are reported above; this step never marks one.
+  const noKeyEvents = page.getByTestId("key-events-empty")
+  if ((await noKeyEvents.count()) > 0) report("key events", await noKeyEvents.innerText())
   report("reports main chart", await textOf(page, "report-main-chart"))
   for (const panel of await page.locator('[data-testid^="breakdown-"]').all()) {
     const id = await panel.getAttribute("data-testid")

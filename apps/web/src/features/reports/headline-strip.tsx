@@ -6,7 +6,7 @@ import { Skeleton } from "@kansoku-ui/ui/components/skeleton"
 import { Tooltip, TooltipTrigger } from "@kansoku-ui/ui/components/tooltip"
 import { useQueries } from "@tanstack/react-query"
 import { CompassIcon, InfoIcon } from "lucide-react"
-import { useMemo } from "react"
+import { Fragment, useMemo } from "react"
 
 import { useOpenInExplorer } from "@/features/overview/open-in-explorer"
 import { useConnection } from "@/lib/connection"
@@ -51,6 +51,21 @@ export function BlockedNotice({
       </TooltipTrigger>
     </div>
   )
+}
+
+/** `user_<wbr>registered`: an event name wraps at its words before it breaks anywhere. */
+function breakAtUnderscores(text: string) {
+  return text.split("_").map((part, index, parts) => (
+    // oxlint-disable-next-line react/no-array-index-key -- the parts of one fixed string
+    <Fragment key={index}>
+      {part}
+      {index < parts.length - 1 ? (
+        <>
+          _<wbr />
+        </>
+      ) : null}
+    </Fragment>
+  ))
 }
 
 export interface Answers {
@@ -98,7 +113,18 @@ function FigureTile({ figure }: { figure: ReportFigure }) {
     () => (previous.data ? figure.combine(previous.data) : null),
     [figure, previous.data],
   )
-  const title = figure.note ? `${figure.title} · ${figure.note}` : figure.title
+  const text = figure.note ? `${figure.title} · ${figure.note}` : figure.title
+  const Icon = figure.icon
+  // Event names have no spaces, so they may break anywhere rather than run under the button.
+  const title = Icon ? (
+    <span className="[overflow-wrap:anywhere]">
+      <Icon className="mr-1 inline size-3 align-[-2px]" aria-hidden />
+      {figure.iconLabel ? <span className="sr-only">{figure.iconLabel}:</span> : null}
+      {breakAtUnderscores(text)}
+    </span>
+  ) : (
+    text
+  )
 
   let body
   if (blocked.length > 0) {
@@ -124,6 +150,7 @@ function FigureTile({ figure }: { figure: ReportFigure }) {
       <StatTile
         result={now.series}
         title={title}
+        caption={now.caption}
         options={{
           valueKind: figure.valueKind,
           ariaLabel: `${figure.title} trend`,
@@ -158,12 +185,15 @@ function FigureTile({ figure }: { figure: ReportFigure }) {
 }
 
 /** A row of headline figures for the report's period, each against the period before. */
-export function HeadlineStrip({ figures }: { figures: readonly ReportFigure[] }) {
+export function HeadlineStrip({
+  figures,
+  label = "Headline numbers",
+}: {
+  figures: readonly ReportFigure[]
+  label?: string
+}) {
   return (
-    <section
-      aria-label="Headline numbers"
-      className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6"
-    >
+    <section aria-label={label} className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
       {figures.map((figure) => (
         <FigureTile key={figure.id} figure={figure} />
       ))}

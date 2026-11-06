@@ -80,6 +80,13 @@ function Explanation() {
         view and no engagement event; it and session length are exact over the period, weighted by
         each day&apos;s sessions.
       </p>
+      <p>
+        <strong className="font-medium">Key events</strong> are events marked from their page in the
+        event catalog. Each tile is the share of the period&apos;s visitors who did the event, exact
+        over the period; <strong className="font-medium">Converted</strong> is the share who reached
+        any conversion goal. Key events are not filtered: kansoku filters each event by its own
+        request, and conversions are often sent from a server.
+      </p>
       <p className="text-muted-foreground">
         Filters apply to every number that can honour them. A session is filtered by its first page
         view, so a source filter (channel, referrer, UTM, entry page) applies to sessions; a page
