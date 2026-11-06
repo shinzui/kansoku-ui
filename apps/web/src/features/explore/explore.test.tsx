@@ -278,6 +278,8 @@ describe("routes", () => {
 
   it("formats by route and measure", () => {
     expect(valueKindFor("sessions", "bounce_rate")).toBe("ratio")
+    expect(valueKindFor("acquisition", "conversion_rate")).toBe("ratio")
+    expect(valueKindFor("acquisition", "converted_users")).toBe("count")
     expect(valueKindFor("sessions", "average_duration_seconds")).toBe("seconds")
     expect(valueKindFor("sessions", undefined)).toBe("count")
     expect(valueKindFor("revenue", undefined)).toBe("amount")

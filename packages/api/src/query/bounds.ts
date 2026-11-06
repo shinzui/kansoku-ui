@@ -1,6 +1,8 @@
 import type { CalendarDate } from "@internationalized/date"
 
 import {
+  CONVERSION_EVENT_NAME,
+  MAX_CONVERSION_EVENTS,
   MAX_CUSTOM_EVENTS,
   MAX_FILTER_GROUPS,
   MAX_FILTER_JSON_BYTES,
@@ -23,6 +25,7 @@ import { type FilterGroup, type FilterTerm, filterGroupToJson } from "./filters"
 import {
   acceptsWholeRange,
   type FunnelOptions,
+  isConversionMeasure,
   type MetricQuery,
   ROUTE_CAPABILITIES,
 } from "./model"
@@ -303,7 +306,40 @@ function checkRouteOptions(query: MetricQuery, problems: BoundsProblem[]) {
     case "custom":
       checkCustom(query, problems)
       return
+    case "acquisition":
+      checkConversionEvents(query, problems)
+      return
     default:
+  }
+}
+
+/** kansoku's `invalid_conversion_events` rules, so a bad list never leaves the browser. */
+function checkConversionEvents(
+  query: Extract<MetricQuery, { route: "acquisition" }>,
+  problems: BoundsProblem[],
+) {
+  const events = query.conversionEvents ?? []
+  if (!isConversionMeasure(query.measure)) {
+    if (events.length > 0) {
+      problems.push({
+        field: "conversionEvents",
+        message: "Conversion events apply only to converted users and conversion rate.",
+      })
+    }
+    return
+  }
+  if (events.length === 0 || events.length > MAX_CONVERSION_EVENTS) {
+    problems.push({
+      field: "conversionEvents",
+      message: `Choose 1 to ${MAX_CONVERSION_EVENTS} conversion events.`,
+    })
+  }
+  const invalid = events.find((event) => !CONVERSION_EVENT_NAME.test(event.trim()))
+  if (invalid !== undefined) {
+    problems.push({
+      field: "conversionEvents",
+      message: `"${invalid}" is not an event name: lowercase letters, digits, _ . : or -, at most 128.`,
+    })
   }
 }
 

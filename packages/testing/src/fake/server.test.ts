@@ -249,6 +249,34 @@ describe("metric routes", () => {
     expect(organic(whole.points)).toBe(organic(daily.points))
   })
 
+  it("attributes conversions consistently: converted over the rate is one population", async () => {
+    const path = `/metrics/acquisition?${RANGE}&timeGrain=none&conversionEvents=user_registered`
+    const converted = metricResult.parse(
+      await (await call(`${path}&measure=converted_users`)).json(),
+    )
+    const rate = metricResult.parse(await (await call(`${path}&measure=conversion_rate`)).json())
+    expect(converted.points.length).toBeGreaterThan(0)
+    for (const point of converted.points) {
+      const match = rate.points.find((other) => other.group.channel === point.group.channel)
+      expect(match?.value).toBeGreaterThan(0)
+      expect(match?.value).toBeLessThan(1)
+      expect(Number.isInteger(point.value)).toBe(true)
+    }
+  })
+
+  it("requires conversion events exactly for the conversion measures", async () => {
+    const acquisition = `/metrics/acquisition?${RANGE}`
+    expect(await codeOf(await call(`${acquisition}&measure=converted_users`))).toBe(
+      "invalid_conversion_events",
+    )
+    expect(
+      await codeOf(await call(`${acquisition}&measure=users&conversionEvents=user_registered`)),
+    ).toBe("invalid_conversion_events")
+    expect(
+      await codeOf(await call(`${acquisition}&measure=conversion_rate&conversionEvents=a,,b`)),
+    ).toBe("invalid_conversion_events")
+  })
+
   it("refuses the whole range where kansoku does", async () => {
     expect(await codeOf(await call(`/metrics/retention?${RANGE}&timeGrain=none`))).toBe(
       "invalid_query_parameter",

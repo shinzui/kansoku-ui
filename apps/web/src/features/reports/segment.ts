@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-import { type Breakdown, MARKETING_BREAKDOWNS, WEB_BREAKDOWNS } from "./breakdowns"
+import { type Breakdown, marketingBreakdowns, WEB_BREAKDOWNS } from "./breakdowns"
 import { applyFilters } from "./scope"
 import {
   MAX_REPORT_FILTERS,
@@ -90,8 +90,9 @@ export function segmentSelects(dimension: ReportDimension): string {
 export function segmentBreakdowns(
   dimension: ReportDimension,
   filters: readonly ReportFilter[],
+  conversionGoals: readonly string[] = [],
 ): Breakdown[] {
-  return [...WEB_BREAKDOWNS, ...MARKETING_BREAKDOWNS].flatMap((breakdown) => {
+  return [...WEB_BREAKDOWNS, ...marketingBreakdowns(conversionGoals)].flatMap((breakdown) => {
     const views = breakdown.views.filter(
       (view) =>
         view.dimension !== dimension &&

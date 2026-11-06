@@ -2,27 +2,7 @@ import type { Page } from "@playwright/test"
 
 import { createDefinition } from "../saved/fixtures"
 import { expect, gotoShell, resetFake, test } from "../shell/fixtures"
-
-const uniqueUsers = (name: string, event: string) => ({
-  name,
-  eventNames: [event],
-  aggregation: "unique_count",
-  aggregationProperty: null,
-  filters: [] as string[],
-  groupBy: [],
-  timeGrain: null,
-})
-
-/** The saved ratio a key event is (ADR-10), written as another client would. */
-function keyEventDefinition(role: "conversion" | "important", event: string, description = "") {
-  const name = `key:${role}:${event}`
-  return {
-    name,
-    description: description === "" ? null : description,
-    numerator: uniqueUsers(`${name} numerator`, event),
-    denominator: uniqueUsers(`${name} denominator`, "page_view"),
-  }
-}
+import { keyEventDefinition } from "./fixtures"
 
 const control = (page: Page) => page.getByTestId("key-event-control")
 const role = (page: Page, name: string) => control(page).getByRole("radio", { name })

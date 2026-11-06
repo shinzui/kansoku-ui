@@ -2,6 +2,7 @@ import {
   acceptsSessionDimensions,
   acceptsWholeRange,
   type FilterGroup,
+  isConversionMeasure,
   isSessionDimension,
   isWholeRange,
   type MetricQuery,
@@ -182,6 +183,10 @@ export function RouteOptions({
       {routeCapabilities[state.route].options.map((option) => {
         const set = (value: unknown) => {
           const next = { ...values, [option.name]: value }
+          // Conversion events belong to the conversion measures alone.
+          if (option.name === "measure" && !isConversionMeasure(String(value))) {
+            delete next.conversionEvents
+          }
           // Rolling windows are day grain only.
           if (option.name === "window" && value !== "calendar") next.timeGrain = "day"
           onChange(next as MetricTabState)
@@ -208,6 +213,15 @@ export function RouteOptions({
           </Switch>
         )
       })}
+      {state.route === "acquisition" && isConversionMeasure(state.measure) ? (
+        <EventPicker
+          label="Conversion events"
+          multiple
+          allowCustom
+          value={state.conversionEvents ?? []}
+          onChange={(conversionEvents) => onChange({ ...state, conversionEvents })}
+        />
+      ) : null}
     </>
   )
 }

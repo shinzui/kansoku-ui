@@ -310,6 +310,46 @@ test("the Visitors tile agrees with kansoku's whole-range answer", async ({ page
   report("whole-range visitors", { direct, sumOfDays: days, tile: await tile.innerText() })
 })
 
+/** The account's conversion goals (ADR-10), read only: this session never marks one. */
+async function conversionGoals(request: Requests): Promise<string[]> {
+  const response = await request.get(`${KANSOKU}/metric-definitions?first=100`, {
+    headers: API_HEADERS,
+  })
+  expect(response.ok(), await response.text()).toBe(true)
+  const body = (await response.json()) as { edges: { node: { definition: { name: string } } }[] }
+  return body.edges
+    .map((edge) => /^key:conversion:(.+)$/.exec(edge.node.definition.name)?.[1])
+    .filter((event): event is string => event !== undefined)
+}
+
+// MasterPlan 3, EP-20 M4 (kansoku IR-5): conversions are credited to the first visit's source.
+test("the Channels table's conversions agree with kansoku's acquisition answer", async ({
+  page,
+  request,
+}) => {
+  const goals = await conversionGoals(request)
+  if (goals.length === 0) {
+    report("acquisition conversions", "no conversion goal marked in this account")
+    return
+  }
+  const events = encodeURIComponent(goals.toSorted().join(","))
+  const direct = await metric(
+    request,
+    `/metrics/acquisition?from=${RANGE_FROM}&to=${RANGE_TO}&timeGrain=none&groupBy=channel&measure=converted_users&conversionEvents=${events}`,
+  )
+  await go(page, `/reports/marketing?from=${RANGE_FROM}&to=${RANGE_TO}`)
+  const channels = page.getByTestId("breakdown-channels")
+  await expect(channels.getByRole("columnheader", { name: "Converted" })).toBeVisible()
+  report("acquisition conversions", {
+    goals,
+    direct: direct.points.map((point) => [point.group.channel, point.value]),
+    table: (await channels.innerText()).replace(/\s+/g, " ").slice(0, 400),
+  })
+  if (process.env.SHOTS) {
+    await page.screenshot({ path: `${process.env.SHOTS}/reports-conversions.png`, fullPage: true })
+  }
+})
+
 async function createCohort(request: Requests, name: string, event: string): Promise<string> {
   const response = await request.post(`${KANSOKU}/cohorts`, {
     headers: API_HEADERS,

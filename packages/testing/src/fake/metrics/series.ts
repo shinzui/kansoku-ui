@@ -1,7 +1,7 @@
-import { WHOLE_RANGE } from "@kansoku-ui/api"
+import { CONVERSION_EVENT_NAME, MAX_CONVERSION_EVENTS, WHOLE_RANGE } from "@kansoku-ui/api"
 
 import { badRequest } from "../problems"
-import { enumParam, type ParsedQuery } from "../query"
+import { enumParam, type ParsedQuery, seedWithout } from "../query"
 import { between, rng } from "../seed"
 import {
   type Answer,
@@ -83,9 +83,75 @@ export function sessions(query: ParsedQuery): Answer {
   }
 }
 
+const CONVERSION_MEASURES = new Set(["converted_users", "conversion_rate"])
+
+/** kansoku's `conversionEvents` rules (IR-5): required exactly for the conversion measures. */
+function conversionEventsOf(query: ParsedQuery, measure: string): string[] | null {
+  const text = query.params.get("conversionEvents")
+  const converting = CONVERSION_MEASURES.has(measure)
+  if (!converting) {
+    if (text !== null) {
+      throw badRequest("invalid_conversion_events", `${measure} takes no conversionEvents`)
+    }
+    return null
+  }
+  if (text === null) {
+    throw badRequest("invalid_conversion_events", `${measure} requires conversionEvents`)
+  }
+  const names = text.split(",")
+  if (names.length > MAX_CONVERSION_EVENTS) {
+    throw badRequest("invalid_conversion_events", `at most ${MAX_CONVERSION_EVENTS} events`)
+  }
+  for (const name of names) {
+    if (!CONVERSION_EVENT_NAME.test(name.trim())) {
+      throw badRequest("invalid_conversion_events", `invalid event name "${name}"`)
+    }
+  }
+  return [...new Set(names.map((name) => name.trim()))].toSorted()
+}
+
+/**
+ * People attributed to their first selected visit, and the share of them who converted: both
+ * conversion measures start from the same people (seeded without `measure`), so converted users
+ * divided by the population is exactly the rate the other measure answers.
+ */
+function conversions(
+  query: ParsedQuery,
+  measure: string,
+  events: readonly string[],
+  groupBy: readonly string[],
+): Answer {
+  const base = seedWithout(query, ["measure", "conversionEvents"])
+  const people = seriesPoints(
+    { ...query, seed: base },
+    { level: between(100, 800, base, "level") * query.cohortScale * 0.7, wholeRange: "distinct" },
+    groupsOf(query, groupBy),
+  )
+  const salt = events.join(",")
+  const points = people.map((point) => {
+    const rate = between(0.02, 0.3, base, "conversion", salt, JSON.stringify(point.group))
+    const converted = Math.round(point.value * rate)
+    const value =
+      measure === "converted_users"
+        ? converted
+        : point.value === 0
+          ? 0
+          : round4(converted / point.value)
+    return { ...point, value }
+  })
+  return { metric: "acquisition", points }
+}
+
 export function acquisition(query: ParsedQuery): Answer {
-  const measure = enumParam(query, "measure", ["sessions", "users"], "sessions")
+  const measure = enumParam(
+    query,
+    "measure",
+    ["sessions", "users", "converted_users", "conversion_rate"],
+    "sessions",
+  )
   const groupBy = query.groupBy.length > 0 ? query.groupBy : ["channel"]
+  const events = conversionEventsOf(query, measure)
+  if (events) return conversions(query, measure, events, groupBy)
   const scale = measure === "users" ? 0.7 : 1
   const points = seriesPoints(
     query,

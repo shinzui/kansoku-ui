@@ -92,7 +92,7 @@ test("a scatter draws two metrics across one dimension, each axis saying its rul
   await addBounceRate(page)
   await page.getByRole("radio", { name: "Scatter" }).click()
   await expect(page).toHaveURL(/kind=scatter/)
-  await expect(chart(page).locator(".ts-chart__dot circle")).toHaveCount(6)
+  await expect(chart(page).locator(".ts-chart__dot circle")).toHaveCount(7)
   await expect(chart(page)).toContainText("Sessions (total)")
   await expect(chart(page)).toContainText("Bounce rate (daily average)")
   await expect(chart(page)).toContainText("organic_search")

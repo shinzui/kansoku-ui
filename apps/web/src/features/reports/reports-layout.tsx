@@ -113,6 +113,13 @@ function Explanation() {
         any conversion goal. Key events are not filtered: kansoku filters each event by its own
         request, and conversions are often sent from a server.
       </p>
+      <p>
+        In the Marketing tables, <strong className="font-medium">Converted</strong> counts the
+        people who reached a conversion goal, each credited once to the source of their first visit
+        in the period, even when the conversion came later or from a server;{" "}
+        <strong className="font-medium">Conversion rate</strong> is their share of the people whose
+        first visit came from that source.
+      </p>
       <p className="text-muted-foreground">
         Filters apply to every number that can honour them. A source filter (channel, referrer, UTM,
         entry page) selects visits by their first page: sessions directly, and page views and

@@ -31,6 +31,23 @@ export type MetricRoute = (typeof METRIC_ROUTES)[number]
 export type GroupBy = [Dimension] | [Dimension, Dimension]
 
 /**
+ * What `/metrics/acquisition` counts. `converted_users` and `conversion_rate` (kansoku's IR-5)
+ * attribute each person who did one of `conversionEvents` to their first selected visit in the
+ * range; the rate's denominator is the people that visit selection chose.
+ */
+export const ACQUISITION_MEASURES = [
+  "sessions",
+  "users",
+  "converted_users",
+  "conversion_rate",
+] as const
+export type AcquisitionMeasure = (typeof ACQUISITION_MEASURES)[number]
+
+export function isConversionMeasure(measure: string | undefined): boolean {
+  return measure === "converted_users" || measure === "conversion_rate"
+}
+
+/**
  * The half-open UTC range `[from, to)`, a grain (or `none`, the whole range, where the route
  * accepts it), up to two dimensions, and AND-ed filter groups.
  */
@@ -63,7 +80,13 @@ export type MetricQuery = QueryCommon &
   (
     | { route: "events" | "revenue" }
     | { route: "page-views" | "stickiness" | "lifecycle"; includeBots?: boolean }
-    | { route: "acquisition"; measure?: "sessions" | "users"; includeBots?: boolean }
+    | {
+        route: "acquisition"
+        measure?: AcquisitionMeasure
+        /** The events a conversion measure counts; required for those, absent otherwise. */
+        conversionEvents?: string[]
+        includeBots?: boolean
+      }
     | {
         route: "sessions"
         measure?: "count" | "bounce_rate" | "average_duration_seconds"

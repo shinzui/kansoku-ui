@@ -175,7 +175,10 @@ export function BreakdownPanel({ breakdown, tab }: { breakdown: Breakdown; tab: 
   const Icon = breakdown.icon
   if (!view) return null
   return (
-    <Card data-testid={`breakdown-${breakdown.id}`} className="min-w-0">
+    <Card
+      data-testid={`breakdown-${breakdown.id}`}
+      className={breakdown.wide ? "min-w-0 xl:col-span-2" : "min-w-0"}
+    >
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-col gap-0.5">
           <CardTitle className="flex items-center gap-2 text-sm">

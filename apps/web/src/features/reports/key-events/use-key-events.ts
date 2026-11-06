@@ -20,6 +20,19 @@ export interface KeyEvents {
 
 const EMPTY: SavedMetric[] = []
 
+/**
+ * The events marked as conversion goals, in a stable array while they do not change, so tables
+ * built from them keep their identity across renders.
+ */
+export function useConversionGoals(): readonly string[] {
+  const { keyEvents } = useKeyEvents()
+  const key = keyEvents
+    .filter((keyEvent) => keyEvent.role === "conversion")
+    .map((keyEvent) => keyEvent.event)
+    .join(",")
+  return useMemo(() => (key === "" ? [] : key.split(",")), [key])
+}
+
 /** The active account's key events, read from its saved metrics. */
 export function useKeyEvents(): KeyEvents {
   const { active } = useConnection()

@@ -12,7 +12,12 @@ function isAdditive(query: MetricQuery): boolean {
     case "sessions":
       return query.measure === undefined || query.measure === "count"
     case "acquisition":
-      return query.measure === undefined || query.measure === "sessions"
+      // Each converting person is assigned to exactly one visit, so converted users add up too.
+      return (
+        query.measure === undefined ||
+        query.measure === "sessions" ||
+        query.measure === "converted_users"
+      )
     case "custom":
       // A saved metric's aggregation is not in the query, so nothing can be assumed of it.
       return (

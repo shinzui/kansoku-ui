@@ -43,6 +43,8 @@ export interface Breakdown {
   /** Under the title, for example what a row is. */
   subtitle?: string
   views: BreakdownView[]
+  /** Too many columns for half a page: spans the whole row of a two-column grid. */
+  wide?: boolean
 }
 
 const EMPTY: MetricResult = { metric: "", points: [] }
@@ -155,36 +157,81 @@ const ACQUISITION_COLUMNS = [
   SESSION_LENGTH_COLUMN,
 ]
 
-const sourceView = (id: string, label: string, dimension: Dimension): BreakdownView => ({
-  id,
-  label,
-  dimension,
-  valueHeader: label,
-  columns: ACQUISITION_COLUMNS,
-})
+/**
+ * People who reached a conversion goal, and their share, by the source of their first visit in
+ * the period (kansoku's acquisition conversions, IR-5): each converting person counts once, toward
+ * the visit kansoku chose for them, so a row's rate is exact over the period. None without a goal.
+ */
+export function conversionColumns(goals: readonly string[]): BreakdownColumn[] {
+  if (goals.length === 0) return []
+  const queries =
+    (measure: "converted_users" | "conversion_rate") =>
+    (period: Period, filters: FilterGroup[], dimension: Dimension): MetricQuery[] => [
+      {
+        route: "acquisition",
+        measure,
+        conversionEvents: [...goals],
+        ...grouped(period, filters, dimension),
+        timeGrain: "none",
+      },
+    ]
+  return [
+    {
+      label: "Converted",
+      valueKind: "count",
+      population: "session",
+      queries: queries("converted_users"),
+      reduce: ([converted]) => converted ?? EMPTY,
+    },
+    {
+      label: "Conversion rate",
+      valueKind: "ratio",
+      population: "session",
+      queries: queries("conversion_rate"),
+      reduce: ([rate]) => rate ?? EMPTY,
+    },
+  ]
+}
 
-export const MARKETING_BREAKDOWNS: readonly Breakdown[] = [
-  {
-    id: "channels",
-    title: "Channels",
-    icon: Share2Icon,
-    subtitle: "Visits by where their first page came from",
-    views: [sourceView("channel", "Channel", "channel")],
-  },
-  {
-    id: "sources",
-    title: "Sources",
-    icon: LinkIcon,
-    subtitle: "Click a row for its report",
-    views: [
-      sourceView("referrer", "Referrer", "referrer_host"),
-      sourceView("utm-source", "UTM source", "utm_source"),
-      sourceView("utm-medium", "UTM medium", "utm_medium"),
-      sourceView("utm-campaign", "UTM campaign", "utm_campaign"),
-      sourceView("landing", "Landing page", "entry_page"),
-    ],
-  },
-]
+/** The Marketing tab's tables, with conversion columns for the account's conversion goals. */
+export function marketingBreakdowns(goals: readonly string[]): Breakdown[] {
+  const columns = [...ACQUISITION_COLUMNS, ...conversionColumns(goals)]
+  const sourceView = (id: string, label: string, dimension: Dimension): BreakdownView => ({
+    id,
+    label,
+    dimension,
+    valueHeader: label,
+    columns,
+  })
+  const wide = goals.length > 0
+  return [
+    {
+      id: "channels",
+      title: "Channels",
+      icon: Share2Icon,
+      subtitle: "Visits by where their first page came from",
+      views: [sourceView("channel", "Channel", "channel")],
+      wide,
+    },
+    {
+      id: "sources",
+      title: "Sources",
+      icon: LinkIcon,
+      subtitle: "Click a row for its report",
+      wide,
+      views: [
+        sourceView("referrer", "Referrer", "referrer_host"),
+        sourceView("utm-source", "UTM source", "utm_source"),
+        sourceView("utm-medium", "UTM medium", "utm_medium"),
+        sourceView("utm-campaign", "UTM campaign", "utm_campaign"),
+        sourceView("landing", "Landing page", "entry_page"),
+      ],
+    },
+  ]
+}
+
+/** The Marketing tables before any conversion goal is known. */
+export const MARKETING_BREAKDOWNS: readonly Breakdown[] = marketingBreakdowns([])
 
 export const WEB_BREAKDOWNS: readonly Breakdown[] = [
   {

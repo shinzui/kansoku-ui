@@ -3,7 +3,7 @@ import { z } from "zod"
 
 import { aggregation, metricFilterTerm, queryGrain } from "../wire"
 import { type Dimension, isDimension } from "./dimensions"
-import type { GroupBy, MetricQuery } from "./model"
+import { ACQUISITION_MEASURES, type GroupBy, type MetricQuery } from "./model"
 
 const calendarDateText = z
   .string()
@@ -56,7 +56,8 @@ export const metricQuerySearchSchema = z.discriminatedUnion("route", [
   common.extend({ route: z.literal("lifecycle"), includeBots }),
   common.extend({
     route: z.literal("acquisition"),
-    measure: z.enum(["sessions", "users"]).optional(),
+    measure: z.enum(ACQUISITION_MEASURES).optional(),
+    conversionEvents: z.array(z.string()).optional(),
     includeBots,
   }),
   common.extend({

@@ -1,6 +1,8 @@
 import type { Page } from "@playwright/test"
 
+import { createDefinition } from "../saved/fixtures"
 import { expect, gotoShell, resetFake, test } from "../shell/fixtures"
+import { keyEventDefinition } from "./fixtures"
 
 const tabs = (page: Page) => page.getByRole("navigation", { name: "Report tabs" })
 
@@ -73,4 +75,34 @@ test("the headline values are in the server-rendered HTML", async ({ page }) => 
   const html = await (await page.request.get("/reports/marketing")).text()
   expect(html.match(/data-testid="stat-value"/g)).toHaveLength(6)
   expect(html).toContain("Channels")
+})
+
+test("without a conversion goal the tables say how to see conversions", async ({ page }) => {
+  await gotoShell(page, "/reports/marketing")
+  await expect(page.getByTestId("conversions-hint")).toContainText("Mark a conversion goal")
+  await expect(
+    page.getByTestId("breakdown-channels").getByRole("columnheader", { name: "Converted" }),
+  ).toHaveCount(0)
+})
+
+test("with a conversion goal the tables show who converted, by source", async ({ page }) => {
+  await createDefinition(page, keyEventDefinition("conversion", "user_registered"))
+  await gotoShell(page, "/reports/marketing")
+  const channels = page.getByTestId("breakdown-channels")
+  await expect(channels.getByRole("columnheader", { name: "Converted" })).toBeVisible()
+  await expect(channels.getByRole("columnheader", { name: "Conversion rate" })).toBeVisible()
+  await expect(page.getByTestId("conversions-hint")).toHaveCount(0)
+  const search = channels.getByTestId("ranked-row").filter({ hasText: "Organic search" })
+  // Bounce rate and the conversion rate.
+  expect((await search.innerText()).match(/%/g)).toHaveLength(2)
+  const headers = channels.getByRole("columnheader")
+  await expect(headers).toHaveText([
+    "Channel",
+    "Visitors",
+    "Sessions",
+    "Bounce rate",
+    "Session length",
+    "Converted",
+    "Conversion rate",
+  ])
 })

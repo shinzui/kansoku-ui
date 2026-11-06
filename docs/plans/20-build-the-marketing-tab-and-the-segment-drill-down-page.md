@@ -27,6 +27,11 @@ provenance:
       at: 2026-11-06T16:08:08Z
       mode: "implement"
       note: "Implement M1 and M2: Marketing tab, segment page, Filter all reports"
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-06T19:15:16Z
+      mode: "implement"
+      note: "M3 to M5: Visitors, conversion columns (IR-5), AI assistants (IR-6)"
 ---
 
 # Build the Marketing tab and the segment drill-down page
@@ -84,9 +89,19 @@ page, its search and scope model, and its ranked table from
   segment page's acquisition panels carry the same column (acquisition `measure=users` at
   `timeGrain=none`). That a row's visitors are at most its sessions holds against kansoku, not
   the fake, whose routes are seeded independently; the real-session run reads it.
-- [ ] M4 (gated on `mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-5` and plan
+- [x] M4 (gated on `mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-5` and plan
   19's M1) — Converted and Rate columns, and the conversion measure in `packages/api` and the
   fake.
+  Accepted 2026-11-06 against the fake (kansoku's plan 56, commit `40da5c9`, chose the names the
+  request proposed: `measure=converted_users|conversion_rate` with a comma-separated
+  `conversionEvents` of 1..20 names on `/metrics/acquisition`): with `user_registered` marked as
+  a goal the Channels table's headers end Converted, Conversion rate and its rows show a count
+  and a percentage; without a goal the tab says how to mark one and shows neither
+  (`marketing.spec.ts`); `packages/api` validates the list and encodes it, the fake answers both
+  measures from one population and rejects bad lists with `invalid_conversion_events` (unit
+  tests); the explorer offers both measures with a "Conversion events" picker. The real-session
+  comparison is a new step in `apps/web/e2e/real/session.spec.ts` that reads existing goals and
+  never marks one; it runs at the release gate.
 - [x] M5 (gated on `mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-6`) — the
   "AI assistants" channel.
   Accepted 2026-11-06: kansoku chose `ai_assistant` (its plan 58, channel rule version 2;
@@ -128,6 +143,15 @@ page, its search and scope model, and its ranked table from
   numeric headers never wrapped, so "Session length" was clipped. `RankedTable` now wraps its
   headers when the table is narrower than 32rem (a container query) and caps labels at 12rem;
   the chart gallery's baselines are unchanged.
+- 2026-11-06 (M4): kansoku's `/metrics/acquisition` is always grouped (an omitted `groupBy`
+  means `channel`), so it has no single conversion rate for a whole period: per-group rates
+  cannot be recombined when a group converts nobody, because the population behind a zero rate
+  is unknown. A filtered question can still be answered exactly by grouping on the filtered
+  dimension (one group). This decides how plan 19's M4 can work.
+- 2026-11-06 (M4): six numeric columns do not fit half a page, so a breakdown with conversion
+  columns is `wide` and spans both columns of the grid (Marketing tab and segment page).
+- 2026-11-06 (M5): the fake's seventh channel changed one explorer test's dot count
+  (`apps/web/e2e/explore/multi-measure.spec.ts`).
 - On a source's segment page the main chart defaulted to Visitors, which a source filter blocks,
   leaving a large empty card. It now opens on the first measure the filters allow.
 
@@ -187,6 +211,20 @@ page, its search and scope model, and its ranked table from
   these are the codes kansoku uses for any other unacceptable filter or grouping.
   Date: 2026-11-06
 
+- Decision: The conversion columns are labelled "Converted" and "Conversion rate", appear only
+  when the account has a conversion goal (one set of columns over all goals, the same events
+  "Converted" counts on the key-event tiles), and are exact over the period at
+  `timeGrain=none`; with no goal the Marketing tab shows one hint above the tables instead of a
+  note in each panel.
+  Rationale: "Rate" beside "Bounce rate" is ambiguous to a reader (and to a role locator); one
+  hint says once what both panels lack.
+  Date: 2026-11-06
+- Decision: The Visitors column of the acquisition tables is acquisition `measure=users` at
+  `timeGrain=none`, population `session`, first in each view.
+  Rationale: the plan's M3; a source's visitors are people whose visits came from it, which the
+  session-population route answers directly.
+  Date: 2026-11-06
+
 Revision 2026-11-06: added M6 for IR-9 at the owner's request, and pointed the segment page's
 known-gap text at that request.
 
@@ -214,6 +252,13 @@ shows the pages its visitors viewed, and the explorer can read and edit those fi
 Left: M3 to M5, gated on IR-4, IR-5 and IR-6 (all `accepted`, not completed, on 2026-11-06);
 and the real-session steps added here, which run at the MasterPlan's release gate. No friction
 was recorded under this plan.
+
+Later on 2026-11-06 kansoku delivered IR-4, IR-5 and IR-6, and M3 to M5 landed: the Channels and
+Sources tables open with Visitors, end with Converted and Conversion rate once a conversion
+goal is marked, and list AI assistants as a channel; the query model, the fake and the explorer
+know the conversion measures. Every milestone of this plan is accepted; only the real-session
+comparisons remain, at the MasterPlan's release gate. The friction met while testing these
+milestones is recorded under plan 18 (FRIC-4), where it was first hit.
 
 
 ## Context and Orientation

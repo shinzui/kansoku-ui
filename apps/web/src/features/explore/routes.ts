@@ -78,7 +78,8 @@ export const routeCapabilities: Record<CoveredRoute, RouteCapability> = {
   },
   acquisition: {
     label: "Acquisition",
-    description: "Sessions or users by first-touch attribution.",
+    description:
+      "Sessions, users, or conversions by first-touch attribution: each converting person counts toward their first visit in the range.",
     namespaces: NO_PROPERTIES,
     options: [
       {
@@ -87,12 +88,14 @@ export const routeCapabilities: Record<CoveredRoute, RouteCapability> = {
         values: [
           { id: "sessions", label: "Sessions" },
           { id: "users", label: "Users" },
+          { id: "converted_users", label: "Converted users" },
+          { id: "conversion_rate", label: "Conversion rate" },
         ],
       },
       INCLUDE_BOTS,
     ],
     defaultGroupBy: "channel",
-    valueKind: "count",
+    valueKind: (measure) => (measure === "conversion_rate" ? "ratio" : "count"),
     measureStructured: false,
   },
   sessions: {

@@ -222,6 +222,25 @@ describe("validateBounds", () => {
     expect(funnel.has("timeGrain")).toBe(false)
   })
 
+  it("requires conversion events exactly for the conversion measures", () => {
+    const acquisition: MetricQuery = { ...base, route: "acquisition", measure: "converted_users" }
+    expect(problemsOf(acquisition)).toEqual(["conversionEvents"])
+    expect(problemsOf({ ...acquisition, conversionEvents: ["user_registered"] })).toEqual([])
+    expect(problemsOf({ ...acquisition, conversionEvents: ["Sign Up"] })).toEqual([
+      "conversionEvents",
+    ])
+    expect(
+      problemsOf({ ...base, route: "acquisition", measure: "users", conversionEvents: ["a"] }),
+    ).toEqual(["conversionEvents"])
+    const params = toWireParams({
+      ...acquisition,
+      conversionEvents: ["user_registered", "payment_completed"],
+      timeGrain: "none",
+    })
+    expect(params.get("conversionEvents")).toBe("user_registered,payment_completed")
+    expect(params.get("measure")).toBe("converted_users")
+  })
+
   it("rejects grains the route does not take", () => {
     expect(problemsOf({ ...base, route: "retention", timeGrain: "week" })).toEqual(["timeGrain"])
     expect(problemsOf({ ...base, route: "experiments", timeGrain: "hour" })).toEqual(["timeGrain"])

@@ -113,7 +113,7 @@ const ACCEPTED: Record<MetricRoute, readonly string[]> = {
   "page-views": [...STANDARD, "includeBots"],
   stickiness: [...STANDARD, "includeBots"],
   lifecycle: [...STANDARD, "includeBots"],
-  acquisition: [...STANDARD, "measure", "includeBots"],
+  acquisition: [...STANDARD, "measure", "conversionEvents", "includeBots"],
   sessions: [...STANDARD, "measure", "includeBots"],
   users: [...STANDARD, "window", "includeBots", "aggregate", "attribution"],
   "feature-adoption": [...STANDARD, "aggregate", "attribution"],
@@ -273,6 +273,16 @@ export function parseQuery(route: MetricRoute, params: URLSearchParams): ParsedQ
     seed: fnv1a64(canonicalQuery(route, seedParams(params, filters))),
     cohortScale: cohortScaleOf(filters),
   }
+}
+
+/**
+ * The seed the query would have without some parameters, so two questions that differ only there
+ * (converted users and conversion rate) start from the same synthetic visits.
+ */
+export function seedWithout(query: ParsedQuery, names: readonly string[]): bigint {
+  const params = new URLSearchParams(query.params)
+  for (const name of names) params.delete(name)
+  return fnv1a64(canonicalQuery(query.route, seedParams(params, query.filters)))
 }
 
 /** The enum values a route option accepts; anything else is a permanent 400. */

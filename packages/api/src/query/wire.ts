@@ -44,6 +44,10 @@ function appendRouteOptions(params: URLSearchParams, query: MetricQuery) {
       setTrue(params, "includeBots", query.includeBots)
       return
     case "acquisition":
+      setText(params, "measure", query.measure)
+      setList(params, "conversionEvents", query.conversionEvents)
+      setTrue(params, "includeBots", query.includeBots)
+      return
     case "sessions":
       setText(params, "measure", query.measure)
       setTrue(params, "includeBots", query.includeBots)

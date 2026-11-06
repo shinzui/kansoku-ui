@@ -10,6 +10,7 @@ import { RightSidebarContent } from "@/shell/right-sidebar"
 import { BreakdownPanel } from "./breakdown-panel"
 import { pageViewsQuery, sessionsQuery, WEB_FIGURES } from "./figures"
 import { HeadlineStrip } from "./headline-strip"
+import { useConversionGoals } from "./key-events/use-key-events"
 import { MainChart } from "./main-chart"
 import { ReportProvider, type ReportState, useReport } from "./report-context"
 import { applyFilters, scopeQuery } from "./scope"
@@ -68,9 +69,10 @@ function SegmentBody({ segment }: { segment: Segment }) {
   const { dimension, value } = segment.filter
   const { label, kind } = REPORT_DIMENSIONS[dimension]
   const title = valueLabel(dimension, value)
+  const goals = useConversionGoals()
   const breakdowns = useMemo(
-    () => segmentBreakdowns(dimension, report.filters),
-    [dimension, report.filters],
+    () => segmentBreakdowns(dimension, report.filters, goals),
+    [dimension, report.filters, goals],
   )
   const back =
     segment.tab === "web" ? links.reports(outer.search) : links.reportsMarketing(outer.search)

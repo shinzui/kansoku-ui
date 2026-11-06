@@ -192,7 +192,7 @@ numbers); EP-19 records **the key-event convention**.
 |---|-------|------|-----------|-----------|--------|
 | 18 | Build the Reports page and its Web tab | docs/plans/18-build-the-reports-page-and-its-web-tab.md | None | None | Complete |
 | 19 | Mark key events and show their conversion on the Reports page | docs/plans/19-mark-key-events-and-show-their-conversion-on-the-reports-page.md | EP-18 M1 | EP-20 | Complete |
-| 20 | Build the Marketing tab and the segment drill-down page | docs/plans/20-build-the-marketing-tab-and-the-segment-drill-down-page.md | EP-18 M3 | EP-19 | In Progress |
+| 20 | Build the Marketing tab and the segment drill-down page | docs/plans/20-build-the-marketing-tab-and-the-segment-drill-down-page.md | EP-18 M3 | EP-19 | Complete |
 
 Status values: Not Started, In Progress, Complete, Cancelled.
 Hard Deps and Soft Deps reference other rows by their # prefix (e.g., EP-1, EP-3).
@@ -314,8 +314,8 @@ complete, at `c77ebba`), with the parameter names the requests proposed, so ever
   whole-range grain is `QueryGrain`'s `none` in `packages/api`, the fake and the explorer).
 - EP-19 — IR-5, key-event tiles under acquisition filters (also needs EP-20's IR-5 milestone).
   Not started.
-- EP-20 — IR-4 Visitors columns, IR-5 conversion columns, IR-6 AI assistants label: not
-  started. IR-9 (page views, visitors and top pages under source filters and on source segment
+- EP-20 — IR-4 Visitors columns (M3), IR-6 AI assistants (M5) and IR-5 Converted and
+  Conversion rate columns (M4): accepted 2026-11-06 against the fake. IR-9 (page views, visitors and top pages under source filters and on source segment
   pages): accepted 2026-11-06 as EP-20's M6, against the fake; its real-kansoku comparison is
   part of the release gate.
 
