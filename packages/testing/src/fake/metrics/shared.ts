@@ -1,8 +1,8 @@
-import { MAX_POINTS, type TimeGrain } from "@kansoku-ui/api"
+import { MAX_POINTS, type TimeGrain, WHOLE_RANGE } from "@kansoku-ui/api"
 
 import { badRequest } from "../problems"
 import { fractionOf, type ParsedQuery } from "../query"
-import { rng } from "../seed"
+import { between, rng } from "../seed"
 
 export interface Point {
   bucket: string | null
@@ -213,6 +213,49 @@ export interface SeriesOptions {
   /** Rendered in every point's group, after the dimensions. */
   extraGroup?: Group
   salt?: string
+  /**
+   * How `timeGrain=none` collapses the daily series of a group: counts add up, distinct users
+   * count each returning person once (so fall below the sum), and rates and averages average.
+   */
+  wholeRange?: "sum" | "distinct" | "mean"
+}
+
+/**
+ * kansoku's whole range (IR-4): one `bucket: null` point per group, collapsed from the daily
+ * series the same query asks for at `timeGrain=day` (the seed treats the two alike), so a
+ * whole-range answer agrees with its daily one: a sum is their sum, and distinct users lie between
+ * the busiest day and the sum of the days.
+ */
+function wholeRangePoints(
+  query: ParsedQuery,
+  options: SeriesOptions,
+  groups: readonly Group[],
+): Point[] {
+  assertWithinPoints(groups.length)
+  const daily = bucketedPoints({ ...query, timeGrain: "day" }, options, groups)
+  const byGroup = new Map<string, { group: Group; values: number[] }>()
+  for (const point of daily) {
+    const key = JSON.stringify(point.group)
+    const entry = byGroup.get(key) ?? { group: point.group, values: [] }
+    entry.values.push(point.value)
+    byGroup.set(key, entry)
+  }
+  const mode = options.wholeRange ?? "sum"
+  return [...byGroup.values()].map(({ group, values }, index) => {
+    const sum = values.reduce((total, value) => total + value, 0)
+    const value =
+      mode === "mean"
+        ? round4(sum / values.length)
+        : mode === "distinct"
+          ? Math.max(
+              Math.max(...values),
+              Math.round(sum * between(0.3, 0.55, query.seed, "distinct", index)),
+            )
+          : options.integer === false
+            ? round2(sum)
+            : sum
+    return { bucket: null, group, value }
+  })
 }
 
 /**
@@ -224,9 +267,20 @@ export function seriesPoints(
   options: SeriesOptions,
   groups: readonly Group[] = groupsOf(query),
 ): Point[] {
+  if (query.timeGrain === WHOLE_RANGE) return wholeRangePoints(query, options, groups)
   const grain = query.timeGrain ?? "day"
+  assertWithinPoints(bucketsOf(query.from, query.to, grain).length * groups.length)
+  return bucketedPoints(query, options, groups)
+}
+
+/** `seriesPoints` without the point bound, which a whole-range answer applies to its own size. */
+function bucketedPoints(
+  query: ParsedQuery,
+  options: SeriesOptions,
+  groups: readonly Group[],
+): Point[] {
+  const grain: TimeGrain = query.timeGrain === WHOLE_RANGE ? "day" : (query.timeGrain ?? "day")
   const buckets = bucketsOf(query.from, query.to, grain)
-  assertWithinPoints(buckets.length * groups.length)
   const salt = options.salt ?? "series"
   // Cohort keys split a group rather than add one, so the noise, gaps, and shares are the
   // unsplit group's, and `in` plus `out` is the total.

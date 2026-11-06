@@ -1,5 +1,5 @@
 import type { TimeGrain } from "@kansoku-ui/api"
-import { reductionOf } from "@kansoku-ui/api"
+import { bucketGrain, reductionOf } from "@kansoku-ui/api"
 import { type ChartBand, bucketOf, chartKind } from "@kansoku-ui/charts"
 import { Button } from "@kansoku-ui/ui/components/button"
 import { Input } from "@kansoku-ui/ui/components/input"
@@ -80,7 +80,7 @@ function MovingAverage({ state, onChange }: { state: MetricTabState; onChange: C
             else if (Number.isInteger(next) && next >= MIN_WINDOW && next <= MAX_WINDOW) apply(next)
           }}
         />
-        {PRESETS[state.timeGrain ?? "day"].map((window) => (
+        {PRESETS[bucketGrain(state.timeGrain) ?? "day"].map((window) => (
           <Button
             key={window}
             size="xs"
@@ -325,7 +325,7 @@ function Notes({
           <ListRow
             key={`${note.at}:${index}`}
             label={`note on ${note.at}`}
-            {...(bucketOf(note.at, state.timeGrain, buckets) === null
+            {...(bucketOf(note.at, bucketGrain(state.timeGrain), buckets) === null
               ? { muted: "outside the range" }
               : {})}
             onRemove={() =>

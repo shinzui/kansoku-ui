@@ -1,3 +1,5 @@
+import { bucketGrain } from "@kansoku-ui/api"
+
 import { badRequest } from "../problems"
 import { enumParam, type ParsedQuery } from "../query"
 import { between } from "../seed"
@@ -38,7 +40,8 @@ function exposures(query: ParsedQuery, selected: readonly string[]): Answer {
 }
 
 function diagnostics(query: ParsedQuery, selected: readonly string[]): Answer {
-  const grain = query.params.get("timeGrain") === null ? null : query.timeGrain
+  // Experiments do not take the whole range; parseQuery has already refused it.
+  const grain = query.params.get("timeGrain") === null ? undefined : bucketGrain(query.timeGrain)
   const buckets: (string | null)[] = grain ? bucketsOf(query.from, query.to, grain) : [null]
   assertWithinPoints(buckets.length * selected.length * (2 + VARIANTS.length * 2))
   const points: Point[] = []

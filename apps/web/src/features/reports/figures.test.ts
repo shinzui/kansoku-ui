@@ -38,17 +38,28 @@ describe("WEB_FIGURES", () => {
     }
   })
 
-  it("count visitors as unique page viewers per day, even at a weekly grain", () => {
-    const [query] = figure("visitors").queries(period, [], "week")
-    expect(Object.fromEntries(toWireParams(query as never))).toMatchObject({
+  it("draw visitors per day, even at a weekly grain, and count them once over the period", () => {
+    const [daily, whole] = figure("visitors").queries(period, [], "week")
+    expect(Object.fromEntries(toWireParams(daily as never))).toMatchObject({
       events: "page_view",
       aggregation: "unique_count",
       timeGrain: "day",
     })
+    expect(Object.fromEntries(toWireParams(whole as never))).toMatchObject({
+      events: "page_view",
+      aggregation: "unique_count",
+      timeGrain: "none",
+    })
   })
 
-  it("headline visitors as the daily average and page views as the total", () => {
-    expect(figure("visitors").combine([series([10, 20, 30])]).headline).toBe(20)
+  it("headline visitors as the whole-range count and page views as the total", () => {
+    const whole = { metric: "custom", points: [{ bucket: null, group: {}, value: 42 }] }
+    const visitors = figure("visitors").combine([series([10, 20, 30]), whole])
+    expect(visitors.headline).toBe(42)
+    expect(visitors.series.points).toHaveLength(3)
+    expect(
+      figure("visitors").combine([series([10, 20, 30]), { metric: "", points: [] }]).headline,
+    ).toBeNull()
     expect(figure("page-views").combine([series([10, 20, 30])]).headline).toBe(60)
   })
 

@@ -4,13 +4,24 @@ export { expect }
 
 export const FAKE = `http://127.0.0.1:${process.env.FAKE_PORT ?? "8090"}`
 
+/**
+ * A request the previous test's page left unanswered when it closed: the dev server reports it as
+ * an internal error, and Vite replays that to the next page that connects.
+ */
+const ABORTED_BY_A_CLOSED_PAGE = /^\[vite\] Internal Server Error\s+aborted\s+at abortIncoming/
+
 /** Fails on console errors, ignoring the network noise a test provokes on purpose. */
 export const test = base.extend<{ consoleErrors: string[] }>({
   consoleErrors: [
     async ({ page }, use) => {
       const errors: string[] = []
       page.on("console", (message) => {
-        if (message.type() === "error" && !/Failed to load resource/.test(message.text())) {
+        const text = message.text()
+        if (
+          message.type() === "error" &&
+          !/Failed to load resource/.test(text) &&
+          !ABORTED_BY_A_CLOSED_PAGE.test(text)
+        ) {
           errors.push(message.text())
         }
       })

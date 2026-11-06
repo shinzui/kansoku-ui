@@ -1,7 +1,7 @@
 import { expect, FAKE, gotoShell, resetFake, test } from "../shell/fixtures"
 
 const TILES = [
-  ["visitors", "Daily visitors"],
+  ["visitors", "Visitors"],
   ["page-views", "Page views"],
   ["sessions", "Sessions"],
   ["bounce-rate", "Bounce rate"],
@@ -44,7 +44,43 @@ test("every tile shows a value and a delta against the previous period", async (
     await expect(tile(page, id).getByTestId("stat-delta")).toContainText("previous period")
   }
   await expect(tile(page, "bounce-rate").getByTestId("stat-value")).toContainText("%")
-  await expect(tile(page, "visitors")).toContainText("daily average")
+})
+
+/** The fake's answer to a query, asked directly as the app's server would. */
+async function fakeAnswer(page: import("@playwright/test").Page, path: string) {
+  const response = await page.request.get(`${FAKE}${path}`, {
+    headers: { Authorization: "Bearer ksk_s_fake" },
+  })
+  expect(response.status()).toBe(200)
+  return (await response.json()) as { points: { bucket: string | null; value: number }[] }
+}
+
+const count = (value: number) =>
+  new Intl.NumberFormat(
+    "en-US",
+    value >= 10_000 ? { notation: "compact", maximumFractionDigits: 1 } : {},
+  ).format(value)
+
+test("the Visitors tile counts each person once over the period, below the sum of the days", async ({
+  page,
+}) => {
+  const today = new Date(new Date().toISOString().slice(0, 10))
+  const day = (offset: number) =>
+    new Date(today.getTime() - offset * 86_400_000).toISOString().slice(0, 10)
+  const visitors = `/metrics/custom?from=${day(30)}&to=${day(0)}&events=page_view&aggregation=unique_count`
+  const whole = await fakeAnswer(page, `${visitors}&timeGrain=none`)
+  const daily = await fakeAnswer(page, `${visitors}&timeGrain=day`)
+  const total = whole.points[0]?.value ?? Number.NaN
+  expect(whole.points).toHaveLength(1)
+  expect(total).toBeLessThan(daily.points.reduce((sum, point) => sum + point.value, 0))
+
+  const html = await (await page.request.get("/reports")).text()
+  expect(html).toContain(count(total))
+  await gotoShell(page, "/reports")
+  await expect(tile(page, "visitors").getByTestId("stat-value")).toHaveText(count(total))
+  await expect(page.getByTestId("report-main-subtitle")).toContainText(
+    `${count(total)} visitors in this period`,
+  )
 })
 
 test("choosing a period puts it in the URL and changes the numbers", async ({ page }) => {
@@ -165,6 +201,7 @@ test("the Pages, Locations and Devices panels rank the fake's values", async ({ 
   await gotoShell(page, "/reports")
   const pages = page.getByTestId("breakdown-pages")
   await expect(pages.getByTestId("ranked-row")).toHaveCount(8)
+  await expect(pages.getByRole("columnheader", { name: "Visitors" })).toBeVisible()
   await expect(pages.getByRole("columnheader", { name: "Page views" })).toBeVisible()
   await pages.getByRole("button", { name: "Show all 12" }).click()
   await expect(pages.getByTestId("ranked-row")).toHaveCount(12)
@@ -179,8 +216,11 @@ test("the Pages, Locations and Devices panels rank the fake's values", async ({ 
   await expect(locations.getByTestId("ranked-row").first()).toBeVisible()
   await expect(locations).toContainText("Unknown")
 
+  await expect(locations.getByRole("columnheader", { name: "Visitors" })).toBeVisible()
+
   const devices = page.getByTestId("breakdown-devices")
   await expect(devices.getByTestId("ranked-row")).toHaveCount(4)
+  await expect(devices.getByRole("columnheader", { name: "Visitors" })).toBeVisible()
   await devices.getByRole("radio", { name: "Browser" }).click()
   await expect(devices.getByTestId("ranked-row").first()).toBeVisible()
   await expect(devices).toContainText("chrome")

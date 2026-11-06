@@ -189,6 +189,39 @@ describe("validateBounds", () => {
     expect(problemsOf({ route: "users", filters: [], ...after, to: today })).toEqual([])
   })
 
+  it("accepts the whole range only where kansoku totals it", () => {
+    expect(problemsOf({ ...base, route: "page-views", timeGrain: "none" })).toEqual([])
+    expect(
+      problemsOf({ ...base, route: "acquisition", measure: "users", timeGrain: "none" }),
+    ).toEqual([])
+    expect(
+      problemsOf({
+        ...base,
+        route: "custom",
+        events: ["page_view"],
+        aggregation: "unique_count",
+        timeGrain: "none",
+      }),
+    ).toEqual([])
+    expect(problemsOf({ ...base, route: "retention", timeGrain: "none" })).toEqual(["timeGrain"])
+    expect(problemsOf({ ...base, route: "users", window: "rolling7", timeGrain: "none" })).toEqual([
+      "timeGrain",
+    ])
+  })
+
+  it("sends timeGrain=none where the route takes it, and never elsewhere", () => {
+    const users = toWireParams({ ...july, route: "users", filters: [], timeGrain: "none" })
+    expect(users.get("timeGrain")).toBe("none")
+    const funnel = toWireParams({
+      ...july,
+      route: "funnel",
+      filters: [],
+      steps: ["a"],
+      timeGrain: "none",
+    })
+    expect(funnel.has("timeGrain")).toBe(false)
+  })
+
   it("rejects grains the route does not take", () => {
     expect(problemsOf({ ...base, route: "retention", timeGrain: "week" })).toEqual(["timeGrain"])
     expect(problemsOf({ ...base, route: "experiments", timeGrain: "hour" })).toEqual(["timeGrain"])

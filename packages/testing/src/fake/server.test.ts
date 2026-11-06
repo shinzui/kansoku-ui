@@ -224,6 +224,42 @@ describe("metric routes", () => {
     )
   })
 
+  it("totals the whole range below the sum of the days for distinct users", async () => {
+    const custom = `/metrics/custom?${RANGE}&events=page_view&aggregation=unique_count`
+    const daily = metricResult.parse(await (await call(`${custom}&timeGrain=day`)).json())
+    const whole = metricResult.parse(await (await call(`${custom}&timeGrain=none`)).json())
+    const sum = daily.points.reduce((total, point) => total + point.value, 0)
+    const peak = Math.max(...daily.points.map((point) => point.value))
+    expect(whole.points).toHaveLength(1)
+    expect(whole.points[0]?.bucket).toBeNull()
+    expect(whole.points[0]?.value).toBeLessThan(sum)
+    expect(whole.points[0]?.value).toBeGreaterThanOrEqual(peak)
+  })
+
+  it("totals counts as the sum of the days, one point per group", async () => {
+    const path = `/metrics/sessions?${RANGE}&groupBy=channel`
+    const daily = metricResult.parse(await (await call(`${path}&timeGrain=day`)).json())
+    const whole = metricResult.parse(await (await call(`${path}&timeGrain=none`)).json())
+    const organic = (points: typeof daily.points) =>
+      points
+        .filter((point) => point.group.channel === "organic_search")
+        .reduce((total, point) => total + point.value, 0)
+    expect(whole.points.every((point) => point.bucket === null)).toBe(true)
+    expect(whole.points.filter((point) => point.group.channel === "organic_search")).toHaveLength(1)
+    expect(organic(whole.points)).toBe(organic(daily.points))
+  })
+
+  it("refuses the whole range where kansoku does", async () => {
+    expect(await codeOf(await call(`/metrics/retention?${RANGE}&timeGrain=none`))).toBe(
+      "invalid_query_parameter",
+    )
+    expect(await codeOf(await call(`/metrics/users?${RANGE}&window=rolling7&timeGrain=none`))).toBe(
+      "invalid_query_parameter",
+    )
+    const ratio = "&events=a&aggregation=ratio&denominatorEvents=page_view&timeGrain=none"
+    expect(await codeOf(await call(`/metrics/custom?${RANGE}${ratio}`))).toBe("invalid_metric")
+  })
+
   it("rejects a grain the route does not take", async () => {
     expect(await codeOf(await call(`/metrics/conversion?${RANGE}&timeGrain=day`))).toBe(
       "invalid_query_parameter",
@@ -518,7 +554,7 @@ describe("schema catalog", () => {
     expect(response.status).toBe(200)
     expect(response.headers.get("content-type")).toBe("application/json;charset=utf-8")
     const catalog = schemaCatalog.parse(await response.json())
-    expect(catalog.catalogVersion).toBe(4)
+    expect(catalog.catalogVersion).toBe(5)
     expect(Object.keys(catalog.events)).toContain("page_view")
   })
 })

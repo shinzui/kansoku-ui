@@ -43,16 +43,31 @@ const nth = (results: readonly MetricResult[], index: number) => results[index] 
 
 const sumOf = (result: MetricResult) => headlineOf(result, { statAggregate: "sum" })
 
-/** Unique page viewers per day: kansoku cannot yet count them over a range (IR-4). */
+/**
+ * Unique page viewers per day, the visitors tile's sparkline and the main chart's line. Always
+ * daily, so the line has the same shape at any period length.
+ */
 export const visitorsQuery = (period: Period, filters: FilterGroup[]): MetricQuery => ({
   route: "custom",
   events: ["page_view"],
   aggregation: "unique_count",
   ...period,
-  // Always daily: the headline is a daily average, which weekly buckets could not give.
   timeGrain: "day",
   filters,
 })
+
+/**
+ * Unique page viewers over the whole period, each counted once however many days they came back
+ * (kansoku's `timeGrain=none`, IR-4): adding the daily counts would count them once per day.
+ */
+export const wholeRangeVisitorsQuery = (period: Period, filters: FilterGroup[]): MetricQuery => ({
+  ...visitorsQuery(period, filters),
+  timeGrain: "none",
+})
+
+/** The one value of an ungrouped whole-range answer, or null when it has none. */
+export const wholeRangeValue = (result: MetricResult): number | null =>
+  result.points.find((point) => point.bucket === null)?.value ?? null
 
 export const pageViewsQuery = (
   period: Period,
@@ -111,14 +126,17 @@ const oneDecimal = (value: number | null) => (value === null ? null : Math.round
 export const WEB_FIGURES: readonly ReportFigure[] = [
   {
     id: "visitors",
-    title: "Daily visitors",
+    title: "Visitors",
     valueKind: "count",
     population: "event",
-    note: "daily average",
-    queries: (period, filters) => [visitorsQuery(period, filters)],
+    // The daily answer first: the main chart draws a figure's first query.
+    queries: (period, filters) => [
+      visitorsQuery(period, filters),
+      wholeRangeVisitorsQuery(period, filters),
+    ],
     combine: (results) => ({
       series: nth(results, 0),
-      headline: wholeNumber(headlineOf(nth(results, 0), { statAggregate: "average" })),
+      headline: wholeRangeValue(nth(results, 1)),
     }),
     explore: (period, filters) => visitorsQuery(period, filters),
   },

@@ -1,4 +1,11 @@
-import type { MetricPoint, MetricQuery, MetricResult, Reduction, TimeGrain } from "@kansoku-ui/api"
+import {
+  isWholeRange,
+  type MetricPoint,
+  type MetricQuery,
+  type MetricResult,
+  type Reduction,
+  type TimeGrain,
+} from "@kansoku-ui/api"
 
 import { parseBucket } from "../format"
 import { groupKeysOf } from "../group-keys"
@@ -30,6 +37,7 @@ function distinctBuckets(result: MetricResult): string[] {
 
 /** The query's grain, or, in the gallery, what the buckets' text and spacing say. */
 export function grainOf(result: MetricResult, query?: MetricQuery): TimeGrain | undefined {
+  if (isWholeRange(query?.timeGrain)) return undefined
   if (query?.timeGrain) return query.timeGrain
   const buckets = distinctBuckets(result).toSorted(
     (left, right) => parseBucket(left).getTime() - parseBucket(right).getTime(),

@@ -5,8 +5,8 @@ import {
   isRatioDefinition,
   type MetricDefinition,
   parseFilterGrammar,
+  type QueryGrain,
   type SavedMetric,
-  type TimeGrain,
 } from "@kansoku-ui/api"
 import { z } from "zod"
 
@@ -24,7 +24,7 @@ export interface DefinitionFormValue extends ComponentValue {
   name: string
   description: string
   groupBy: string[]
-  timeGrain: TimeGrain | ""
+  timeGrain: QueryGrain | ""
   numerator: ComponentValue
   denominator: ComponentValue
 }
@@ -170,8 +170,10 @@ export function describeDefinition(saved: Pick<SavedMetric, "definition">): stri
   const grain =
     definition.timeGrain === "day"
       ? ", daily"
-      : definition.timeGrain
-        ? `, by ${definition.timeGrain}`
-        : ""
+      : definition.timeGrain === "none"
+        ? ", over the whole range"
+        : definition.timeGrain
+          ? `, by ${definition.timeGrain}`
+          : ""
   return `${describeComponent(definition)}${by}${grain}`
 }

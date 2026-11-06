@@ -1,10 +1,10 @@
 import type { CalendarDate } from "@internationalized/date"
 
-import type { Aggregation, TimeGrain } from "../wire/definition"
+import type { Aggregation, QueryGrain, TimeGrain } from "../wire/definition"
 import type { Dimension } from "./dimensions"
 import type { FilterGroup } from "./filters"
 
-export type { TimeGrain } from "../wire/definition"
+export type { QueryGrain, TimeGrain } from "../wire/definition"
 
 export const METRIC_ROUTES = [
   "events",
@@ -30,11 +30,14 @@ export type MetricRoute = (typeof METRIC_ROUTES)[number]
 
 export type GroupBy = [Dimension] | [Dimension, Dimension]
 
-/** The half-open UTC range `[from, to)`, a grain, up to two dimensions, and AND-ed filter groups. */
+/**
+ * The half-open UTC range `[from, to)`, a grain (or `none`, the whole range, where the route
+ * accepts it), up to two dimensions, and AND-ed filter groups.
+ */
 export interface QueryCommon {
   from: CalendarDate
   to: CalendarDate
-  timeGrain?: TimeGrain
+  timeGrain?: QueryGrain
   groupBy?: GroupBy
   filters: FilterGroup[]
 }
@@ -132,6 +135,8 @@ export interface RouteCapabilities {
   closedDay: boolean
   /** Accepts `session:<attribute>` filters and grouping (kansoku's IR-9). */
   sessionDimensions?: true
+  /** Accepts `timeGrain=none`, one `bucket: null` point per group for the range (kansoku's IR-4). */
+  wholeRange?: true
 }
 
 const ALL_GRAINS: readonly TimeGrain[] = ["hour", "day", "week", "month"]
@@ -150,11 +155,11 @@ const dayOnly: RouteCapabilities = {
 const noGrain: RouteCapabilities = { grains: [], groupBy: true, closedDay: false }
 
 export const ROUTE_CAPABILITIES: Record<MetricRoute, RouteCapabilities> = {
-  events: standard,
-  "page-views": { ...standard, sessionDimensions: true },
-  acquisition: standard,
-  sessions: standard,
-  users: { ...standard, closedDay: true, sessionDimensions: true },
+  events: { ...standard, wholeRange: true },
+  "page-views": { ...standard, sessionDimensions: true, wholeRange: true },
+  acquisition: { ...standard, wholeRange: true },
+  sessions: { ...standard, wholeRange: true },
+  users: { ...standard, closedDay: true, sessionDimensions: true, wholeRange: true },
   stickiness: dayOnly,
   lifecycle: dayOnly,
   retention: dayOnly,
@@ -167,7 +172,25 @@ export const ROUTE_CAPABILITIES: Record<MetricRoute, RouteCapabilities> = {
   experiments: { ...standard, grains: ["day", "week", "month"] },
   "experiments/conversion": noGrain,
   "experiments/funnel": noGrain,
-  custom: { ...standard, sessionDimensions: true },
+  custom: { ...standard, sessionDimensions: true, wholeRange: true },
+}
+
+/**
+ * Whether a query may ask for the whole range: the route accepts it, `users` only with the
+ * calendar window, and `custom` not for a ratio (kansoku's "Whole-range totals").
+ */
+export function acceptsWholeRange(query: {
+  route: MetricRoute
+  window?: unknown
+  aggregation?: unknown
+  denominatorEvents?: readonly string[] | undefined
+}): boolean {
+  if (ROUTE_CAPABILITIES[query.route].wholeRange !== true) return false
+  if (query.route === "users") return query.window === undefined || query.window === "calendar"
+  if (query.route === "custom") {
+    return query.aggregation !== "ratio" && query.denominatorEvents === undefined
+  }
+  return true
 }
 
 /** Whether a route selects events by the visit they belong to with `session:<attribute>`. */

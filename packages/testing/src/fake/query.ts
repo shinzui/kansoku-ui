@@ -4,10 +4,12 @@ import {
   MAX_RANGE_DAYS,
   type MetricRoute,
   parseDimension,
+  type QueryGrain,
   parseFilterGrammar,
   ROUTE_CAPABILITIES,
   type TimeGrain,
   validateFilterGroups,
+  WHOLE_RANGE,
 } from "@kansoku-ui/api"
 
 import { badRequest } from "./problems"
@@ -19,7 +21,8 @@ export interface ParsedQuery {
   params: URLSearchParams
   from: Date
   to: Date
-  timeGrain: TimeGrain | null
+  /** A bucketing grain, `none` for the whole range (kansoku's IR-4), or null for no buckets. */
+  timeGrain: QueryGrain | null
   groupBy: string[]
   filters: FilterGroup[]
   includeBots: boolean
@@ -44,6 +47,8 @@ const isCohortFilter = (group: FilterGroup) =>
  */
 function seedParams(params: URLSearchParams, filters: readonly FilterGroup[]): URLSearchParams {
   const seeded = new URLSearchParams(params)
+  // The whole range collapses the daily series, so it starts from the daily query's seed.
+  if (seeded.get("timeGrain") === WHOLE_RANGE) seeded.set("timeGrain", "day")
   seeded.delete("filter")
   for (const [index, text] of params.getAll("filter").entries()) {
     const group = filters[index]
@@ -148,9 +153,16 @@ function parseUtcDate(text: string | null, name: string): Date {
   return date
 }
 
-function parseGrain(route: MetricRoute, text: string | null): TimeGrain | null {
+function parseGrain(route: MetricRoute, text: string | null): QueryGrain | null {
   const capabilities = ROUTE_CAPABILITIES[route]
   if (text === null) return capabilities.defaultGrain ?? null
+  // Route options that refuse the whole range (a rolling window, a ratio) are checked by the route.
+  if (text === WHOLE_RANGE) {
+    if (capabilities.wholeRange !== true) {
+      throw badRequest("invalid_query_parameter", `${route} does not support timeGrain=none`)
+    }
+    return WHOLE_RANGE
+  }
   if (!(["hour", "day", "week", "month"] as const).includes(text as TimeGrain)) {
     throw badRequest("invalid_query_parameter", `unknown timeGrain ${text}`)
   }

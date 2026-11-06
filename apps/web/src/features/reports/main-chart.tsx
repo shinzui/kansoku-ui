@@ -1,5 +1,5 @@
-import type { MetricResult } from "@kansoku-ui/api"
-import { ErrorState, formatValue, headlineOf, MetricChart } from "@kansoku-ui/charts"
+import { bucketGrain, type MetricResult } from "@kansoku-ui/api"
+import { ErrorState, formatValue, MetricChart } from "@kansoku-ui/charts"
 import { Card, CardContent, CardHeader, CardTitle } from "@kansoku-ui/ui/components/card"
 import { Skeleton } from "@kansoku-ui/ui/components/skeleton"
 import { ToggleGroup, ToggleGroupItem } from "@kansoku-ui/ui/components/toggle-group"
@@ -7,7 +7,7 @@ import { useMemo } from "react"
 
 import { useOpenInExplorer } from "@/features/overview/open-in-explorer"
 
-import { type ReportFigure, WEB_FIGURES, wholeNumber } from "./figures"
+import { type ReportFigure, WEB_FIGURES } from "./figures"
 import { BlockedNotice, OpenInExplorerButton, useAnswers } from "./headline-strip"
 import { useReportNavigate } from "./period-control"
 import { useReport } from "./report-context"
@@ -23,19 +23,19 @@ const MEASURES: { id: ReportMeasure; label: string }[] = [
 const figureOf = (measure: ReportMeasure) =>
   WEB_FIGURES.find((figure) => figure.id === measure) as ReportFigure
 
-/** "15K total in this period · 14.2K the period before"; visitors are a daily average. */
+/**
+ * "15K total in this period · 14.2K the period before", from the figure's own headline, so the
+ * visitors are each counted once over the period, as on their tile.
+ */
 function subtitle(
   figure: ReportFigure,
-  current: MetricResult | null,
-  previous: MetricResult | null,
+  current: MetricResult[] | null | undefined,
+  previous: MetricResult[] | null | undefined,
 ): string | null {
   if (!current) return null
-  const how = figure.id === "visitors" ? "average" : "sum"
-  const value = (result: MetricResult) => {
-    const reduced = headlineOf(result, { statAggregate: how })
-    return formatValue(how === "average" ? wholeNumber(reduced) : reduced, figure.valueKind)
-  }
-  const reduction = how === "average" ? "daily average" : "total"
+  const value = (results: MetricResult[]) =>
+    formatValue(figure.combine(results).headline, figure.valueKind)
+  const reduction = figure.id === "visitors" ? "visitors" : "total"
   const now = `${value(current)} ${reduction} in this period`
   return previous ? `${now} · ${value(previous)} the period before` : now
 }
@@ -63,21 +63,21 @@ export function MainChart() {
     () => applyFilters(figure.population, report.filters),
     [figure, report.filters],
   )
-  // The figure's first query is the measure itself, as its tile draws it.
+  // The figure's first query is the measure itself, as its tile draws it; the others give its
+  // headline for the subtitle, the same answers its tile asks for.
   const { current: period, previous: before, grain } = report
-  const query = useMemo(() => {
-    const first = figure.queries(period, filters, grain)[0]
-    return first && scopeQuery(first)
-  }, [figure, period, filters, grain])
-  const earlier = useMemo(() => {
-    const first = figure.queries(before, filters, grain)[0]
-    return first && scopeQuery(first)
-  }, [figure, before, filters, grain])
-  const current = useAnswers(
-    useMemo(() => (blocked.length || !query ? [] : [query]), [blocked, query]),
+  const queries = useMemo(
+    () => figure.queries(period, filters, grain).map(scopeQuery),
+    [figure, period, filters, grain],
   )
+  const earlierQueries = useMemo(
+    () => figure.queries(before, filters, grain).map(scopeQuery),
+    [figure, before, filters, grain],
+  )
+  const query = queries[0]
+  const current = useAnswers(useMemo(() => (blocked.length ? [] : queries), [blocked, queries]))
   const previous = useAnswers(
-    useMemo(() => (blocked.length || !earlier ? [] : [earlier]), [blocked, earlier]),
+    useMemo(() => (blocked.length ? [] : earlierQueries), [blocked, earlierQueries]),
   )
   const result = current.data?.[0] ?? null
   const prior = previous.data?.[0] ?? null
@@ -90,7 +90,7 @@ export function MainChart() {
           <CardTitle className="text-sm">{label}</CardTitle>
           {blocked.length === 0 ? (
             <p className="text-xs text-muted-foreground" data-testid="report-main-subtitle">
-              {subtitle(figure, result, prior) ?? " "}
+              {subtitle(figure, current.data, previous.data) ?? " "}
             </p>
           ) : null}
         </div>
@@ -137,7 +137,7 @@ export function MainChart() {
           <MetricChart
             result={result}
             kind="line"
-            grain={query?.timeGrain ?? report.grain}
+            grain={bucketGrain(query?.timeGrain) ?? report.grain}
             {...(query ? { query } : {})}
             height={280}
             options={{

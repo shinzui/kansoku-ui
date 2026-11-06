@@ -1,4 +1,10 @@
-import { type FilterGroup, type GroupBy, type MetricPoint, toSearch } from "@kansoku-ui/api"
+import {
+  bucketGrain,
+  type FilterGroup,
+  type GroupBy,
+  type MetricPoint,
+  toSearch,
+} from "@kansoku-ui/api"
 import {
   chartKind,
   COHORT_PART_KEY,
@@ -141,7 +147,9 @@ function PointSheet({ entityRef, close }: SheetProps) {
     <>
       <SheetHeader>
         <SheetTitle>Point</SheetTitle>
-        <SheetDescription>{formatBucket(point.bucket, query.timeGrain)}</SheetDescription>
+        <SheetDescription>
+          {formatBucket(point.bucket, bucketGrain(query.timeGrain))}
+        </SheetDescription>
       </SheetHeader>
       <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-2 px-4 text-sm">
         {Object.entries(point.group).map(([key, value]) => (

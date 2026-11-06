@@ -226,6 +226,7 @@ export function DefinitionForm({
                         { id: "day", label: "Day" },
                         { id: "week", label: "Week" },
                         { id: "month", label: "Month" },
+                        { id: "none", label: "Whole range" },
                       ]}
                       onChange={(grain) =>
                         set({

@@ -25,6 +25,7 @@ function shapedSeries(
             level: 1,
             integer: false,
             shape: (index) => between(1, 100, query.seed, "average", index),
+            wholeRange: "mean",
           },
           groups,
         )
@@ -33,6 +34,7 @@ function shapedSeries(
           {
             level: between(200, 4000, query.seed, "custom") * query.cohortScale,
             integer: aggregation !== "sum",
+            wholeRange: aggregation === "unique_count" ? "distinct" : "sum",
           },
           groups,
         )

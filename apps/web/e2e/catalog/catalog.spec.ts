@@ -3,7 +3,7 @@ import { expect, gotoShell, test } from "../shell/fixtures"
 test("lists the registered events, and search narrows them", async ({ page }) => {
   await gotoShell(page, "/events")
   const table = page.getByTestId("catalog-table")
-  await expect(table.getByRole("row")).toHaveCount(13)
+  await expect(table.getByRole("row")).toHaveCount(15)
   await page.getByLabel("Search events").fill("page")
   await expect(table.getByRole("row")).toHaveCount(3)
   await expect(table.getByRole("link", { name: "page_view" })).toBeVisible()

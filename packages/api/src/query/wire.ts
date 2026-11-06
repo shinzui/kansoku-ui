@@ -1,6 +1,7 @@
+import { isWholeRange } from "../wire/definition"
 import { filterGroupToJson } from "./filters"
 import type { MetricQuery } from "./model"
-import { ROUTE_CAPABILITIES } from "./model"
+import { acceptsWholeRange, ROUTE_CAPABILITIES } from "./model"
 
 function setText(params: URLSearchParams, key: string, value: string | undefined) {
   if (value !== undefined) params.set(key, value)
@@ -111,7 +112,9 @@ function appendRouteOptions(params: URLSearchParams, query: MetricQuery) {
 export function toWireParams(query: MetricQuery): URLSearchParams {
   const capabilities = ROUTE_CAPABILITIES[query.route]
   const params = new URLSearchParams({ from: query.from.toString(), to: query.to.toString() })
-  if (query.timeGrain && capabilities.grains.includes(query.timeGrain)) {
+  if (isWholeRange(query.timeGrain)) {
+    if (acceptsWholeRange(query)) params.set("timeGrain", query.timeGrain)
+  } else if (query.timeGrain && capabilities.grains.includes(query.timeGrain)) {
     params.set("timeGrain", query.timeGrain)
   }
   if (capabilities.groupBy && query.groupBy) params.set("groupBy", query.groupBy.join(","))

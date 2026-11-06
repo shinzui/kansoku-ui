@@ -2,10 +2,12 @@ import { type CalendarDate, parseDate } from "@internationalized/date"
 import {
   isClosedDayRoute,
   type MetricRoute,
+  type QueryGrain,
   type RangePresetId,
   rangePresets,
   type TimeGrain,
   todayUtc,
+  WHOLE_RANGE,
 } from "@kansoku-ui/api"
 import { Button } from "@kansoku-ui/ui/components/button"
 import { RangeCalendar } from "@kansoku-ui/ui/components/calendar"
@@ -23,7 +25,7 @@ import { SimpleSelect } from "./simple-select"
 export interface DateRangeValue {
   from: string
   to: string
-  timeGrain?: TimeGrain | undefined
+  timeGrain?: QueryGrain | undefined
 }
 
 const PRESET_IDS: readonly RangePresetId[] = [
@@ -72,12 +74,15 @@ export function DateRangeControl({
   value,
   onChange,
   window,
+  wholeRange = false,
 }: {
   route: MetricRoute
   value: DateRangeValue
   onChange: (value: DateRangeValue) => void
   /** The `users` window, which narrows the grains. */
   window?: string | undefined
+  /** Whether the query can total the whole range (`timeGrain=none`, kansoku's IR-4). */
+  wholeRange?: boolean | undefined
 }) {
   const closedDay = isClosedDayRoute(route)
   const today = useMemo(() => todayUtc(), [])
@@ -174,12 +179,15 @@ export function DateRangeControl({
         <SimpleSelect
           label="Time grain"
           value={value.timeGrain ?? "day"}
-          options={(["hour", "day", "week", "month"] as const).map((grain) => ({
-            id: grain,
-            label: GRAIN_LABELS[grain],
-            disabled: !grains.includes(grain),
-          }))}
-          onChange={(grain) => onChange({ ...value, timeGrain: grain as TimeGrain })}
+          options={[
+            ...(["hour", "day", "week", "month"] as const).map((grain) => ({
+              id: grain,
+              label: GRAIN_LABELS[grain],
+              disabled: !grains.includes(grain),
+            })),
+            { id: WHOLE_RANGE, label: "Whole range", disabled: !wholeRange },
+          ]}
+          onChange={(grain) => onChange({ ...value, timeGrain: grain as QueryGrain })}
         />
       ) : null}
     </div>

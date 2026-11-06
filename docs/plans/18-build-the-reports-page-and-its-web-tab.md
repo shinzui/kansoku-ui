@@ -22,6 +22,11 @@ provenance:
       at: 2026-11-06T15:25:50Z
       mode: "implement"
       note: "Milestones 1 to 3 implemented"
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-06T18:59:29Z
+      mode: "implement"
+      note: "M4 (IR-4): exact whole-range visitors and Visitors columns"
 ---
 
 # Build the Reports page and its Web tab
@@ -76,8 +81,17 @@ and tile-strip model, the exact weighted reduction, and the ranked table.
   `ranked-table-sources` gallery scenario is screenshotted in both themes; `bun run check`,
   `bun run test` (606 tests) and the whole Playwright suite pass. The real-session step was
   added to `apps/web/e2e/real/session.spec.ts` but not run here; it runs with the release gate.
-- [ ] M4 (gated on `mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-4`) — exact
-  visitors for the period and a Visitors column in every Web-tab table.
+- [x] M4 (gated on `mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-4`) — exact
+  visitors for the period and a Visitors column in every Web-tab table. Done 2026-11-06, against
+  the fake (kansoku delivered IR-4 as its plan 60, commit `a665ec1`, with `timeGrain=none` and
+  `bucket: null` points, the names the request proposed): the "Visitors" tile's value is in the
+  `GET /reports` HTML, equals the fake's whole-range answer and is below the sum of its daily
+  answers, and the main chart's subtitle says "<n> visitors in this period" (`web.spec.ts`); the
+  Top, Country, Device, Browser and OS views have a Visitors column; the explorer offers "Whole
+  range" where kansoku accepts it (a panel opened from Devices shows it selected, read in a
+  screenshot); `packages/api` and the fake have unit tests for the grain. `bun run check`,
+  `bun run test` and the whole fake-backed Playwright suite pass. The real-session comparison is
+  a new step in `apps/web/e2e/real/session.spec.ts` and runs at the release gate.
 
 
 ## Surprises & Discoveries
@@ -86,6 +100,20 @@ and tile-strip model, the exact weighted reduction, and the ranked table.
   share bar had no CSS at all (transparent, zero height) while every class it shared with the
   app worked. `packages/ui/src/styles/globals.css` now also lists `packages/charts/src`; the
   existing chart screenshots did not change. Recorded as FRIC-3 in `docs/friction-log/`.
+- 2026-11-06 (M4): kansoku accepts `timeGrain=none` on six routes (events, page-views, sessions,
+  acquisition, calendar users, and non-ratio custom metrics) and in saved simple definitions, so
+  the wire schema of a saved definition must accept `"none"` too, or one saved elsewhere would
+  break the saved-metrics list and key events. kansoku-ui's vendored event catalog went from
+  version 4 to 5 on the refresh (IR-8's `client_error` and `web_vital`).
+- 2026-11-06 (M4): with the extra whole-range queries, a test that ended while the segment page
+  was still asking its server functions left an aborted request, which the Start dev server
+  reports as an internal error and Vite replays to the next page as an overlay over what that
+  test clicks; a segment test failed in every `--repeat-each=3` run of the project but passed
+  alone. The Playwright dev server now runs without the overlay and the console fixture ignores
+  exactly that replayed message (FRIC-4 in `docs/friction-log/`).
+- 2026-11-06 (M4): the fake seeds each grouped query independently, so its Visitors column can
+  exceed Sessions on the same row and the rows can add up past the tile. Against a real kansoku a
+  row's visitors are at most its sessions. Read the fake's numbers for shape, not consistency.
 - The fake's vocabularies have at most six values per dimension, under the ranked table's
   default eight rows, so "Show all" could never appear in a browser test. The fake's `route`
   vocabulary in `packages/testing/src/fake/metrics/shared.ts` now has twelve pages (the first
@@ -104,6 +132,25 @@ and tile-strip model, the exact weighted reduction, and the ranked table.
   visitors column.
   Rationale: kansoku cannot count unique users over a range (IR-4); summing daily uniques would
   count a returning visitor once per day.
+  Date: 2026-11-06
+- Decision (M4, superseding the one above): the tile is "Visitors", headlined by
+  `/metrics/custom?events=page_view&aggregation=unique_count&timeGrain=none`, with the daily
+  answer kept as its first query (the sparkline and the main chart's line); the main chart's
+  subtitle now comes from the figure's own `combine`, so it says "<n> visitors in this period".
+  Rationale: the exact count is what the tile always meant; keeping the daily query first leaves
+  the main chart, which draws a figure's first query, unchanged.
+  Date: 2026-11-06
+- Decision: The whole range is a separate type, `QueryGrain = TimeGrain | "none"`, on queries
+  and saved definitions; `TimeGrain` stays the bucketing grains every chart formats, and
+  `bucketGrain()` converts. `ROUTE_CAPABILITIES[route].wholeRange` and `acceptsWholeRange(query)`
+  (calendar users only, no custom ratios) decide where it is sent.
+  Rationale: a chart that formats buckets can never receive "none" by accident; the type checker
+  found every place that had to decide.
+  Date: 2026-11-06
+- Decision: The Visitors column goes first in the Top, Country, Device, Browser and OS views and
+  is absent from Entry and Exit.
+  Rationale: Dataflare ranks by visitors, and the share bar should show people; kansoku's custom
+  route does not take `entry_page` or `exit_page` (sessions and acquisition only).
   Date: 2026-11-06
 - Decision: Bounce rate and session length over a period are weighted by sessions per bucket
   (`weightedReduce`), not averaged per bucket.
@@ -170,6 +217,15 @@ Interfaces and Dependencies, with one change: `RankedTable.rowHref` returns a pa
 What remains: M4 is gated on `mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-4`
 (still `proposed`); the new real-session step for `/reports` has not yet been run against a real
 kansoku and belongs to the MasterPlan's release gate.
+
+2026-11-06, M4 complete. Kansoku delivered IR-4 the same day; the Visitors tile now counts each
+person once over the period, every Web-tab table except Entry and Exit has a Visitors column,
+and the whole range is part of the query model (`QueryGrain`), the fake and the explorer. Only
+the real-session comparison remains, at the MasterPlan's release gate.
+
+Friction recorded under M4: FRIC-4 (the Start dev server replays a closed page's aborted request
+as an error on the next page) — worked around in the Playwright dev server and the console
+fixture; left `logged`, since the root cause in the dev server is not established.
 
 Lessons. Read the page, not only the tests: the first screenshots showed tile titles colliding
 with the explorer button, a daily average with stray decimals, and a share bar that rendered

@@ -1,5 +1,5 @@
 import { type FilterGroup, type MetricQuerySearch, metricQuerySearchSchema } from "@kansoku-ui/api"
-import type { TimeGrain } from "@kansoku-ui/api"
+import type { QueryGrain } from "@kansoku-ui/api"
 
 import { type DefinitionFormValue, emptyComponent, emptyDefinition } from "./definition-schemas"
 
@@ -51,7 +51,7 @@ export function definitionFromQuery(query: MetricQuerySearch): FromQuery {
     dropped.push(`Grouping by ${dimension}: ${COHORT_REASON}.`)
     return false
   })
-  const grain: TimeGrain | "" = query.timeGrain ?? ""
+  const grain: QueryGrain | "" = query.timeGrain ?? ""
   const simple = (
     fields: Partial<
       Pick<DefinitionFormValue, "eventNames" | "aggregation" | "aggregationProperty">

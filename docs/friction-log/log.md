@@ -1,6 +1,7 @@
 # Bundle Update Log
 
 ## 2026-11-06
+* **Addition**: FRIC-4 records detour tooling friction with mori://TanStack/router: The Start dev server replays a closed page's aborted request as an error on the next page
 * **Update**: FRIC-3 resolved: Resolved in EP-18: the chart package is scanned, and the rule is recorded in ADR-6
 * **Addition**: FRIC-3 records detour tooling friction with mori://shinzui/kansoku-ui: Tailwind does not scan the chart package, so its own classes are silently dropped
 

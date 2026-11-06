@@ -56,6 +56,30 @@ const grouped = (period: Period, filters: FilterGroup[], dimension: Dimension) =
   filters,
 })
 
+/**
+ * People who viewed a page, each counted once over the whole period (kansoku's `timeGrain=none`,
+ * IR-4), per row. Someone in two rows (two browsers, two pages) is counted in each, so the column
+ * does not add up to the Visitors tile.
+ */
+export const VISITORS_COLUMN: BreakdownColumn = {
+  label: "Visitors",
+  valueKind: "count",
+  population: "event",
+  queries: (period, filters, dimension) => [
+    {
+      route: "custom",
+      events: ["page_view"],
+      aggregation: "unique_count",
+      ...period,
+      timeGrain: "none",
+      groupBy: [dimension],
+      filters,
+    },
+  ],
+  // Already one point per row for the whole period.
+  reduce: ([visitors]) => visitors ?? EMPTY,
+}
+
 export const SESSIONS_COLUMN: BreakdownColumn = {
   label: "Sessions",
   valueKind: "count",
@@ -147,7 +171,7 @@ export const WEB_BREAKDOWNS: readonly Breakdown[] = [
         label: "Top",
         dimension: "route",
         valueHeader: "Page",
-        columns: [PAGE_VIEWS_COLUMN],
+        columns: [VISITORS_COLUMN, PAGE_VIEWS_COLUMN],
       },
       {
         id: "entry",
@@ -175,7 +199,7 @@ export const WEB_BREAKDOWNS: readonly Breakdown[] = [
         label: "Country",
         dimension: "country_code",
         valueHeader: "Country",
-        columns: [SESSIONS_COLUMN, PAGE_VIEWS_COLUMN],
+        columns: [VISITORS_COLUMN, SESSIONS_COLUMN, PAGE_VIEWS_COLUMN],
         allNullNotice: "No country data: the kansoku operator has not enabled the country lookup.",
       },
     ],
@@ -190,21 +214,21 @@ export const WEB_BREAKDOWNS: readonly Breakdown[] = [
         label: "Device",
         dimension: "device_class",
         valueHeader: "Device",
-        columns: [SESSIONS_COLUMN, PAGE_VIEWS_COLUMN],
+        columns: [VISITORS_COLUMN, SESSIONS_COLUMN, PAGE_VIEWS_COLUMN],
       },
       {
         id: "browser",
         label: "Browser",
         dimension: "browser_family",
         valueHeader: "Browser",
-        columns: [SESSIONS_COLUMN, PAGE_VIEWS_COLUMN],
+        columns: [VISITORS_COLUMN, SESSIONS_COLUMN, PAGE_VIEWS_COLUMN],
       },
       {
         id: "os",
         label: "OS",
         dimension: "os_family",
         valueHeader: "OS",
-        columns: [SESSIONS_COLUMN, PAGE_VIEWS_COLUMN],
+        columns: [VISITORS_COLUMN, SESSIONS_COLUMN, PAGE_VIEWS_COLUMN],
       },
     ],
   },

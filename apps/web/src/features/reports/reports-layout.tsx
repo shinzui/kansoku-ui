@@ -95,9 +95,10 @@ function Explanation() {
         of the same length just before it.
       </p>
       <p>
-        <strong className="font-medium">Visitors</strong> are unique people who viewed a page.
-        kansoku counts them per day, so the tile shows a daily average until it can count them over
-        a whole period.
+        <strong className="font-medium">Visitors</strong> are unique people who viewed a page, each
+        counted once over the whole period however many days they came back; the sparkline shows
+        them per day. A table&apos;s Visitors column counts them the same way per row, so a person
+        who used two browsers is in both rows.
       </p>
       <p>
         <strong className="font-medium">Sessions</strong> are visits that started in the period.{" "}

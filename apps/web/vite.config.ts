@@ -23,7 +23,15 @@ function gitCommit(): string {
 }
 
 export default defineConfig(({ command }) => ({
-  server: { port: 3000, strictPort: true },
+  server: {
+    port: 3000,
+    strictPort: true,
+    // Under Playwright (which sets VITE_HIDE_DEVTOOLS), a test that closes its page while server
+    // functions are still answering leaves an "aborted" request error, which Vite replays as an
+    // overlay on the next test's page, over whatever that test clicks. Errors that matter still
+    // fail tests: the page does not render, or the console fixture sees them.
+    hmr: { overlay: process.env.VITE_HIDE_DEVTOOLS !== "1" },
+  },
   resolve: { tsconfigPaths: true },
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),

@@ -306,10 +306,12 @@ EP-20's ungated milestones M1 and M2 were accepted on 2026-11-06: the Marketing 
 every Reports table, and "Filter all reports"; ADR-9 records the segment rule. Every child's
 ungated work is complete; what remains is gated on kansoku and on the release gate below.
 
-Request-gated milestones (kansoku status at 16:40Z on 2026-11-06: IR-4, IR-5 and IR-6
-`accepted`; IR-9 `completed`; kansoku writes a delivered request as `completed`):
+Request-gated milestones. Kansoku's request files still read IR-4, IR-5 and IR-6 `accepted` and
+IR-9 `completed`, but kansoku delivered all four on 2026-11-06 (its plans 60, 56, 58 and 59 are
+complete, at `c77ebba`), with the parameter names the requests proposed, so every gate is open:
 
-- EP-18 — IR-4, exact visitors. Not started.
+- EP-18 — IR-4, exact visitors: accepted 2026-11-06 as EP-18's M4, against the fake (the
+  whole-range grain is `QueryGrain`'s `none` in `packages/api`, the fake and the explorer).
 - EP-19 — IR-5, key-event tiles under acquisition filters (also needs EP-20's IR-5 milestone).
   Not started.
 - EP-20 — IR-4 Visitors columns, IR-5 conversion columns, IR-6 AI assistants label: not

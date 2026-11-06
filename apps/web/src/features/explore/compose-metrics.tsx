@@ -1,5 +1,7 @@
 import {
+  acceptsWholeRange,
   fromSearch,
+  isWholeRange,
   type MetricQuery,
   metricQuerySearchSchema,
   type MetricRoute,
@@ -137,7 +139,9 @@ export function whyNotVariant(
 ): string | null {
   const grain = state.timeGrain ?? "day"
   const label = labelOfVariant(variant)
-  if (!grainsFor(variant.route, variant.window).includes(grain)) {
+  if (isWholeRange(grain)) {
+    if (!acceptsWholeRange(variant)) return `${label} cannot total the whole range.`
+  } else if (!grainsFor(variant.route, variant.window).includes(grain)) {
     return `${label} cannot be drawn at the ${grain} grain.`
   }
   const base = variantOfState(state as unknown as Record<string, unknown>)
@@ -171,7 +175,9 @@ export function firstDistinctVariant(
 function routesFor(state: MetricTabState): CoveredRoute[] {
   const grain = state.timeGrain ?? "day"
   return COVERED_ROUTES.filter(
-    (route) => !NOT_ADDABLE.has(route) && grainsFor(route).includes(grain),
+    (route) =>
+      !NOT_ADDABLE.has(route) &&
+      (isWholeRange(grain) ? acceptsWholeRange({ route }) : grainsFor(route).includes(grain)),
   )
 }
 

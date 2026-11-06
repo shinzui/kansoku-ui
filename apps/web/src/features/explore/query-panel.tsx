@@ -1,9 +1,10 @@
 import {
   acceptsSessionDimensions,
+  acceptsWholeRange,
   type FilterGroup,
   isSessionDimension,
+  isWholeRange,
   type MetricQuery,
-  type TimeGrain,
   todayUtc,
 } from "@kansoku-ui/api"
 import { Button } from "@kansoku-ui/ui/components/button"
@@ -53,7 +54,10 @@ export function stateForRoute(state: MetricTabState, route: CoveredRoute): Metri
   const closedDay = route === "users" || route === "stickiness" || route === "lifecycle"
   const to = closedDay && state.to > today ? today : state.to
   const timeGrain =
-    state.timeGrain && grains.includes(state.timeGrain)
+    state.timeGrain &&
+    (isWholeRange(state.timeGrain)
+      ? acceptsWholeRange({ route })
+      : grains.includes(state.timeGrain))
       ? state.timeGrain
       : grains.length === 0
         ? undefined
@@ -304,13 +308,14 @@ export function QueryPanel({
       <DateRangeControl
         route={state.route}
         window={window}
+        wholeRange={acceptsWholeRange(state)}
         value={{ from: state.from, to: state.to, timeGrain: state.timeGrain }}
         onChange={({ from, to, timeGrain }) =>
           onChange({
             ...state,
             from,
             to,
-            ...(timeGrain ? { timeGrain: timeGrain as TimeGrain } : {}),
+            ...(timeGrain ? { timeGrain } : {}),
           } as MetricTabState)
         }
       />

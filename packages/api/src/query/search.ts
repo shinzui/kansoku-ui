@@ -1,7 +1,7 @@
 import { CalendarDate, parseDate } from "@internationalized/date"
 import { z } from "zod"
 
-import { aggregation, metricFilterTerm, timeGrain } from "../wire"
+import { aggregation, metricFilterTerm, queryGrain } from "../wire"
 import { type Dimension, isDimension } from "./dimensions"
 import type { GroupBy, MetricQuery } from "./model"
 
@@ -25,7 +25,7 @@ const dimension = z.custom<Dimension>(
 const common = z.object({
   from: calendarDateText,
   to: calendarDateText,
-  timeGrain: timeGrain.optional(),
+  timeGrain: queryGrain.optional(),
   groupBy: z.array(dimension).min(1).max(2).optional(),
   filters: z.array(z.object({ terms: z.array(metricFilterTerm).min(1) })).default([]),
 })

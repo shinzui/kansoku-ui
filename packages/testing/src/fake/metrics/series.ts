@@ -1,3 +1,6 @@
+import { WHOLE_RANGE } from "@kansoku-ui/api"
+
+import { badRequest } from "../problems"
 import { enumParam, type ParsedQuery } from "../query"
 import { between, rng } from "../seed"
 import {
@@ -39,7 +42,13 @@ export function organizations(query: ParsedQuery): Answer {
 export function users(query: ParsedQuery): Answer {
   const window = enumParam(query, "window", ["calendar", "rolling7", "rolling30"], "calendar")
   const factor = window === "rolling7" ? 4 : window === "rolling30" ? 12 : 1
-  return { metric: "users", points: seriesPoints(query, { level: level(query, 30, 180) * factor }) }
+  if (window !== "calendar" && query.timeGrain === WHOLE_RANGE) {
+    throw badRequest("invalid_query_parameter", "timeGrain=none requires window=calendar")
+  }
+  return {
+    metric: "users",
+    points: seriesPoints(query, { level: level(query, 30, 180) * factor, wholeRange: "distinct" }),
+  }
 }
 
 export function sessions(query: ParsedQuery): Answer {
@@ -56,6 +65,7 @@ export function sessions(query: ParsedQuery): Answer {
   const points = seriesPoints(query, {
     level: 1,
     integer: false,
+    wholeRange: "mean",
     // Groups differ, or a chart comparing them would have nothing to show; an ungrouped answer
     // has one group, whose values stay exactly what they were.
     shape: (index, _bucket, groupIndex) =>
@@ -79,7 +89,7 @@ export function acquisition(query: ParsedQuery): Answer {
   const scale = measure === "users" ? 0.7 : 1
   const points = seriesPoints(
     query,
-    { level: level(query, 100, 800) * scale },
+    { level: level(query, 100, 800) * scale, wholeRange: measure === "users" ? "distinct" : "sum" },
     groupsOf(query, groupBy),
   )
   return { metric: "acquisition", points }

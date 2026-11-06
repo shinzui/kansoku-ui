@@ -253,6 +253,14 @@ describe("DateRangeControl", () => {
     expect(screen.getByTestId("range-summary").textContent).toBe("Jul 1 – Jul 31, 2026")
   })
 
+  it("names the whole range as a grain", () => {
+    const value = { from: "2026-07-01", to: "2026-08-01", timeGrain: "none" as const }
+    render(
+      withClient(<DateRangeControl route="users" value={value} onChange={vi.fn()} wholeRange />),
+    )
+    expect(screen.getByRole("button", { name: /Time grain/ }).textContent).toContain("Whole range")
+  })
+
   it("hides the grain for a route that takes none", () => {
     const value = { from: "2026-07-01", to: "2026-08-01" }
     render(withClient(<DateRangeControl route="conversion" value={value} onChange={vi.fn()} />))

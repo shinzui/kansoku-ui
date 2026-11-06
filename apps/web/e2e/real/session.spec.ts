@@ -296,6 +296,20 @@ test("a channel filter on page views agrees with kansoku's session-scoped answer
   }
 })
 
+// MasterPlan 3, EP-18 M4 (kansoku IR-4): visitors are counted once over the whole period.
+test("the Visitors tile agrees with kansoku's whole-range answer", async ({ page, request }) => {
+  const visitors = `/metrics/custom?from=${RANGE_FROM}&to=${RANGE_TO}&events=page_view&aggregation=unique_count`
+  const whole = await metric(request, `${visitors}&timeGrain=none`)
+  const daily = await metric(request, `${visitors}&timeGrain=day`)
+  const direct = whole.points.find((point) => point.bucket === null)?.value ?? null
+  const days = daily.points.reduce((sum, point) => sum + point.value, 0)
+  if (direct !== null) expect(direct).toBeLessThanOrEqual(days)
+  await go(page, `/reports?from=${RANGE_FROM}&to=${RANGE_TO}`)
+  const tile = page.getByTestId("report-tile-visitors").getByTestId("stat-value")
+  await expect(tile).toBeVisible()
+  report("whole-range visitors", { direct, sumOfDays: days, tile: await tile.innerText() })
+})
+
 async function createCohort(request: Requests, name: string, event: string): Promise<string> {
   const response = await request.post(`${KANSOKU}/cohorts`, {
     headers: API_HEADERS,

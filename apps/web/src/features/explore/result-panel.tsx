@@ -1,5 +1,5 @@
 import type { MetricQuery, MetricResult, TimeGrain } from "@kansoku-ui/api"
-import { KansokuError, toSearch } from "@kansoku-ui/api"
+import { bucketGrain, KansokuError, toSearch } from "@kansoku-ui/api"
 import {
   type ChartKind,
   COHORT_PART_KEY,
@@ -190,7 +190,7 @@ export function ResultPanel({
   })
   const route = isCoveredRoute(state.route) ? state.route : "events"
   const label = routeCapabilities[route].label
-  const grain = query.timeGrain as TimeGrain | undefined
+  const grain = bucketGrain(query.timeGrain)
 
   const comparesCohorts = result !== undefined && partKeyOf(result) === COHORT_PART_KEY
   const comparesMetrics = result !== undefined && partKeyOf(result) === METRIC_PART_KEY
@@ -203,7 +203,7 @@ export function ResultPanel({
               {
                 valueKind: part.valueKind,
                 reduction: part.reduction,
-                axisLabel: `${part.label} (${reductionLabel(part.reduction, part.query.timeGrain)})`,
+                axisLabel: `${part.label} (${reductionLabel(part.reduction, bucketGrain(part.query.timeGrain))})`,
               },
             ]),
           )

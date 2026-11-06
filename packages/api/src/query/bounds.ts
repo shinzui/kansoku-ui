@@ -17,9 +17,15 @@ import {
   MAX_RETENTION_DAY,
   MAX_RETENTION_OFFSETS,
 } from "../limits"
+import { isWholeRange } from "../wire/definition"
 import { isDimension } from "./dimensions"
 import { type FilterGroup, type FilterTerm, filterGroupToJson } from "./filters"
-import { type FunnelOptions, type MetricQuery, ROUTE_CAPABILITIES } from "./model"
+import {
+  acceptsWholeRange,
+  type FunnelOptions,
+  type MetricQuery,
+  ROUTE_CAPABILITIES,
+} from "./model"
 
 export interface BoundsProblem {
   field: string
@@ -134,6 +140,12 @@ function checkRange(query: MetricQuery, today: CalendarDate, problems: BoundsPro
 function checkGrain(query: MetricQuery, problems: BoundsProblem[]) {
   const { grains } = ROUTE_CAPABILITIES[query.route]
   if (!query.timeGrain) return
+  if (isWholeRange(query.timeGrain)) {
+    if (!acceptsWholeRange(query)) {
+      problems.push({ field: "timeGrain", message: "This metric cannot total the whole range." })
+    }
+    return
+  }
   if (grains.length === 0) {
     problems.push({ field: "timeGrain", message: "This metric takes no time grain." })
   } else if (!grains.includes(query.timeGrain)) {
