@@ -1,0 +1,340 @@
+---
+id: 20
+slug: build-the-marketing-tab-and-the-segment-drill-down-page
+title: "Build the Marketing tab and the segment drill-down page"
+kind: exec-plan
+created_at: 2026-11-06T03:24:39Z
+intention: "intention_01m6qe47bnetnv1vk9e30w358x"
+master_plan: "docs/masterplans/3-build-the-reports-page.md"
+provenance:
+  created_by:
+    model: "claude-opus-5-5"
+    harness: "claude-code"
+    at: 2026-11-06T03:24:39Z
+---
+
+# Build the Marketing tab and the segment drill-down page
+
+This ExecPlan is a living document. The sections Progress, Surprises & Discoveries,
+Decision Log, and Outcomes & Retrospective must be kept up to date as work proceeds.
+If durable project context changes, update or create ADRs in docs/adr/ in the same change.
+Record friction met while implementing in the friction-log bundle as it occurs (see FRICTION.md).
+
+
+## Purpose / Big Picture
+
+After this plan, the Reports page has a **Marketing** tab that answers "where do our visitors
+come from, and how do those visits behave?": a ranked table of first-touch channels (organic
+search, direct, referral, email, …) and a ranked table of sources that switches between
+referrer, UTM source, UTM medium, UTM campaign and landing page, each row with its sessions,
+bounce rate and session length. Every row of every Reports table, on both tabs, opens a
+**segment page** about that one value (for example the referrer `news.ycombinator.com`, the
+page `/pricing` or the device class `mobile`), which shows the same headline tiles and
+breakdowns restricted to it, and a **Filter all reports** button that adds the value as a
+report filter.
+
+To see it working: start the fake kansoku and the app, open `/reports/marketing`, click the
+"Organic search" row, read the segment page (sessions, bounce rate, entry pages, devices and
+countries for visits that arrived from search), then click "Filter all reports" and land on the
+Marketing tab with a "Channel: Organic search" chip.
+
+This plan is a child of `docs/masterplans/3-build-the-reports-page.md`. It needs the Reports
+page, its search and scope model, and its ranked table from
+`docs/plans/18-build-the-reports-page-and-its-web-tab.md` (milestone M3).
+
+
+## Progress
+
+- [ ] M1 — The Marketing tab with the Channels and Sources tables.
+- [ ] M2 — Row links to the segment page on every Reports table, the segment page, and "Filter
+  all reports".
+- [ ] M3 (gated on `mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-4` and plan
+  18's M4) — a Visitors column in the Channels and Sources tables.
+- [ ] M4 (gated on `mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-5` and plan
+  19's M1) — Converted and Rate columns, and the conversion measure in `packages/api` and the
+  fake.
+- [ ] M5 (gated on `mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-6`) — the
+  "AI assistants" channel.
+
+
+## Surprises & Discoveries
+
+(None yet.)
+
+
+## Decision Log
+
+- Decision: The channel and source tables count sessions (from `/metrics/sessions` grouped by the
+  acquisition dimension), not visitors, until IR-4 lands.
+  Rationale: acquisition users per bucket cannot be summed over a period without counting a
+  returning visitor once per bucket; sessions can, and kansoku's guide states that session counts
+  and acquisition's sessions measure agree.
+  Date: 2026-11-06
+- Decision: The segment page applies its value as one more report filter and reuses the
+  headline figures and every breakdown except the one grouped by its own dimension; the
+  filter-scope rule hides what kansoku cannot answer for that kind of value.
+  Rationale: one generic page for every dimension, honest by construction, rather than a
+  hand-built page per dimension kind.
+  Date: 2026-11-06
+
+
+## Outcomes & Retrospective
+
+(To be filled during and after implementation.)
+
+
+## Context and Orientation
+
+**The repository** is a Bun workspace: `apps/web` (TanStack Start application; routes in
+`apps/web/src/routes/`, features in `apps/web/src/features/`), `packages/api`
+(`@kansoku-ui/api`: query model, wire schemas), `packages/charts` (`@kansoku-ui/charts`: all
+drawing of kansoku answers), `packages/ui` (`@kansoku-ui/ui`: components) and `packages/testing`
+(a deterministic fake kansoku that development and every test use). The application's server
+is the only caller of kansoku (ADR-1); figures are TanStack Query options from `metricQuery` in
+`apps/web/src/lib/queries.ts`.
+
+**Acquisition in kansoku** (`../kansoku/docs/guides/web-enrichment.md` and the "Session
+measures" section of `../kansoku/docs/guides/query-metrics.md`). Kansoku classifies every web
+event at ingestion: browser, OS, device class, optional country, and a **channel** computed from
+UTM tags and the referrer (`email`, `paid_social`, `paid_search`, `other_campaign`,
+`organic_search`, `organic_social`, `referral`, `other`, `direct`). A **session** is a visit
+(the producer's session id within one source service); its attributes, including channel,
+`referrer_host`, the `utm_*` tags and `entry_page`, come from its first page view. This is
+**first-touch attribution**: a visit belongs to the source of its first page. `/metrics/sessions`
+counts sessions (`measure=count`, additive across buckets), their bounce rate
+(`measure=bounce_rate`) and average observed duration (`measure=average_duration_seconds`),
+grouped by up to two such dimensions; filters on this route select whole sessions by those
+first-touch attributes. Filters on `page-views`, `users` and `custom` select each event by its
+own attributes, so an acquisition filter there would select only landing pages.
+
+**What plan 18 provides** (`docs/plans/18-build-the-reports-page-and-its-web-tab.md`), all under
+`apps/web/src/features/reports/` unless noted:
+
+- `search.ts`: `reportSearchSchema` (`from`, `to`, `filter` — an array of `{dimension, value}`
+  with `value: string | null` — and `measure`), `ReportFilter`, `ReportDimension`,
+  `REPORT_DIMENSIONS` (label and kind: `acquisition`, `visit` or `page`), `resolvePeriod`,
+  `grainFor`, and `valueLabel(dimension, value)` (readable channel names, "Unknown"/"None" for
+  null).
+- `scope.ts`: `Population` (`session`, `event`, `both`, and `conversion` once plan 19 lands),
+  `honours(population, dimension)`, `applyFilters(population, filters)`. Acquisition dimensions
+  are honoured only by `session`, visit dimensions by every population except `conversion`, and
+  `route` only by `event`.
+- `figures.ts` (`ReportFigure`, `WEB_FIGURES`) and `headline-strip.tsx` (`HeadlineStrip`).
+- `breakdowns.ts` (`Breakdown`: title, icon, views each with a dimension and columns; a column
+  has a label, value kind, population and queries, reduced over the period) and
+  `breakdown-panel.tsx` (`BreakdownPanel({breakdown, ...})`, which drops columns the filters
+  block and names them, and offers "Open in explorer").
+- `reports-layout.tsx` (header, period control, tab links, filter chips, right sidebar) and the
+  routes `apps/web/src/routes/_shell/reports.tsx` and `apps/web/src/routes/_shell/reports/index.tsx`
+  (the Web tab, `web-tab.tsx`, whose loader prefetches the headline queries on the server).
+- `@kansoku-ui/charts`: `RankedTable` with an optional `rowHref(value)` returning link props;
+  `weightedReduceByGroup(rate, weight)` for exact bounce rate and session length per row.
+- `apps/web/src/lib/links.ts`: `links.reports(search?)`.
+- The filter-scope ADR in `docs/adr/` ("Report filters apply only where kansoku honours them").
+
+**What plan 19 provides, if it has landed** (`docs/plans/19-mark-key-events-and-show-their-conversion-on-the-reports-page.md`):
+`KeyEventTiles()` in `apps/web/src/features/reports/key-events/key-event-tiles.tsx` and
+`useKeyEvents()` in `apps/web/src/features/reports/key-events/use-key-events.ts`. Check whether
+those files exist before M1's last step and before M4.
+
+**Tests**: unit tests with Vitest beside the code; browser tests with Playwright in
+`apps/web/e2e/reports/` (project `reports`, created by plan 18), using `test`, `expect`,
+`gotoShell`, `resetFake` and `FAKE` from `apps/web/e2e/shell/fixtures.ts`. The fake answers any
+grouping from a fixed vocabulary per dimension
+(`packages/testing/src/fake/metrics/shared.ts`, `VOCABULARY`), for example `channel` →
+`direct`, `organic_search`, `paid_search`, `referral`, `organic_social`, `email`, and
+`referrer_host` → `google.com`, `twitter.com`, `news.ycombinator.com`, `github.com`, `null`.
+
+**ADRs**: [ADR-2](../adr/0002-the-shell-owns-layout-sheets-and-the-tab-workspace.md) (routed
+pages in the shell; state in the URL), [ADR-3](../adr/0003-metricchart-is-the-single-chart-boundary.md)
+(drawing only through `@kansoku-ui/charts`; absent values stay absent),
+[ADR-7](../adr/0007-what-the-ui-deliberately-does-not-do.md) (no kansoku endpoint changes: the
+missing figures become requests, already filed as IR-4 to IR-6),
+[ADR-8](../adr/0008-a-chart-may-combine-several-aggregate-answers.md) (a table joins at most
+eight answers), and plan 18's filter-scope ADR. Cross-repository:
+`mori://shinzui/kansoku/okf/adrs/concepts/ADR-13` (server enrichment and first-touch acquisition)
+and `mori://shinzui/kansoku/okf/adrs/concepts/ADR-12` (whole retained web sessions).
+
+
+## Plan of Work
+
+### Milestone 1: the Marketing tab
+
+Add `apps/web/src/features/reports/marketing-tab.tsx` and the route
+`apps/web/src/routes/_shell/reports/marketing.tsx`, whose loader prefetches the headline queries
+on the server as the Web tab's does. Add "Marketing" to the tab links in `reports-layout.tsx`
+with the description "Where visits come from, and how visits from each source behave," and add
+`links.reportsMarketing(search?)` to `apps/web/src/lib/links.ts`. Tab links keep the current
+`from`, `to` and `filter`.
+
+In `breakdowns.ts` add the acquisition breakdowns. Each column groups `/metrics/sessions` by the
+view's dimension at grain `month` and reduces over the period: **Sessions** (`measure=count`,
+summed), **Bounce rate** (`bounce_rate` weighted by `count` with `weightedReduceByGroup`) and
+**Session length** (`average_duration_seconds` weighted the same way, value kind `seconds`). That
+is three answers per view, within ADR-8's limit. Population `session` for all three.
+
+- **Channels**: one view grouped by `channel`, subtitle "Visits by where their first page came
+  from". Values through `valueLabel`.
+- **Sources**: views "Referrer" (`referrer_host`, null shown as "Direct / none"), "UTM source",
+  "UTM medium", "UTM campaign" and "Landing page" (`entry_page`), subtitle "Click a row for its
+  report".
+
+The tab renders `HeadlineStrip` with `WEB_FIGURES`, then (if
+`apps/web/src/features/reports/key-events/key-event-tiles.tsx` exists) `KeyEventTiles`, then the
+two panels side by side (`grid-cols-1 xl:grid-cols-2`). If plan 19 has not landed, leave a note
+in this plan's Progress that plan 19 adds the tiles here.
+
+Acceptance for M1: `/reports/marketing` shows the tab selected, the headline tiles, a Channels
+table with "Organic search" and its bounce rate as a percentage, and a Sources table whose view
+toggle changes the first column's header; switching tabs keeps the period in the URL.
+
+### Milestone 2: the segment page
+
+Add `apps/web/src/features/reports/segment.ts` with the segment search schema: the report search
+plus `dimension` (a `ReportDimension`), `value` (`string | null`) and `tab` (`web` or
+`marketing`, the tab to return to). Add `links.reportSegment({dimension, value, tab, search})`.
+
+Pass `rowHref` to `RankedTable` from `BreakdownPanel` for every breakdown on both tabs, linking to
+the segment page with the row's dimension and value and the current period and filters. A row
+for the value `other` produced by folding (if any) has no link.
+
+Add the route `apps/web/src/routes/_shell/reports/segment.tsx` and
+`apps/web/src/features/reports/segment-page.tsx`. The page:
+
+- Header: a back link to the origin tab, the title `valueLabel(dimension, value)`, the subtitle
+  `"<Dimension label> · <what this selects>"`, where what it selects comes from the dimension's
+  kind: acquisition → "visits whose first page came from here", visit → "visits on this
+  <device/browser/OS/country>", page (`route`) → "views of this page".
+- Actions: **Filter all reports** navigates to the origin tab with the current filters plus
+  `{dimension, value}` (replacing an existing filter on the same dimension); **Open in
+  explorer** opens the sessions count (or, for `route`, page views) over the period with the
+  segment filter, kind `line`.
+- Body: the segment's value is appended to the report filters for everything on the page.
+  `HeadlineStrip` with `WEB_FIGURES` (the scope rule blocks, for example, page views on an
+  acquisition segment and sessions on a page segment, and the blocked tiles say why), the main
+  chart from plan 18 with the same rule, then every breakdown from the Web and Marketing tabs
+  except those whose views are all grouped by the segment's own dimension (a view grouped by it
+  is dropped from a multi-view breakdown). A panel whose every column is blocked is omitted.
+- Right sidebar: what the page can and cannot show, including that kansoku cannot yet list the
+  pages viewed during visits from a source (it filters page views by each view's own request);
+  name this as a known gap without an improvement request.
+
+Acceptance for M2: clicking "Organic search" in the Channels table opens
+`/reports/segment?dimension=channel&value=organic_search&tab=marketing…`; the Sessions and
+Bounce rate tiles show values and the Page views tile is blocked; the page has Entry pages,
+Devices and Countries panels and no Channels panel; "Filter all reports" lands on
+`/reports/marketing` with the chip "Channel: Organic search"; clicking `/pricing` in the Web tab's
+Top pages opens a segment page whose Page views tile has a value and whose Sessions tile is
+blocked; a referrer row whose value is null opens a segment page titled "Direct / none".
+
+### Milestone 3 (gated on IR-4): visitors per source
+
+Start only after kansoku has implemented
+`../kansoku/docs/improvement-requests/count-unique-users-over-a-whole-range.md` and plan 18's M4
+has added the whole-range grain to `packages/api` and the fake. Add a **Visitors** column first
+in the Channels and Sources tables: `/metrics/acquisition` `measure=users` grouped by the view's
+dimension at the whole-range grain, population `session`. Put it first so the share bar shows
+visitors.
+
+Acceptance for M3: the tables have a Visitors column whose values are at most the sessions on the
+same row.
+
+### Milestone 4 (gated on IR-5): conversions per source
+
+Start only after kansoku has implemented
+`../kansoku/docs/improvement-requests/attribute-conversions-to-first-touch-acquisition.md` and
+plan 19's M1 has landed (it provides `useKeyEvents()`, whose conversion goals are the conversion
+events). Read kansoku's guide for the parameter and measure names it chose (the request
+suggested a `conversionEvents` list and converted-users and conversion-rate measures on
+`/metrics/acquisition`). Then: refresh the vendored contracts
+(`bun run --filter @kansoku-ui/testing refresh-contracts`); add the parameter and measures to
+the `acquisition` variant of `MetricQuery` in `packages/api/src/query/model.ts`, its search
+schema in `packages/api/src/query/search.ts`, and the wire encoding; teach the fake's
+`acquisition` (`packages/testing/src/fake/metrics/series.ts`) to answer them with converted users
+below its users and a rate equal to their quotient; and add **Converted** and **Rate** columns to
+the Channels and Sources tables, using the conversion goals from `useKeyEvents()`. With no
+conversion goal marked, the panels show "Mark a conversion goal to see conversions" linking to
+`/events`. These parameters and measures are the interface plan 19's M4 consumes.
+
+Acceptance for M4: with `user_registered` marked as a goal, the Channels table shows Converted
+and Rate columns; a real-session run agrees with a direct `curl` of the same acquisition query.
+
+### Milestone 5 (gated on IR-6): AI assistants
+
+Start only after kansoku has implemented
+`../kansoku/docs/improvement-requests/classify-ai-assistant-referrals-as-a-channel.md`. Add the
+channel value kansoku chose (the request suggested `ai_assistant`) to `valueLabel` as "AI
+assistants" and to the fake's `channel` vocabulary in `packages/testing/src/fake/metrics/shared.ts`,
+and update any test that counts channel rows.
+
+Acceptance for M5: the Channels table shows an "AI assistants" row against the fake.
+
+
+## Concrete Steps
+
+From `/Users/shinzui/Keikaku/bokuno/kansoku-project/kansoku-ui`:
+
+```bash
+bun run fake        # terminal 1
+bun run dev         # terminal 2, http://localhost:3000
+bun run test
+bun run test:e2e --project reports
+bun run check
+```
+
+Put this plan's browser tests in `apps/web/e2e/reports/marketing.spec.ts` and
+`apps/web/e2e/reports/segment.spec.ts`. Extend `apps/web/e2e/real/session.spec.ts` with a step
+that opens `/reports/marketing`, clicks the first Channels row, and screenshots both pages when
+`SHOTS` is set.
+
+Commit at each accepted milestone with the trailers:
+
+```text
+feat(reports): add the Marketing tab and segment pages
+
+MasterPlan: docs/masterplans/3-build-the-reports-page.md
+ExecPlan: docs/plans/20-build-the-marketing-tab-and-the-segment-drill-down-page.md
+Intention: intention_01m6qe47bnetnv1vk9e30w358x
+```
+
+
+## Validation and Acceptance
+
+Browser tests against the fake, each starting with `resetFake(page)`:
+
+- `marketing.spec.ts`: the tab is selected at `/reports/marketing`; the Channels table lists
+  "Organic search" with a `%` bounce rate and a session length; the Sources toggle "UTM campaign"
+  shows "launch"; the period chosen on the Web tab is kept when switching tabs; the headline
+  values are in the HTML of `GET /reports/marketing`.
+- `segment.spec.ts`: the flows in M2's acceptance, plus "Open in explorer" from a segment page
+  opening `/explore/<id>` with the segment's filter in its URL, and a segment page for
+  `device_class=mobile` showing values on all six headline tiles.
+
+Unit tests: `segment.test.ts` for the search schema and for "Filter all reports" replacing an
+existing filter on the same dimension; tests for which breakdowns the segment page keeps for an
+acquisition, a visit and a page dimension.
+
+Visual check (ADR-5): read both tabs and a segment page in both themes.
+
+
+## Idempotence and Recovery
+
+All changes are additive routes, components and breakdown definitions; nothing is written to
+kansoku. Tests reset the fake. The gated milestones change `packages/api` and the fake together
+with the UI; if kansoku's chosen names differ from the request, follow kansoku and record it in
+the Decision Log.
+
+
+## Interfaces and Dependencies
+
+Defines, for the other children of `docs/masterplans/3-build-the-reports-page.md`:
+`apps/web/src/features/reports/marketing-tab.tsx` (where plan 19 adds `KeyEventTiles` if it
+lands second), `segment.ts` and `links.reportSegment`, `links.reportsMarketing`, and, in M4, the
+acquisition conversion parameter and measures in `packages/api` and the fake, which plan 19's M4
+consumes.
+
+Prerequisites: milestone M3 of `docs/plans/18-build-the-reports-page-and-its-web-tab.md` (the
+ranked table with `rowHref`, the breakdown model, the scope rule and the search model). M3 here
+needs plan 18's M4; M4 here needs plan 19's M1 and kansoku's implementation of
+`mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-5`; M5 needs
+`mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-6`.
