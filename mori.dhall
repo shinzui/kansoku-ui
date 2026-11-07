@@ -69,6 +69,13 @@ in  Schema.Project::{
         , profile = Some "docs/friction-log/profile.dhall"
         , description = Some "Friction met while implementing plans, before triage into bug reports and requests"
         }
+      , Schema.OkfBundle::{
+        , name = "bug-reports"
+        , path = "docs/bug-reports"
+        , okfVersion = "0.2"
+        , profile = Some "docs/bug-reports/profile.dhall"
+        , description = Some "Defects in behavior kansoku-ui already provides, with stable BUG handles and reproductions"
+        }
       ]
     , dependencies = [ "shinzui/kansoku" ]
     , dependencyRefs =

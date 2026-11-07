@@ -77,4 +77,5 @@ fake:
 docs-check:
     okf validate docs/adr --strict --profile docs/adr/profile.dhall --profile-enforce --log-enforce
     okf validate docs/friction-log --strict --profile docs/friction-log/profile.dhall --profile-enforce --log-enforce
+    okf validate docs/bug-reports --strict --profile docs/bug-reports/profile.dhall --profile-enforce --log-enforce
     mori validate
