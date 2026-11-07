@@ -55,6 +55,8 @@ test-e2e:
 # Build the production server and smoke it against the fake kansoku
 smoke-production:
     bun run build
+    bun run test:server-timeouts
+    bun run test:production-timeouts
     bun run test:e2e:production
 
 # Build the Nix package

@@ -29,6 +29,7 @@ All of this is read from the environment of the running server.
 | `KANSOKU_BASE_URL` + `KANSOKU_SERVICE_TOKEN` | One connection with the id `default`                                      |
 | `PORT`                                       | The listening port. The image sets 3000.                                  |
 | `KANSOKU_UI_PUBLIC_ORIGIN`                   | The origin browsers use, when a gateway makes it differ from what the server sees |
+| `KANSOKU_UI_KEEP_ALIVE_TIMEOUT_MS`            | Production HTTP idle timeout in milliseconds; default `95000`, range `1000`–`295000` inclusive |
 
 Use one of the three connection forms. A connection `id` is lowercase letters, digits, and dashes;
 a `baseUrl` is `http` or `https` with no path.
@@ -52,6 +53,25 @@ origin from the browser's and refuses the request, unless
 `KANSOKU_UI_PUBLIC_ORIGIN=https://analytics.example.com` names the browser's origin. Set it behind a
 gateway. Because browsers do not exercise it, a wrong value will not show in one; to check it, send
 a server-function request with `Origin` and no `Sec-Fetch-Site`: a wrong origin answers 403.
+
+### Gateway connection reuse
+
+The production server keeps an idle HTTP connection open for 95 seconds by default. Verify the
+immediate gateway's upstream idle timeout and keep it lower than the server's timeout with a safety
+margin: for example, gateway 90 seconds and server 95 seconds. The gateway then retires pooled
+connections before the application closes them. The actual gateway timeout must be checked in your
+deployment; 90 seconds is an example, not a verified Knative default.
+
+Set `KANSOKU_UI_KEEP_ALIVE_TIMEOUT_MS` for a gateway with a longer timeout, or lower the gateway's
+timeout. Supported values are decimal digits representing 1,000 through 295,000 milliseconds,
+inclusive. Empty values, whitespace, signs, fractions, suffixes, and out-of-range values stop startup
+with an error naming the setting. The default applies only when the variable is absent.
+
+The value is read once at startup, so restart the server after changing it; no rebuild is needed.
+The headers timeout is derived as this value plus 5,000 ms (100,000 ms by default). The request
+timeout remains Node's 300,000 ms default, and Node's additional keep-alive close buffer is preserved.
+These HTTP timeouts differ from TCP keepalive probes. The custom production entry is bundled into
+the same `.output/server/index.mjs` used by source launches, the Nix package, and the image.
 
 ## Build and run from source
 
@@ -122,8 +142,14 @@ container run --arch amd64 --rosetta -p 3000:3000 -e KANSOKU_BASE_URL=... -e KAN
 
 ## What the production smoke proves
 
-`just smoke-production` builds the server, starts it and the fake kansoku, and checks in a browser
-that:
+`just smoke-production` builds the server and runs parser and real HTTP socket tests. They prove
+same-connection reuse after eight seconds, the default 95-second header, a runtime 120-second
+override, a server-initiated idle close with a short override, invalid-configuration startup failure,
+and shutdown within ten seconds with an idle pooled connection. The default and override checks also
+run from a temporary copy of `.output` outside the workspace. To run just these checks after a build,
+use `bun run test:server-timeouts` and `bun run test:production-timeouts`.
+
+The smoke also starts the server and fake kansoku and checks in a browser that:
 
 - the rail, the version footer, and a healthy connection render,
 - each tab kind opens, a metric runs, and each list page loads,

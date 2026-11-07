@@ -16,6 +16,7 @@ workaround: >-
 origin: mori://tan/tan-ng-labs/plans/15-deploy-kansoku-ui-to-the-intranet-as-a-login-protected-app
 affects: mori://shinzui/kansoku-ui/packages/@kansoku-ui/web
 affectedVersion: unreleased
+timestamp: 2026-11-07T16:15:44Z
 environment: >-
   Observed on the Nagare intranet at b9a2dd9232679764043b7a940af0e6191cb1ffdf (image
   git-b9a2dd923267, Knative revision kansoku-ui-00003), where Knative's queue-proxy sidecar
@@ -117,3 +118,19 @@ That was 1 of 53 recorded requests, on a server function, 45 seconds after the p
 
 None in configuration. Reads retry on their own, and a failed save or a page that shows an error
 recovers on retry or reload.
+
+## Local implementation verification (2026-11-07)
+
+[Plan 21](../plans/21-configure-production-keep-alive-timeouts-for-gateway-connection-reuse.md)
+replaces the production listener entry with one that defaults to 95 seconds and accepts the
+validated runtime setting `KANSOKU_UI_KEEP_ALIVE_TIMEOUT_MS`. Node 22.23.3 socket tests confirm
+the same connection serves two successful health requests eight seconds apart, a fresh process
+advertises 120 seconds with `120000`, a short override closes an idle socket, malformed settings
+fail before listening, and SIGTERM exits within ten seconds with an idle pooled connection.
+The default and override checks also pass from an isolated copy of the production artifact.
+The regression fails against the original entry, which advertises five seconds.
+
+These are local results. The deployment evidence above remains the original observation; no
+intranet rollout or elimination of its intermittent 502 has been verified here. Before rollout,
+verify the immediate gateway's upstream idle timeout and keep it below the configured server
+timeout with a safety margin, as described in the [deployment guide](../user/deployment.md).

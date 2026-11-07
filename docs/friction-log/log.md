@@ -1,5 +1,9 @@
 # Bundle Update Log
 
+## 2026-11-07
+* **Update**: FRIC-5 accepted: Accept the narrow installed-package runtime alias, documented in ADR-4 and covered by production artifact tests.
+* **Addition**: FRIC-5 records detour interface friction with https://github.com/nitrojs/nitro: Custom Nitro entry cannot resolve package-private runtime imports
+
 ## 2026-11-06
 * **Addition**: FRIC-4 records detour tooling friction with mori://TanStack/router: The Start dev server replays a closed page's aborted request as an error on the next page
 * **Update**: FRIC-3 resolved: Resolved in EP-18: the chart package is scanned, and the rule is recorded in ADR-6

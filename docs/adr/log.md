@@ -1,6 +1,7 @@
 # Bundle Update Log
 
 ## 2026-11-07
+* **Update**: ADR-4: bundle a custom production listener with validated runtime keep-alive timeouts, gateway ordering, and real socket distribution checks
 * **Update**: ADR-3: period bounce headlines use session weighting through statHeadline while retaining the daily trend and waiting for complete answers
 
 ## 2026-11-06

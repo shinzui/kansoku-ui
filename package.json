@@ -19,6 +19,8 @@
     "format:check": "oxfmt --check .",
     "check": "bun run typecheck && bun run lint && bun run format:check",
     "test": "vitest run",
+    "test:server-timeouts": "node --test apps/web/server/timeouts.test.mjs",
+    "test:production-timeouts": "node --test apps/web/server/production-timeouts.test.mjs",
     "test:e2e": "bun run --filter @kansoku-ui/web test:e2e",
     "fake": "bun run --filter @kansoku-ui/testing fake",
     "test:e2e:production": "bun run --filter @kansoku-ui/web test:e2e:production"

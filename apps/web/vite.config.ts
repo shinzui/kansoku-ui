@@ -1,5 +1,6 @@
 import { execSync } from "node:child_process"
 import { readFileSync } from "node:fs"
+import { fileURLToPath } from "node:url"
 
 import tailwindcss from "@tailwindcss/vite"
 import { tanstackStart } from "@tanstack/react-start/plugin/vite"
@@ -46,6 +47,19 @@ export default defineConfig(({ command }) => ({
     tailwindcss(),
     tanstackStart({ srcDirectory: "src" }),
     viteReact(),
-    nitro({ preset: "node-server" }),
+    nitro({
+      preset: "node-server",
+      ...(command === "build"
+        ? {
+            entry: fileURLToPath(new URL("./server/entry.mjs", import.meta.url)),
+            // Nitro's package-private imports need an alias for an entry outside its package.
+            alias: {
+              "#nitro/runtime": fileURLToPath(
+                new URL("./dist/runtime/internal", import.meta.resolve("nitro/package.json")),
+              ),
+            },
+          }
+        : {}),
+    }),
   ],
 }))

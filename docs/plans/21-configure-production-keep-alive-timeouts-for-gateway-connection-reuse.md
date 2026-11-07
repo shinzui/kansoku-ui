@@ -9,6 +9,12 @@ provenance:
     model: "gpt-6-astra"
     harness: "codex-cli"
     at: 2026-11-07T15:41:25Z
+  revisions:
+    - model: "gpt-6.1-sol"
+      harness: "codex-cli"
+      at: 2026-11-07T16:11:44Z
+      mode: "implement"
+      note: "Implement production listener timeouts, real socket regression tests, and deployment contract."
 ---
 
 # Configure production keep-alive timeouts for gateway connection reuse
@@ -25,15 +31,19 @@ This addresses [BUG-1](../bug-reports/1-the-server-closes-idle-keep-alive-connec
 ## Progress
 
 
-- [ ] Milestone 1: The built production entry uses validated runtime timeouts, advertises 95 seconds by default, and accepts an override without rebuilding.
-- [ ] Milestone 2: Production socket tests prove same-connection reuse past the old cutoff, override behavior, invalid-configuration failure, and bounded shutdown.
-- [ ] Milestone 3: The isolated artifact and existing production smoke pass, and deployment documentation and ADR-4 describe the timeout contract.
+- [x] Milestone 1 (2026-11-07): The bundled entry serves `/healthz` with `Keep-Alive: timeout=95` by default and `timeout=120` in a fresh process with `120000`, without rebuilding. The parser suite passes all 23 cases.
+- [x] Milestone 2 (2026-11-07): All nine built-server tests pass: same socket and `reusedSocket` after eight seconds, 120-second runtime override, server-initiated idle expiry at the short override, five invalid startup cases, graceful SIGTERM within ten seconds with a pooled socket, and isolated-copy checks. The same regression fails against the original entry (`timeout=5`), then passes against the custom entry.
+- [x] Milestone 3 (2026-11-07): The final `just smoke-production` passes all 23 parser tests, nine socket tests (including the isolated output copy), and seven existing browser/bundle tests. `bun run check`, all 680 existing tests across 40 files, `just docs-check`, and `git diff --check` pass. The deployment guide and ADR-4 describe the timeout contract; BUG-1 records local verification without changing its observed deployment evidence.
 
 ## Surprises & Discoveries
 
 
+2026-11-07: The template’s `#nitro/runtime/*` imports are package-private imports in Nitro’s `package.json`, not global build aliases. An application-owned entry failed to resolve `#nitro/runtime/error/hooks`. A production-only alias resolves the installed package’s `dist/runtime/internal` directory; the rebuilt artifact passes the initial header checks. This integration detour is FRIC-5 in `docs/friction-log/`. Nitro defaults enable neither WebSockets nor tasks (`features` and `experimental` are empty), so neither conditional template branch is needed.
+
 ## Decision Log
 
+
+2026-11-07: Resolve Nitro’s package-private runtime imports through an explicit production-build alias to the installed package. This preserves the pinned runtime’s close and error hooks without copying their implementation.
 
 2026-11-07: Configure the listening server in a custom Nitro bundler entry, retaining the `node-server` preset and existing output command. A wrapper-only preload would leave direct `.output/server/index.mjs` launches with different behavior. The installed Nitro entry does not forward Node options; srvx does. Keep this integration narrow and test the actual bundled output before expanding tests.
 
@@ -41,6 +51,12 @@ This addresses [BUG-1](../bug-reports/1-the-server-closes-idle-keep-alive-connec
 
 ## Outcomes & Retrospective
 
+
+Completed 2026-11-07 on Node 22.23.3. Every production launch still uses `.output/server/index.mjs`, now with a bundled startup parser and listener configuration. The default advertises 95 seconds and retains the same HTTP connection past the former cutoff; the 120-second override takes effect in a fresh process without rebuilding. Short-timeout expiry, invalid startup, idle-connection shutdown, and an isolated artifact copy are covered by deterministic tests. The regression fails against the original entry’s five-second header.
+
+Final acceptance commands pass: `bun run check`; `bun run test` (40 files, 680 tests); `just smoke-production` (23 parser, nine socket, seven browser/bundle tests); `just docs-check`; and `git diff --check`. Existing unrelated lint warnings remain non-failing. Regenerating `bun-deps.nix` through `nix develop --no-write-lock-file -c bun2nix --lock-file bun.lock --output-file bun-deps.nix` produced no content change, since srvx 1.0.8 was already in the resolved package graph. Inspection confirmed `nix/app-source.nix` includes `apps/web/server/` and `nix/app.nix` packages and launches the same output; no wrapper change was necessary. No optional Nix package build was run.
+
+ADR-4 now retains the durable custom-entry, package-private-alias, timeout-range, and gateway-ordering decisions. FRIC-5 is accepted: the explicit production alias is a narrow workaround for the pinned Nitro package’s private imports, covered by isolated artifact checks and to be revisited on Nitro upgrades. No implementation work remains. The immediate gateway timeout and intranet rollout still require operator verification; local tests make no claim about deployed Knative behavior or elimination of every 502 cause.
 
 ## Context and Orientation
 
@@ -65,7 +81,7 @@ Create `apps/web/server/timeouts.mjs` with a pure `readServerTimeouts(env)` func
 
 The parser defaults only when `KANSOKU_UI_KEEP_ALIVE_TIMEOUT_MS` is absent. Accept decimal digits representing an integer from 1,000 through 295,000 ms, inclusive. Reject empty or whitespace-only strings, signs, fractional values, suffixes, zero, and out-of-range values. Return `{ keepAliveTimeout, headersTimeout }`, with headers timeout 5,000 ms higher. The upper bound keeps it at or below Node's existing 300,000 ms request timeout without expanding upload limits. Invalid configuration must terminate startup nonzero with a diagnostic naming only this setting and its valid range, before opening a listener. Do not print connection credentials or silently fall back.
 
-Set Nitro's `entry` to an absolute path resolved from `import.meta.url` in `apps/web/vite.config.ts`, for production builds only; preserve its preset and SSR bundling settings. Use the installed node-server entry as the template. Keep `#nitro/virtual/polyfills`, `useNitroApp().fetch`, NITRO_PORT/PORT and NITRO_HOST/HOST precedence, TLS variables, tracing plugins, Nitro error handling, and close hooks. Nitro's existing internal aliases resolve `#nitro/runtime/shutdown`, `#nitro/runtime/error/hooks`, and its virtual modules during bundling. Pass the parser's result as `node` options to `serve()` from `srvx/node`. Attach a rejection handler to `server.ready()` so bind failures terminate clearly. Preserve srvx's graceful shutdown and Nitro's close-hook integration. No WebSocket or task feature is enabled by the current configuration; do not add either as part of this change. Review the template's conditional branches before removing code and retain any behavior found enabled in the actual build.
+Set Nitro's `entry` to an absolute path resolved from `import.meta.url` in `apps/web/vite.config.ts`, for production builds only; preserve its preset and SSR bundling settings. Use the installed node-server entry as the template. Keep `#nitro/virtual/polyfills`, `useNitroApp().fetch`, NITRO_PORT/PORT and NITRO_HOST/HOST precedence, TLS variables, tracing plugins, Nitro error handling, and close hooks. Add a production-only `#nitro/runtime` alias to the installed Nitro package’s `dist/runtime/internal` directory, resolved through `import.meta.resolve("nitro/package.json")`, because its package-private imports do not resolve from the application entry. Nitro resolves its virtual modules during bundling. Pass the parser's result as `node` options to `serve()` from `srvx/node`. Attach a rejection handler to `server.ready()` so bind failures terminate clearly. Preserve srvx's graceful shutdown and Nitro's close-hook integration. No WebSocket or task feature is enabled by the current configuration; do not add either as part of this change. Review the template's conditional branches before removing code and retain any behavior found enabled in the actual build.
 
 First build this minimal path and GET `/healthz` with a dummy connection configuration. Accept this milestone only when the resulting entry advertises `Keep-Alive: timeout=95` and a fresh process with the override `120000` advertises `timeout=120`. If Nitro aliases or entry selection do not work, resolve that integration before building a broader test suite; do not patch generated output or introduce a second launch command.
 
@@ -148,3 +164,5 @@ Builds overwrite generated `.output`; never edit that directory as the fix. Test
 
 
 `readServerTimeouts(env)` takes a string-to-string-or-undefined environment map and returns numeric Node HTTP server options. `KANSOKU_UI_KEEP_ALIVE_TIMEOUT_MS` is the sole new public setting; its unit is milliseconds and changes require a process restart. Keep Node 22, the existing Nitro pin, and the `.output/server/index.mjs` launch interface. srvx becomes a direct exact dependency at the already-installed and registry-verified `1.0.8`. Do not upgrade dependencies incidentally. Recheck relevant local source through Mori before assuming a changed API; verify registry releases and upstream tags before any new version selection.
+
+Revision (2026-11-07): Corrected the runtime-alias assumption after the early integration build failed; the listener design and acceptance criteria remain the same.
