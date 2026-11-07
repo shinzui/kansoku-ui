@@ -1,5 +1,8 @@
 # Bundle Update Log
 
+## 2026-11-07
+* **Update**: ADR-3: period bounce headlines use session weighting through statHeadline while retaining the daily trend and waiting for complete answers
+
 ## 2026-11-06
 * **Update**: ADR-9: since kansoku's IR-5 the conversion population honours what sessions honour
 * **Update**: ADR-10: under a report filter, key-event tiles are kansoku's acquisition conversion rate grouped by the filtered dimension, and conversion goals add Converted and Conversion rate to the acquisition tables

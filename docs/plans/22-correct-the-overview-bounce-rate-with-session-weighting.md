@@ -9,6 +9,12 @@ provenance:
     model: "gpt-6-astra"
     harness: "codex-cli"
     at: 2026-11-07T15:54:02Z
+  revisions:
+    - model: "gpt-6.1-sol"
+      harness: "codex-cli"
+      at: 2026-11-07T16:03:13Z
+      mode: "implement"
+      note: "Implement weighted Overview recipes, query integration, and regression coverage"
 ---
 
 
@@ -27,10 +33,10 @@ This fixes [BUG-2](../bug-reports/2-the-overview-bounce-rate-averages-daily-rate
 ## Progress
 
 
-- [ ] Milestone 1: Overview has a tested session-weighted headline recipe that preserves the daily series and the other tiles' existing reductions.
-- [ ] Milestone 2: Overview renders that recipe in server HTML and in the browser, compares weighted periods, and passes numerical, loading/error, and navigation regression checks.
+- [x] Milestone 1 (2026-11-07): Overview has a session-weighted headline recipe preserving the daily series and other reductions. The four focused suites pass with 36 tests, including unequal traffic, empty/missing/zero denominators, bucket ordering, cache-compatible queries, and Reports agreement.
+- [x] Milestone 2 (2026-11-07): Server HTML and hydrated Overview show the weighted recipe and comparison. Five focused suites pass (45 tests); all six Overview Playwright tests pass, including exact fake-derived server/browser values, Reports agreement, sparkline and daily Explorer navigation. `bun run check` and `git diff --check` pass (existing lint warnings remain).
 
-Creation is complete; implementation has not started. On 2026-11-07 the four existing focused test files listed below passed, with 24 tests. This is baseline evidence, not evidence that BUG-2 is fixed.
+Implementation is complete. The numerical regression first failed on the old calculation: received 0.5 instead of 0.504950495049505 (precision 10). The new fixture renders 50.5% and +102.0% vs previous 30 days. Creation's 24-test baseline is superseded by the acceptance evidence above.
 
 ## Surprises & Discoveries
 
@@ -44,6 +50,10 @@ On 2026-11-07, scope the correction to Overview's bounce headline and comparison
 
 ## Outcomes & Retrospective
 
+
+Completed on 2026-11-07. Bounce headlines and comparisons now weight daily rates by sessions, sharing the Sessions cache entry for each period. The daily trend and Explorer query remain unchanged, as do sum and Active users average semantics. Component coverage verifies pending and failed denominators, including errors with stale cached data, null values, legitimate zero rates, and true-zero prior behavior. Browser coverage independently calculates the expected rate from the deterministic fake and checks server HTML, hydration, Reports, and navigation. No dependency or backend change was needed, and no material implementation friction met the recording threshold. The real-service release gate remains separate under ADR-5.
+
+The distillation pass clarified [ADR-3](../adr/0003-metricchart-is-the-single-chart-boundary.md): a period rate headline uses its denominator through the existing chart reducer and explicit headline API, and waits for all required answers. No other architectural boundary changed.
 
 ## Context and Orientation
 

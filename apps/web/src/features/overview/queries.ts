@@ -1,6 +1,12 @@
 import type { CalendarDate } from "@internationalized/date"
 import type { MetricQuery, MetricResult } from "@kansoku-ui/api"
-import { type ChartKind, reduceResult, type ValueKind } from "@kansoku-ui/charts"
+import {
+  type ChartKind,
+  headlineOf,
+  reduceResult,
+  type ValueKind,
+  weightedReduce,
+} from "@kansoku-ui/charts"
 
 const DAYS = 30
 
@@ -18,12 +24,37 @@ export function overviewRange(today: CalendarDate): { current: Period; previous:
   }
 }
 
-export interface OverviewTile {
+interface OverviewTileBase {
   id: string
   title: string
   valueKind: ValueKind
-  aggregate: "sum" | "average"
   query: (period: Period) => MetricQuery
+}
+
+export type OverviewTile = OverviewTileBase &
+  (
+    | { aggregate: "sum" | "average" }
+    | { aggregate: "session-weighted"; weightQuery: (period: Period) => MetricQuery }
+  )
+
+export function overviewTileQueries(tile: OverviewTile, period: Period): MetricQuery[] {
+  return tile.aggregate === "session-weighted"
+    ? [tile.query(period), tile.weightQuery(period)]
+    : [tile.query(period)]
+}
+
+export function combineOverviewTile(
+  tile: OverviewTile,
+  results: readonly MetricResult[],
+): { series: MetricResult; headline: number | null } {
+  const series = results[0] ?? { metric: tile.id, points: [] }
+  const headline =
+    tile.aggregate === "session-weighted"
+      ? results[1]
+        ? weightedReduce(series, results[1])
+        : null
+      : headlineOf(series, { statAggregate: tile.aggregate, valueKind: tile.valueKind })
+  return { series, headline }
 }
 
 const daily = { timeGrain: "day" as const, filters: [] }
@@ -61,8 +92,9 @@ export const OVERVIEW_TILES: readonly OverviewTile[] = [
     id: "bounce-rate",
     title: "Bounce rate",
     valueKind: "ratio",
-    aggregate: "average",
+    aggregate: "session-weighted",
     query: (period) => ({ route: "sessions", measure: "bounce_rate", ...period, ...daily }),
+    weightQuery: (period) => ({ route: "sessions", measure: "count", ...period, ...daily }),
   },
   {
     id: "revenue",

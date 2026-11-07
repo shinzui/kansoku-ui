@@ -1,9 +1,10 @@
 import { type CalendarDate } from "@internationalized/date"
+import type { MetricResult } from "@kansoku-ui/api"
 import { ErrorState, MetricChart, StatTile } from "@kansoku-ui/charts"
 import { Button } from "@kansoku-ui/ui/components/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@kansoku-ui/ui/components/card"
 import { Skeleton } from "@kansoku-ui/ui/components/skeleton"
-import { useQuery } from "@tanstack/react-query"
+import { useQueries, useQuery } from "@tanstack/react-query"
 import { CompassIcon } from "lucide-react"
 import { useMemo } from "react"
 
@@ -14,6 +15,8 @@ import { RightSidebarContent } from "@/shell/right-sidebar"
 
 import { useOpenInExplorer } from "./open-in-explorer"
 import {
+  combineOverviewTile,
+  overviewTileQueries,
   OVERVIEW_PANELS,
   OVERVIEW_TILES,
   type OverviewPanel,
@@ -35,6 +38,20 @@ function OpenButton({ label, onPress }: { label: string; onPress: () => void }) 
   )
 }
 
+/** A period is complete only when every required answer is present and none failed. */
+const combineAnswers = (
+  results: readonly { error: Error | null; data: MetricResult | undefined }[],
+) => {
+  const error = results.find((result) => result.error)?.error ?? null
+  return {
+    error,
+    data:
+      !error && results.every((result) => result.data)
+        ? results.map((result) => result.data as MetricResult)
+        : null,
+  }
+}
+
 /**
  * A headline tile. The current period's answer arrives with the HTML; a failing tile shows its own
  * problem in the same footprint, and the others still render.
@@ -51,9 +68,16 @@ function Tile({
   const { active } = useConnection()
   const open = useOpenInExplorer()
   const query = useMemo(() => tile.query(current), [tile, current])
-  const earlier = useMemo(() => tile.query(previous), [tile, previous])
-  const answer = useQuery(metricQuery(active.id, query))
-  const prior = useQuery(metricQuery(active.id, earlier))
+  const answer = useQueries({
+    queries: overviewTileQueries(tile, current).map((query) => metricQuery(active.id, query)),
+    combine: combineAnswers,
+  })
+  const prior = useQueries({
+    queries: overviewTileQueries(tile, previous).map((query) => metricQuery(active.id, query)),
+    combine: combineAnswers,
+  })
+  const now = answer.data ? combineOverviewTile(tile, answer.data) : null
+  const before = prior.data ? combineOverviewTile(tile, prior.data) : null
   return (
     <div className="relative min-w-0" data-testid={`tile-${tile.id}`}>
       {answer.error ? (
@@ -63,17 +87,15 @@ function Tile({
             <ErrorState error={answer.error} />
           </CardContent>
         </Card>
-      ) : answer.data ? (
+      ) : now ? (
         <StatTile
-          result={answer.data}
+          result={now.series}
           title={tile.title}
           options={{
             valueKind: tile.valueKind,
-            statAggregate: tile.aggregate,
+            statHeadline: { current: now.headline, previous: before?.headline ?? null },
             ariaLabel: `${tile.title} trend`,
-            ...(prior.data
-              ? { comparison: { result: prior.data, label: "previous 30 days" } }
-              : {}),
+            ...(before ? { comparison: { result: before.series, label: "previous 30 days" } } : {}),
           }}
         />
       ) : (
@@ -155,6 +177,7 @@ export function OverviewPage({ today }: { today: CalendarDate }) {
             Every number covers the last thirty complete UTC days, {range}, against the thirty days
             before.
           </p>
+          <p>Bounce rate is weighted by sessions over the period; its trend shows daily rates.</p>
           <p className="text-muted-foreground">
             Open any tile or panel in the explorer to change its range, grouping, or filters.
           </p>

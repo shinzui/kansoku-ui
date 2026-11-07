@@ -5,6 +5,7 @@ description: Screens render a kansoku result by passing it and a chart kind to M
 docId: ADR-3
 status: Accepted
 date: 2026-11-04
+timestamp: 2026-11-07T16:05:00Z
 generated:
   by: claude-code/claude-opus-5-5
   at: 2026-11-05T06:47:25Z
@@ -37,6 +38,12 @@ can render, and its first answer is the default.
   (sum, average, or last) and `isAdditiveAcrossGroups(query)` whether group values may be added. No chart reduces on
   its own, because summing daily unique users or averaging totals produces a number kansoku never answered.
 
+- **A rate headline may need its denominator.** Overview and Reports keep the daily bounce rates as the
+  sparkline but compute the period headline with `weightedReduce(rate, sessions)`: sum rate times sessions
+  divided by sum sessions, matched by bucket and group. Zero total sessions yields an absent headline;
+  a zero rate with sessions is valid. Screens pass the result through `statHeadline`, including the same
+  calculation for the prior period, and wait for every required answer without using an unweighted fallback.
+  The generic single-series reduction API remains unchanged.
 - **A derived series says what it is.** A moving average never spans a gap, a running total exists only for metrics
   `reductionOf` says may be summed, and each is named in the tooltip and a caption. Neither is a fitted line: a
   regression or forecast is an inference, which [ADR-7](0007-what-the-ui-deliberately-does-not-do.md) keeps out.

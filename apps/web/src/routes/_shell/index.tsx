@@ -3,7 +3,7 @@ import { todayUtc } from "@kansoku-ui/api"
 import { createFileRoute } from "@tanstack/react-router"
 
 import { OverviewPage } from "@/features/overview/overview-page"
-import { OVERVIEW_TILES, overviewRange } from "@/features/overview/queries"
+import { OVERVIEW_TILES, overviewRange, overviewTileQueries } from "@/features/overview/queries"
 import { metricQuery } from "@/lib/queries"
 import { getActiveConnectionId } from "@/server/kansoku"
 
@@ -18,9 +18,9 @@ export const Route = createFileRoute("/_shell/")({
       const { current } = overviewRange(parseDate(today))
       // Prefetch, not ensure: one failing tile renders its own problem, not an error page.
       await Promise.all(
-        OVERVIEW_TILES.map((tile) =>
+        OVERVIEW_TILES.flatMap((tile) => overviewTileQueries(tile, current)).map((query) =>
           queryClient.prefetchQuery({
-            ...metricQuery(connectionId, tile.query(current)),
+            ...metricQuery(connectionId, query),
             retry: false,
           }),
         ),
