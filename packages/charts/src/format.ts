@@ -5,7 +5,19 @@ const compact = new Intl.NumberFormat(LOCALE, { notation: "compact", maximumFrac
 const grouped = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 2 })
 const money = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 2, minimumFractionDigits: 0 })
 
-export type ValueKind = "count" | "ratio" | "seconds" | "amount"
+/**
+ * How a value reads. `milliseconds` is a duration measured in milliseconds (a web vital's timing);
+ * `decimal` a unitless score read to two places (Cumulative Layout Shift).
+ */
+export type ValueKind = "count" | "ratio" | "seconds" | "amount" | "milliseconds" | "decimal"
+
+/** `850ms` below a second, then seconds to two places: `2.80s`. */
+function formatMilliseconds(milliseconds: number): string {
+  const sign = milliseconds < 0 ? "−" : ""
+  const whole = Math.round(Math.abs(milliseconds))
+  if (whole < 1000) return `${sign}${whole}ms`
+  return `${sign}${(Math.round(whole / 10) / 100).toFixed(2)}s`
+}
 
 function formatSeconds(seconds: number): string {
   const total = Math.round(Math.abs(seconds))
@@ -17,7 +29,7 @@ function formatSeconds(seconds: number): string {
   return `${sign}${hours}h ${String(minutes % 60).padStart(2, "0")}m`
 }
 
-/** A value by its kind: `1,234` or `12.3K`, `12.3%`, `3m 10s`, `1,234.5`. */
+/** A value by its kind: `1,234` or `12.3K`, `12.3%`, `3m 10s`, `1,234.5`, `850ms`, `0.08`. */
 export function formatValue(value: number | null, kind: ValueKind = "count"): string {
   if (value === null || !Number.isFinite(value)) return "—"
   switch (kind) {
@@ -27,6 +39,10 @@ export function formatValue(value: number | null, kind: ValueKind = "count"): st
       return formatSeconds(value)
     case "amount":
       return money.format(value)
+    case "milliseconds":
+      return formatMilliseconds(value)
+    case "decimal":
+      return value.toFixed(2)
     default:
       return Math.abs(value) >= 10_000 ? compact.format(value) : grouped.format(value)
   }

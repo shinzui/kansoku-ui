@@ -11,6 +11,12 @@ provenance:
     model: "claude-opus-5-5"
     harness: "claude-code"
     at: 2026-11-08T01:14:56Z
+  revisions:
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-08T06:15:52Z
+      mode: "implement"
+      note: "M1-M3 implemented"
 ---
 
 # Show Core Web Vitals and the slowest pages on the Health tab
@@ -63,20 +69,39 @@ needs percentile queries from
 
 ## Progress
 
-- [ ] M1 — Vital value kinds, thresholds and query builders, proven by unit tests: `formatValue`
+- [x] M1 — Vital value kinds, thresholds and query builders, proven by unit tests: `formatValue`
   draws `850ms`, `2.80s` and `0.08`; `rateVital` rates each vital at its published boundaries;
   every vital query carries `prop:metric:eq:<vital>` and `prop:value:set` and asks for the whole
-  range for its headline.
-- [ ] M2 — The Core Web Vitals tile row on the Health tab, with plausible fake answers, the
+  range for its headline. Done 2026-11-08: `packages/charts/src/format.test.ts` (2) and
+  `health/vitals.test.ts` (5) pass.
+- [x] M2 — The Core Web Vitals tile row on the Health tab, with plausible fake answers, the
   empty state, and server prefetch; proven by `apps/web/e2e/reports/health-vitals.spec.ts`.
-- [ ] M3 — The Slowest pages table with the LCP/INP/CLS toggle, the five-sample minimum and row
+  Done 2026-11-08: the spec's five tile, HTML, explorer, filter and empty-state tests pass;
+  screenshots read in both themes at desktop and phone widths.
+- [x] M3 — The Slowest pages table with the LCP/INP/CLS toggle, the five-sample minimum and row
   links to the segment page; proven by unit tests of the column reductions and by the same
-  Playwright spec.
+  Playwright spec. Done 2026-11-08: the reduction test in `vitals.test.ts` and the spec's
+  slowest-pages test pass; the full browser suite runs 314 of 315 (the one failure is the
+  date-dependent segment test recorded in
+  `docs/plans/24-build-the-health-tab-and-its-javascript-error-report.md`).
 
 
 ## Surprises & Discoveries
 
-(None yet.)
+- 2026-11-08: the fake already had an empty case for vitals: EP-24's `DIAGNOSTICS_SINCE` gives no
+  `web_vital` data before 2026-01-01, so the empty state is a browser test on June 2025 rather than
+  a component test.
+- 2026-11-08: EP-23's percentile path in the fake (`percentilePoints` in
+  `packages/testing/src/fake/metrics/custom.ts`) took the per-vital ranges as a branch of its
+  `shape`, as this plan asked. A `web_vital` percentile reads its vital from a `prop:metric` `eq`
+  filter or the group. An ungrouped answer sits mid-range, so the site's p75 falls among its
+  pages' p75s rather than below them all, as it first did.
+- 2026-11-08: a tile's title is "LCP · p75" (through `ReportFigure.note`) and the long name leads
+  the caption ("Largest Contentful Paint · Good · 54.3K samples"); both read legibly at desktop and
+  phone widths. Compact sample counts (`54.3K`) come from `formatValue`'s `count` kind.
+- 2026-11-08: at 390px every report table, the Web tab's included, is wider than its card and
+  scrolls sideways; the Slowest pages and error tables do the same. It is `RankedTable`'s
+  behaviour, not this plan's, and is left as is.
 
 
 ## Decision Log
@@ -108,7 +133,17 @@ needs percentile queries from
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+Completed 2026-11-08. The Health tab has a Core Web Vitals section under the error report: five
+tiles (LCP, INP, CLS, FCP, TTFB), each kansoku's p75 over the whole period, formatted as `850ms`,
+`2.80s` or `0.08`, rated Good, Needs improvement or Poor by Google's boundaries, with its sample
+count, its change and a daily p75 sparkline; and a Slowest pages table by LCP, INP or CLS that
+leaves out pages with fewer than five samples and links each row to its segment page. A period
+without samples says how to turn on `autocapture.webVitals`. The five p75s are prefetched through
+`HEALTH_FIGURES`. `packages/charts` gained the `milliseconds` and `decimal` value kinds. Every
+percentile follows ADR-11: headlines from whole-range queries, a count paired by identical filters,
+nothing combined in the browser.
+
+No friction entries were recorded.
 
 
 ## Context and Orientation

@@ -722,6 +722,35 @@ describe("diagnostic events", () => {
     }
   })
 
+  it("gives each vital plausible p75s that cross its boundaries, and two rare pages", async () => {
+    const vital = async (metric: string, extra = "") =>
+      metricResult.parse(
+        await (
+          await call(
+            `/metrics/custom?${RANGE}&events=web_vital&aggregation=percentile&property=value&quantile=0.75&timeGrain=none&groupBy=route&filter=prop:metric:eq:${metric}${extra}`,
+          )
+        ).json(),
+      )
+    const lcp = (await vital("LCP")).points.map((point) => point.value)
+    expect(Math.min(...lcp)).toBeGreaterThan(1500)
+    expect(Math.max(...lcp)).toBeLessThan(5000)
+    expect(lcp.some((value) => value <= 2500)).toBe(true)
+    expect(lcp.some((value) => value > 2500)).toBe(true)
+    const cls = (await vital("CLS")).points.map((point) => point.value)
+    expect(Math.max(...cls)).toBeLessThan(0.4)
+    const samples = metricResult.parse(
+      await (
+        await call(
+          `/metrics/custom?${RANGE}&events=web_vital&aggregation=count&timeGrain=none&groupBy=route&filter=prop:metric:eq:LCP`,
+        )
+      ).json(),
+    )
+    const of = (route: string) => samples.points.find((point) => point.group.route === route)?.value
+    expect(of("/careers")).toBeLessThan(5)
+    expect(of("/contact")).toBeLessThan(5)
+    expect(of("/")).toBeGreaterThan(100)
+  })
+
   it("has no percentile point before capture began", async () => {
     const answer = metricResult.parse(
       await (

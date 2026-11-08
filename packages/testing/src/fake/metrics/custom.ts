@@ -45,10 +45,60 @@ function quantileParameter(query: ParsedQuery): number | null {
  * that p50 < p75 < p95 for the same question. The whole range sits among the daily values, as a
  * real p75 would.
  */
+/**
+ * Per-vital ranges for `web_vital` percentiles, wide enough to cross each vital's published
+ * boundaries (LCP good up to 2.5s and poor above 4s, and so on), so some pages rate good and some
+ * poor. CLS is unitless; the others are milliseconds.
+ */
+const VITAL_RANGES: Record<string, readonly [number, number]> = {
+  LCP: [1800, 4600],
+  INP: [80, 600],
+  CLS: [0.02, 0.32],
+  FCP: [900, 3400],
+  TTFB: [200, 2000],
+}
+
+/** The vital a `web_vital` percentile is about: its `prop:metric` filter, or the group's value. */
+function vitalOf(query: ParsedQuery, group: Group | undefined): string | undefined {
+  const fromGroup = group?.["prop:metric"]
+  if (typeof fromGroup === "string") return fromGroup
+  for (const filter of query.filters) {
+    const [term] = filter.terms
+    if (filter.terms.length === 1 && term?.dimension === "prop:metric" && term.op === "eq") {
+      return String(term.value)
+    }
+  }
+  return undefined
+}
+
+const isWebVitalOnly = (query: ParsedQuery) =>
+  (query.params.get("events") ?? "")
+    .split(",")
+    .map((name) => name.trim())
+    .every((name) => name === "web_vital")
+
 function percentilePoints(query: ParsedQuery, quantile: number, groups: readonly Group[]) {
   // The seed without the quantile, so p50, p75 and p95 of one question share buckets and gaps.
   const seed = seedWithout(query, ["quantile"])
   const level = between(200, 3000, seed, "percentile") * (0.5 + quantile)
+  const vitals = isWebVitalOnly(query)
+  // A group's position in its vital's range: stable per group (a page is fast or slow), and
+  // higher for a higher quantile.
+  const vitalValue = (index: number, groupIndex: number) => {
+    const group = groups[groupIndex]
+    const range = VITAL_RANGES[vitalOf(query, group) ?? ""]
+    if (!range) return undefined
+    const [low, high] = range
+    // The site as a whole sits among its pages; each page is somewhere in the vital's range.
+    const grouped = Object.keys(group ?? {}).some((key) => key !== "prop:metric")
+    const spread = grouped
+      ? between(0.1, 0.8, seed, "vital", JSON.stringify(group ?? {}))
+      : between(0.4, 0.5, seed, "vital")
+    const position = spread * (0.55 + 0.6 * quantile)
+    const noise = between(0.92, 1.08, seed, "vital-noise", index, groupIndex)
+    const value = (low + (high - low) * Math.min(position, 1)) * noise
+    return high < 1 ? Math.round(value * 1000) / 1000 : value
+  }
   return seriesPoints(
     { ...query, seed },
     {
@@ -56,11 +106,32 @@ function percentilePoints(query: ParsedQuery, quantile: number, groups: readonly
       integer: false,
       absentWhenEmpty: true,
       shape: (index, _bucket, groupIndex) =>
+        (vitals ? vitalValue(index, groupIndex) : undefined) ??
         level * between(0.7, 1.3, seed, "percentile-shape", index, groupIndex),
       wholeRange: "mean",
     },
     groups,
   )
+}
+
+/** Pages a site rarely loads: under five web-vital samples a period, so reports leave them out. */
+const RARE_VITAL_PAGES: ReadonlySet<string> = new Set(["/careers", "/contact"])
+
+/**
+ * `web_vital` sample counts per page, with the rare pages cut to one to four samples over any
+ * period (one bucket of the range holds them), as a page few people open would have.
+ */
+function withRareVitalPages(query: ParsedQuery, points: Point[]): Point[] {
+  if (!isWebVitalOnly(query) || !query.groupBy.includes("route")) return points
+  const seen = new Set<string>()
+  return points.flatMap((point) => {
+    const route = point.group.route
+    if (typeof route !== "string" || !RARE_VITAL_PAGES.has(route)) return [point]
+    const key = JSON.stringify(point.group)
+    if (seen.has(key)) return []
+    seen.add(key)
+    return [{ ...point, value: 1 + Math.floor(between(0, 3.99, query.seed, "rare", route)) }]
+  })
 }
 
 /** Errors are rare: a query about `client_error` alone counts a few to a few dozen a day. */
@@ -153,7 +224,10 @@ function shapedSeries(
           },
           groups,
         )
-  return { metric: name, points }
+  return {
+    metric: name,
+    points: aggregation === "count" ? withRareVitalPages(query, points) : points,
+  }
 }
 
 function ratio(query: ParsedQuery, name: string): Answer {

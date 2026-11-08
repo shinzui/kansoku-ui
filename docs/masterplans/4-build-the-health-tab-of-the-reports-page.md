@@ -10,6 +10,12 @@ provenance:
     model: "claude-opus-5-5"
     harness: "claude-code"
     at: 2026-11-08T01:12:17Z
+  revisions:
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-08T06:16:15Z
+      mode: "implement"
+      note: "EP-23, EP-24 (ungated) and EP-25 complete; release gate open"
 ---
 
 # Build the Health tab of the Reports page
@@ -173,8 +179,8 @@ EP-24 adds the Health tab's exclusions to ADR-7. No change to ADR-9 is expected.
 | # | Title | Path | Hard Deps | Soft Deps | Status |
 |---|-------|------|-----------|-----------|--------|
 | 23 | Add percentile aggregation to the API package, the fake kansoku and the explorer | docs/plans/23-add-percentile-aggregation-to-the-api-package-the-fake-kansoku-and-the-explorer.md | None | None | Complete |
-| 24 | Build the Health tab and its JavaScript error report | docs/plans/24-build-the-health-tab-and-its-javascript-error-report.md | None | None | In Progress |
-| 25 | Show Core Web Vitals and the slowest pages on the Health tab | docs/plans/25-show-core-web-vitals-and-the-slowest-pages-on-the-health-tab.md | EP-23, EP-24 M1 | None | Not Started |
+| 24 | Build the Health tab and its JavaScript error report | docs/plans/24-build-the-health-tab-and-its-javascript-error-report.md | None | None | Complete |
+| 25 | Show Core Web Vitals and the slowest pages on the Health tab | docs/plans/25-show-core-web-vitals-and-the-slowest-pages-on-the-health-tab.md | EP-23, EP-24 M1 | None | Complete |
 
 Status values: Not Started, In Progress, Complete, Cancelled.
 Hard Deps and Soft Deps reference other rows by their # prefix (e.g., EP-1, EP-3).
@@ -277,9 +283,11 @@ what the UI does not do (EP-24, or the distillation pass).
 
 ## Progress
 
-2026-11-08: EP-23 is Complete (percentiles in `packages/api`, the fake, the explorer and saved
-definitions; ADR-11). EP-24 is In Progress. EP-25 waits on EP-24 M1. IR-13 and IR-14 are
-`proposed` in kansoku, and kansoku's plans for them (65 and 66) have not started.
+2026-11-08: EP-23, EP-24 and EP-25 are Complete (kansoku-ui `ef63d13`..the EP-25 commit). The
+Health tab shows the error report and Core Web Vitals; the explorer and saved definitions ask
+for percentiles; the Web and Marketing tabs and segment pages carry the engagement notice.
+Remaining: EP-24's two request-gated milestones (IR-13 and IR-14 are `proposed` in kansoku, and
+its plans 65 and 66 have not started) and the release gate below.
 
 Release gate, after EP-23 to EP-25 are Complete:
 
@@ -297,6 +305,16 @@ Release gate, after EP-23 to EP-25 are Complete:
   (`../kansoku/docs/guides/query-metrics.md`, `measure=bounce_rate`; kansoku ADR-7). A site that
   enables kansoku-js's vital capture would see its bounce rate collapse on the Web tab built by
   MasterPlan 3. Filed as IR-13; EP-24 warns until it lands.
+- 2026-11-08 (EP-24): kansoku's `is_bot` is Boolean and rejects a string operand, so the shared
+  `NOT_BOT` filter is `value: false`; EP-25's vital queries inherit it.
+- 2026-11-08 (EP-24, EP-25): the fake's custom route grew two diagnostic paths beside EP-23's
+  percentile one: `rarePoints` (every `client_error` count from one daily series, people a share of
+  errors) and per-vital ranges inside `percentilePoints`, with `DIAGNOSTICS_SINCE` emptying both
+  before 2026-01-01 and `seriesPoints`' new `absentWhenEmpty` giving percentiles no point without
+  data. The three plans met there without conflict because EP-23 owned the percentile hook.
+- 2026-11-08: `e2e/reports/segment.spec.ts`'s "a page row opens a page segment" depends on the
+  date: `/pricing` falls out of the Web tab's top eight pages for the default period on
+  2026-11-08. It fails with or without this initiative's changes; it is MasterPlan 3's test.
 - 2026-11-08 (planning): MasterPlan 3's ADR context names kansoku ADR-13 as "server enrichment and
   first-touch acquisition" and ADR-12 as "whole retained web sessions"; in kansoku it is the other
   way round (`../kansoku/docs/adr/0012-server-enrichment-and-first-touch-web-acquisition.md`,
@@ -331,4 +349,10 @@ Release gate, after EP-23 to EP-25 are Complete:
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+Interim, 2026-11-08, with the release gate and two request-gated milestones open. All three child
+plans were implemented in one session in dependency order (EP-23, then EP-24 M1 to M3, then
+EP-25). The decomposition held: EP-25 used EP-23's `percentileLabel` and fake hook and EP-24's
+`HealthTab`, `HEALTH_FIGURES`, `NOT_BOT` and `DIAGNOSTICS_SINCE` without changing them. Durable
+context went to ADR-11 (percentiles are kansoku's exact answers and are never combined) and ADR-7
+(percentiles no longer excluded; the Health tab's exclusions). No friction entries were recorded
+under any child, so none recur.
