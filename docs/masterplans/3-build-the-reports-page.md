@@ -26,6 +26,11 @@ provenance:
       at: 2026-11-06T19:26:14Z
       mode: "implement"
       note: "Coordinate the IR-4, IR-5 and IR-6 gated milestones; registry and progress"
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-08T01:16:46Z
+      mode: "update"
+      note: "Hand the Health tab over to MasterPlan 4"
 ---
 
 # Build the Reports page
@@ -407,6 +412,14 @@ Release gate, after EP-18 to EP-20 are Complete:
   Rationale: the owner asked on 2026-11-06 for the request and the plan update; a source's page
   without its page views and pages is the largest remaining hole in the segment page.
   Date: 2026-11-06
+
+- Decision: Plan the Health tab in its own MasterPlan,
+  `docs/masterplans/4-build-the-health-tab-of-the-reports-page.md`, rather than as a fourth child
+  here. It supersedes this plan's "future child plan, *Build the Health tab of the Reports page*".
+  Rationale: IR-7 and IR-8 are delivered and kansoku-js 0.1.1 captures errors and vitals, so the
+  tab is plannable; it needs two new kansoku requests (IR-13, IR-14), its own release gate and its
+  own intention, while this MasterPlan is complete apart from its release gate.
+  Date: 2026-11-08
 
 Revision 2026-11-06: added IR-9 (session-scoped dimensions) as a request EP-20 adopts in a new
 gated milestone, turned the "page views inside a source's sessions" exclusion into that gated
