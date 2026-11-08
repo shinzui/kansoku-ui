@@ -287,16 +287,27 @@ what the UI does not do (EP-24, or the distillation pass).
 Health tab shows the error report and Core Web Vitals; the explorer and saved definitions ask
 for percentiles. EP-24's request-gated milestones are done too: kansoku delivered IR-13
 (`4875fcc`), so the engagement notice was removed, and IR-14 (`cb4ea4a`, `20a7223`), so the tab
-shows "Sessions with an error". Remaining: the release gate below.
+shows "Sessions with an error". The release gate below passed on 2026-11-08; the initiative is
+complete.
 
 Release gate, after EP-23 to EP-25 are Complete:
 
-- [ ] A session against a real kansoku (see `apps/web/e2e/real/session.spec.ts` and
+- [x] A session against a real kansoku (see `apps/web/e2e/real/session.spec.ts` and
   `docs/plans/10-package-the-application-for-deployment.md`) seeded with `client_error` and
   `web_vital` events through `POST /v1/batch` opens the Health tab and an explorer tab with a p75
   query; the screenshots are read in both themes, and the error count, affected people, one
   vital's p75 and the top slowest page agree with the recipes in
-  `../kansoku/docs/guides/send-events.md` run with `curl` for the same period.
+  `../kansoku/docs/guides/send-events.md` run with `curl` for the same period. Passed 2026-11-08
+  on a disposable kansoku at `20a7223` with migration 0026 applied, seeded through `POST /v1/batch`
+  with 60 days of sessions, errors and vitals plus sessions marked as bots, reading kansoku-ui at
+  `97a9fe0`. For Oct 9 to Nov 7 the tab, the `curl` recipes and the seed's own totals all agree:
+  221 errors; 79 people; 123 of 964 sessions with an error; LCP p75 2,895 ms from 1,384 samples;
+  slowest page `/checkout` at 4,769.25 ms from 275 samples. The explorer's p75 reads 2,895.
+  The 30 bot sessions are excluded (`includeBots=true` gives 153) and their error label never
+  appears. Bounce rate is 0.5332, the seed's share of one-page sessions, so diagnostics do not
+  count as engagement (IR-13). A channel filter, a page filter and the tile's explorer link are
+  accepted by the real service. Screenshots of the tab and the explorer were read in both themes.
+  Only the Health and p75 steps of `apps/web/e2e/real/session.spec.ts` were run.
 
 
 ## Surprises & Discoveries
@@ -353,11 +364,12 @@ Release gate, after EP-23 to EP-25 are Complete:
 
 ## Outcomes & Retrospective
 
-Interim, 2026-11-08, with the release gate open (both request-gated milestones landed the same
-day, after kansoku `4875fcc`, `cb4ea4a` and `20a7223`). All three child
+Complete, 2026-11-08. The release gate passed, and both request-gated milestones landed the same
+day, after kansoku `4875fcc`, `cb4ea4a` and `20a7223`. All three child
 plans were implemented in one session in dependency order (EP-23, then EP-24 M1 to M3, then
 EP-25). The decomposition held: EP-25 used EP-23's `percentileLabel` and fake hook and EP-24's
 `HealthTab`, `HEALTH_FIGURES`, `NOT_BOT` and `DIAGNOSTICS_SINCE` without changing them. Durable
 context went to ADR-11 (percentiles are kansoku's exact answers and are never combined) and ADR-7
-(percentiles no longer excluded; the Health tab's exclusions). No friction entries were recorded
+(percentiles no longer excluded; the Health tab's exclusions), and ADR-9 (one bot rule per route
+kind, and error counts on the route that honours a source). No friction entries were recorded
 under any child, so none recur.

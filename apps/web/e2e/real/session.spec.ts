@@ -65,18 +65,83 @@ test("the Reports page reads the real service", async ({ page }) => {
   }
 })
 
+/** The page in one theme, for reading: the first gate's visual defects passed every DOM check. */
+async function shotInTheme(page: Page, name: string, theme: "light" | "dark", path: string) {
+  await page.context().addCookies([{ name: "kansoku-ui.theme", value: theme, url: page.url() }])
+  // Tall enough for the whole report: the shell scrolls inside its own pane.
+  await page.setViewportSize({ width: 1440, height: 2600 })
+  await go(page, path)
+  await page.waitForLoadState("networkidle")
+  if (process.env.SHOTS) {
+    await page.screenshot({ path: `${process.env.SHOTS}/${name}-${theme}.png` })
+  }
+}
+
 test("the Health tab reads the real service", async ({ page }) => {
   await go(page, "/reports/health")
   await page.waitForLoadState("networkidle")
-  if (process.env.SHOTS) {
-    await page.screenshot({ path: `${process.env.SHOTS}/reports-health.png`, fullPage: true })
-  }
   for (const tile of await page.locator('[data-testid^="report-tile-"]').all()) {
     const id = await tile.getAttribute("data-testid")
     report(`health ${id}`, (await tile.innerText()).replace(/\s+/g, " ").slice(0, 110))
   }
-  for (const id of ["breakdown-error-pages", "breakdown-top-errors", "health-no-errors"]) {
+  for (const id of [
+    "breakdown-error-pages",
+    "breakdown-top-errors",
+    "breakdown-slowest-pages",
+    "health-no-errors",
+    "health-no-vitals",
+  ]) {
     if ((await page.getByTestId(id).count()) > 0) report(id, await textOf(page, id))
+  }
+  for (const theme of ["light", "dark"] as const) {
+    await shotInTheme(page, "reports-health", theme, "/reports/health")
+  }
+})
+
+test("the Health tab's filters and session selection are accepted by the real service", async ({
+  page,
+}) => {
+  const filterOf = (dimension: string, value: string) =>
+    encodeURIComponent(JSON.stringify([{ dimension, value }]))
+  await go(page, `/reports/health?filter=${filterOf("channel", "organic_search")}`)
+  await page.waitForLoadState("networkidle")
+  await expect(page.getByTestId("report-tile-blocked")).toHaveCount(0)
+  await expect(page.getByTestId("chart-error")).toHaveCount(0)
+  for (const tile of await page.locator('[data-testid^="report-tile-"]').all()) {
+    report("health by channel", (await tile.innerText()).replace(/\s+/g, " ").slice(0, 80))
+  }
+
+  await go(page, `/reports/health?filter=${filterOf("route", "/checkout")}`)
+  await page.waitForLoadState("networkidle")
+  await expect(page.getByTestId("report-tile-blocked")).toHaveCount(1)
+  await expect(page.getByTestId("chart-error")).toHaveCount(0)
+  report("health by page: errors", await textOf(page, "report-tile-errors"))
+  report("health by page: lcp", await textOf(page, "report-tile-vital-lcp"))
+
+  await go(page, "/reports/health")
+  await page.getByRole("button", { name: "Open Sessions with an error in explorer" }).click()
+  await expect(page).toHaveURL(/containsEvent/)
+  await page.waitForLoadState("networkidle")
+  await expect(page.getByTestId("chart-error")).toHaveCount(0)
+  await expect(page.getByTestId("result-panel")).toContainText("containing client_error")
+  report("explorer sessions with an error", await textOf(page, "result-panel"))
+})
+
+test("a p75 in the explorer reads the real service", async ({ page }) => {
+  const encode = (value: unknown) => encodeURIComponent(JSON.stringify(value))
+  const filters = [
+    { terms: [{ dimension: "is_bot", op: "eq", value: false }] },
+    { terms: [{ dimension: "prop:metric", op: "eq", value: "LCP" }] },
+    { terms: [{ dimension: "prop:value", op: "set" }] },
+  ]
+  const path = `/explore/00000000-0000-4000-8000-000000000c01?tabKind=metric&route=custom&from=${RANGE_FROM}&to=${RANGE_TO}&filters=${encode(filters)}&events=${encode(["web_vital"])}&aggregation=percentile&property=value&quantile=0.75&timeGrain=none`
+  await go(page, path)
+  await page.waitForLoadState("networkidle")
+  await expect(page.getByTestId("chart-error")).toHaveCount(0)
+  await expect(page.getByTestId("result-panel")).toContainText("p75 of value")
+  report("explorer p75", await textOf(page, "result-panel"))
+  for (const theme of ["light", "dark"] as const) {
+    await shotInTheme(page, "explore-p75", theme, path)
   }
 })
 

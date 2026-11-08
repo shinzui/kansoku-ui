@@ -44,6 +44,10 @@ both kinds of route. A page (`route`) belongs to one event; on sessions kansoku 
   The rewrite is per query, by route (`scopeQuery` in `scope.ts`), because one figure may combine routes (views per
   session asks page-views and sessions with the same filters), and sessions and acquisition reject the `session:`
   form. Visit dimensions stay per event: they are the same on every event of a visit.
+- **A diagnostic count uses the route that honours a source, and one bot rule.** The Health tab counts `client_error`
+  and `web_vital` through `custom`, because `events` rejects the session-scoped form and one route keeps one bot policy;
+  every such query carries `is_bot:eq:false`, as a JSON Boolean, so bots a person never saw are left out.
+  Figures on `sessions` omit that filter, because the route already leaves out any session containing a bot event.
 - **A figure that cannot honour an active filter says so** ("Not available with a Channel filter", with the reason)
   instead of showing a number, and a table column that cannot honour it is left out with its panel naming it. A number
   computed under fewer filters than the chips show is never drawn beside one computed under all of them.
