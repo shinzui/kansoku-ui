@@ -283,7 +283,7 @@ what the UI does not do (EP-24, or the distillation pass).
 
 ## Progress
 
-2026-11-08: EP-23, EP-24 and EP-25 are Complete (kansoku-ui `ef63d13`..the EP-25 commit). The
+2026-11-08: EP-23, EP-24 and EP-25 are Complete (kansoku-ui `ef63d13`..`251de1b`). The
 Health tab shows the error report and Core Web Vitals; the explorer and saved definitions ask
 for percentiles; the Web and Marketing tabs and segment pages carry the engagement notice.
 Remaining: EP-24's two request-gated milestones (IR-13 and IR-14 are `proposed` in kansoku, and
