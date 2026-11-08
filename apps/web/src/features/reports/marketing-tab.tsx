@@ -7,7 +7,6 @@ import { BreakdownPanel } from "./breakdown-panel"
 import { marketingBreakdowns } from "./breakdowns"
 import { WEB_FIGURES } from "./figures"
 import { HeadlineStrip } from "./headline-strip"
-import { EngagementNotice } from "./health/engagement-notice"
 import { KeyEventTiles } from "./key-events/key-event-tiles"
 import { useConversionGoals, useKeyEvents } from "./key-events/use-key-events"
 
@@ -19,7 +18,6 @@ export function MarketingTab() {
   return (
     <div className="flex flex-col gap-4">
       <HeadlineStrip figures={WEB_FIGURES} />
-      <EngagementNotice />
       <KeyEventTiles />
       <section aria-label="Acquisition" className="flex flex-col gap-2">
         {!isPending && goals.length === 0 ? (

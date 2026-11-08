@@ -285,9 +285,9 @@ what the UI does not do (EP-24, or the distillation pass).
 
 2026-11-08: EP-23, EP-24 and EP-25 are Complete (kansoku-ui `ef63d13`..`251de1b`). The
 Health tab shows the error report and Core Web Vitals; the explorer and saved definitions ask
-for percentiles; the Web and Marketing tabs and segment pages carry the engagement notice.
-Remaining: EP-24's two request-gated milestones (IR-13 and IR-14 are `proposed` in kansoku, and
-its plans 65 and 66 have not started) and the release gate below.
+for percentiles. EP-24's IR-13 milestone M4 is done too: kansoku delivered IR-13 (`4875fcc`),
+and the engagement notice was removed. Remaining: EP-24's IR-14 milestone M5 (IR-14 is `proposed`
+and kansoku's plan 66 has not started) and the release gate below.
 
 Release gate, after EP-23 to EP-25 are Complete:
 
@@ -305,6 +305,10 @@ Release gate, after EP-23 to EP-25 are Complete:
   (`../kansoku/docs/guides/query-metrics.md`, `measure=bounce_rate`; kansoku ADR-7). A site that
   enables kansoku-js's vital capture would see its bounce rate collapse on the Web tab built by
   MasterPlan 3. Filed as IR-13; EP-24 warns until it lands.
+- 2026-11-08 (EP-24 M4): kansoku delivered IR-13 the same day (`4875fcc`, its plan 65), with a
+  fenced rebuild of every retained session, so the warning was deleted rather than narrowed to a
+  cut-over date. The registry note that plans 65 and 66 had not started was stale for 65 when
+  written; check a request's `status` and its plan's Progress, not only the plan list.
 - 2026-11-08 (EP-24): kansoku's `is_bot` is Boolean and rejects a string operand, so the shared
   `NOT_BOT` filter is `value: false`; EP-25's vital queries inherit it.
 - 2026-11-08 (EP-24, EP-25): the fake's custom route grew two diagnostic paths beside EP-23's
@@ -349,7 +353,8 @@ Release gate, after EP-23 to EP-25 are Complete:
 
 ## Outcomes & Retrospective
 
-Interim, 2026-11-08, with the release gate and two request-gated milestones open. All three child
+Interim, 2026-11-08, with the release gate and the IR-14 milestone open (the IR-13 milestone
+landed the same day, after kansoku `4875fcc`). All three child
 plans were implemented in one session in dependency order (EP-23, then EP-24 M1 to M3, then
 EP-25). The decomposition held: EP-25 used EP-23's `percentileLabel` and fake hook and EP-24's
 `HealthTab`, `HEALTH_FIGURES`, `NOT_BOT` and `DIAGNOSTICS_SINCE` without changing them. Durable

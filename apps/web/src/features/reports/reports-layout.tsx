@@ -111,9 +111,9 @@ function Explanation() {
         <strong className="font-medium">Sessions</strong> are visits that started in the period.{" "}
         <strong className="font-medium">Bounce rate</strong> is the share of sessions with one page
         view and no engagement event; it and session length are exact over the period, weighted by
-        each day&apos;s sessions. kansoku currently counts JavaScript error and web-vital events as
-        engagement, so on a site that captures them bounce rate reads lower and session length
-        longer; the tabs say so when the period has such events.
+        each day&apos;s sessions. JavaScript error and web-vital events are not engagement, so a
+        visit with one page view and such events is still a bounce; session length runs from a
+        session&apos;s first event to its last, those events included.
       </p>
       <p>
         <strong className="font-medium">Key events</strong> are events marked from their page in the

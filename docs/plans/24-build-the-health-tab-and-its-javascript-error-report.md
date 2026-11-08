@@ -77,8 +77,10 @@ before the fake's error data begins, and read the "capture may be off" explanati
   when the period or the one before contains `client_error` or `web_vital` events. Done
   2026-11-08: `health/engagement-notice.test.ts` and the new case in `e2e/reports/web.spec.ts`
   pass; the `reports` project runs 57 of 58 (see Surprises for the one date-dependent failure).
-- [ ] M4 (gated on IR-13): the engagement notice is removed, or narrowed to the periods kansoku
-  still classifies under the old rule.
+- [x] M4 (gated on IR-13): the engagement notice is removed, or narrowed to the periods kansoku
+  still classifies under the old rule. Done 2026-11-08: removed outright, since kansoku rebuilds
+  every retained session (see Surprises). `bun run test` passes 713; the `reports` browser
+  project runs 62 of 63, the one failure being the date-dependent segment test below.
 - [ ] M5 (gated on IR-14): `packages/api` and the fake select sessions by a contained event, and the
   Health tab shows "Sessions with an error".
 
@@ -106,6 +108,14 @@ before the fake's error data begins, and read the "capture may be off" explanati
   2026-11-08 with or without this plan's changes: it clicks `/pricing` in the Web tab's Pages
   table, whose top eight rows the fake seeds from the default period, so the row falls out of
   the table as the date moves. The page-view queries it reads are untouched by this plan.
+- 2026-11-08 (M4): IR-13 is `completed` (kansoku `4875fcc`, its plan 65; the request's
+  `completedAt` is 2026-11-08T06:55:25Z). This plan's earlier note that plans 65 and 66 had not
+  started was wrong for 65. kansoku now classifies `client_error` and `web_vital` as
+  non-engagement for every stored version, and migration `0026_diagnostic_session_engagement`
+  rebuilds every retained session under a maintenance fence (`docs/guides/query-metrics.md` in
+  `mori://shinzui/kansoku`, the `measure=bounce_rate` paragraph; artifact-level URI pending), so no period
+  keeps the old rule and no cut-over date is needed. Observed session duration still runs to the
+  last event, diagnostics included; kansoku treats that as intended, and the Explanation says so.
 - 2026-11-08: the errors chart is the `column` kind (bars over time); `bar` in this chart package
   is the ranked horizontal kind.
 
@@ -150,6 +160,13 @@ before the fake's error data begins, and read the "capture may be off" explanati
   cached and shared by every Reports page; and the notice is about the whole data set, since
   engagement changes bounce for every filter.
   Date: 2026-11-08
+- Decision: M4 deletes `EngagementNotice`, its query and its test outright rather than narrowing
+  it to a cut-over date, and replaces the Explanation's warning with the new rule (diagnostics are
+  not engagement; session length still spans them).
+  Rationale: kansoku's IR-13 resolution reclassifies retained sessions through a fenced rebuild
+  (AC-3), so every period kansoku answers uses the new rule. An operator who has not applied the
+  migration runs an unsupported mismatched binary, which a notice in this UI cannot detect.
+  Date: 2026-11-08
 
 
 ## Outcomes & Retrospective
@@ -161,8 +178,11 @@ message or type. Every query counts `client_error` through `/metrics/custom` wit
 honours page, device and source filters, and is prefetched on the server. A period without error
 data explains how to turn on capture. The Web tab, the Marketing tab and segment pages warn when
 the period or the one before holds diagnostic events, which kansoku counts as engagement. ADR-7
-lists the tab's exclusions. M4 and M5 wait on kansoku's IR-13 and IR-14; kansoku's plans for them
-(65 and 66) had not started on 2026-11-08.
+lists the tab's exclusions.
+
+2026-11-08, M4: kansoku delivered IR-13 (`4875fcc`), so the engagement notice is gone from the
+Web tab, the Marketing tab and segment pages, and the Explanation states the new rule. M5 waits
+on IR-14, still `proposed`; kansoku's plan 66 for it had not started on 2026-11-08.
 
 For EP-25: `HealthTab` (`apps/web/src/features/reports/health-tab.tsx`) renders `ErrorReport`
 and takes further sections after it; `HEALTH_FIGURES` (`health/prefetch.ts`) is
