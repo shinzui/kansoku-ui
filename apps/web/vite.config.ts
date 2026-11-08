@@ -1,6 +1,7 @@
 import { execSync } from "node:child_process"
 import { readFileSync } from "node:fs"
-import { fileURLToPath } from "node:url"
+import { createRequire } from "node:module"
+import { fileURLToPath, pathToFileURL } from "node:url"
 
 import tailwindcss from "@tailwindcss/vite"
 import { tanstackStart } from "@tanstack/react-start/plugin/vite"
@@ -55,7 +56,10 @@ export default defineConfig(({ command }) => ({
             // Nitro's package-private imports need an alias for an entry outside its package.
             alias: {
               "#nitro/runtime": fileURLToPath(
-                new URL("./dist/runtime/internal", import.meta.resolve("nitro/package.json")),
+                new URL(
+                  "./dist/runtime/internal",
+                  pathToFileURL(createRequire(import.meta.url).resolve("nitro/package.json")),
+                ),
               ),
             },
           }
