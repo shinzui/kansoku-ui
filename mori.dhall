@@ -76,6 +76,13 @@ in  Schema.Project::{
         , profile = Some "docs/bug-reports/profile.dhall"
         , description = Some "Defects in behavior kansoku-ui already provides, with stable BUG handles and reproductions"
         }
+      , Schema.OkfBundle::{
+        , name = "improvement-requests"
+        , path = "docs/improvement-requests"
+        , okfVersion = "0.2"
+        , profile = Some "docs/improvement-requests/profile.dhall"
+        , description = Some "Proposed improvements with stable IR handles and verifiable acceptance criteria"
+        }
       ]
     , dependencies = [ "shinzui/kansoku" ]
     , dependencyRefs =
