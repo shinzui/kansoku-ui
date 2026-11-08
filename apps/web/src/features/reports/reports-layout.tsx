@@ -134,9 +134,12 @@ function Explanation() {
         On the Health tab, <strong className="font-medium">errors</strong> are the{" "}
         <code>client_error</code> events kansoku received from sites that turned on error capture in
         the browser SDK, each counted once; <strong className="font-medium">people</strong> are each
-        counted once over the period. <strong className="font-medium">Core Web Vitals</strong> are
-        each vital&apos;s 75th percentile over the period, exact rather than an average of days,
-        rated by Google&apos;s published boundaries. Bots are left out of every Health number.
+        counted once over the period;{" "}
+        <strong className="font-medium">sessions with an error</strong> are the share of the
+        period&apos;s visits in which at least one was reported.{" "}
+        <strong className="font-medium">Core Web Vitals</strong> are each vital&apos;s 75th
+        percentile over the period, exact rather than an average of days, rated by Google&apos;s
+        published boundaries. Bots are left out of every Health number.
       </p>
       <p className="text-muted-foreground">
         Filters apply to every number that can honour them. A source filter (channel, referrer, UTM,

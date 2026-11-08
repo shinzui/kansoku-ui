@@ -11,12 +11,7 @@ import { formatValue, headlineOf, reduceResult } from "@kansoku-ui/charts"
 import { BugIcon, FileWarningIcon } from "lucide-react"
 
 import type { Breakdown, BreakdownColumn } from "../breakdowns"
-import {
-  type ReportFigure,
-  wholeRangeValue,
-  wholeRangeVisitorsQuery,
-  visitorsQuery,
-} from "../figures"
+import { type ReportFigure, wholeRangeValue } from "../figures"
 import type { Period } from "../search"
 
 /**
@@ -87,10 +82,31 @@ export function perBucket(
   return { metric, points }
 }
 
-/** The exact share of two whole-range answers, never an average of daily shares (ADR-9). */
-export function shareOf(people: number | null, visitors: number | null): number | null {
-  return people === null || !visitors ? null : people / visitors
+/** The exact share over the period, never an average of daily shares (ADR-9). */
+export function shareOf(part: number | null, whole: number | null): number | null {
+  return part === null || !whole ? null : part / whole
 }
+
+const sessionCountQuery = (
+  period: Period,
+  filters: FilterGroup[],
+  grain: TimeGrain,
+  containsEvent?: string[],
+): MetricQuery => ({
+  route: "sessions",
+  measure: "count",
+  ...period,
+  timeGrain: grain,
+  filters,
+  ...(containsEvent ? { containsEvent } : {}),
+})
+
+/**
+ * Whole sessions with at least one `client_error` (kansoku's IR-14). `/metrics/sessions` already
+ * leaves out any session containing a bot event, so these need no `NOT_BOT`.
+ */
+export const errorSessionsQuery = (period: Period, filters: FilterGroup[], grain: TimeGrain) =>
+  sessionCountQuery(period, filters, grain, ["client_error"])
 
 export const ERROR_FIGURES: readonly ReportFigure[] = [
   {
@@ -119,25 +135,29 @@ export const ERROR_FIGURES: readonly ReportFigure[] = [
     explore: (period, filters) => errorPeopleQuery(period, filters),
   },
   {
-    id: "share-affected",
-    title: "Share of visitors",
+    id: "sessions-with-error",
+    title: "Sessions with an error",
     valueKind: "ratio",
-    population: "event",
-    queries: (period, filters) => [
-      errorPeopleQuery(period, filters),
-      wholeRangeErrorPeopleQuery(period, filters),
-      visitorsQuery(period, withoutBots(filters)),
-      wholeRangeVisitorsQuery(period, withoutBots(filters)),
+    population: "session",
+    queries: (period, filters, grain) => [
+      errorSessionsQuery(period, filters, grain),
+      sessionCountQuery(period, filters, grain),
     ],
     combine: (results) => {
-      const visitors = wholeRangeValue(nth(results, 3))
+      // A session belongs to the bucket it started in, so the buckets' sums are exact.
+      const selected = sumOf(nth(results, 0))
+      const sessions = sumOf(nth(results, 1))
       return {
-        series: perBucket(nth(results, 0), nth(results, 2), "share_affected"),
-        headline: shareOf(wholeRangeValue(nth(results, 1)), visitors),
-        ...(visitors === null ? {} : { caption: `of ${formatValue(visitors, "count")} visitors` }),
+        series: perBucket(nth(results, 0), nth(results, 1), "sessions_with_error"),
+        headline: shareOf(selected, sessions),
+        ...(selected === null || !sessions
+          ? {}
+          : {
+              caption: `${formatValue(selected, "count")} of ${formatValue(sessions, "count")} sessions`,
+            }),
       }
     },
-    explore: (period, filters) => errorPeopleQuery(period, filters),
+    explore: errorSessionsQuery,
   },
   {
     id: "errors-per-person",

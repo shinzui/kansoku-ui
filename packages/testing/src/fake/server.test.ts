@@ -249,6 +249,53 @@ describe("metric routes", () => {
     expect(organic(whole.points)).toBe(organic(daily.points))
   })
 
+  describe("sessions containing an event", () => {
+    const SESSIONS = `/metrics/sessions?${RANGE}&timeGrain=day&measure=count`
+    const answer = async (path: string) => metricResult.parse(await (await call(path)).json())
+    const total = (points: { value: number }[]) => points.reduce((sum, p) => sum + p.value, 0)
+
+    it("selects a small part of the same sessions, bucket by bucket", async () => {
+      const all = await answer(SESSIONS)
+      const selected = await answer(`${SESSIONS}&containsEvent=client_error`)
+      expect(selected.points).toHaveLength(all.points.length)
+      for (const [index, point] of selected.points.entries()) {
+        expect(point.value).toBeLessThanOrEqual(all.points[index]?.value ?? 0)
+      }
+      expect(total(selected.points)).toBeGreaterThan(0)
+      expect(total(selected.points) / total(all.points)).toBeLessThan(0.05)
+    })
+
+    it("sums the days for the whole range, and has none before capture began", async () => {
+      const path = `/metrics/sessions?${RANGE}&measure=count&containsEvent=client_error`
+      const daily = await answer(`${path}&timeGrain=day`)
+      const whole = await answer(`${path}&timeGrain=none`)
+      expect(whole.points).toHaveLength(1)
+      expect(whole.points[0]?.value).toBe(total(daily.points))
+      const before = "from=2025-06-01&to=2025-06-11&containsEvent=client_error"
+      const ungrouped = await answer(`/metrics/sessions?${before}&timeGrain=day`)
+      expect(ungrouped.points.length).toBeGreaterThan(0)
+      expect(total(ungrouped.points)).toBe(0)
+      const grouped = await answer(`/metrics/sessions?${before}&timeGrain=day&groupBy=channel`)
+      expect(grouped.points).toHaveLength(0)
+      const rate = await answer(`/metrics/sessions?${before}&timeGrain=day&measure=bounce_rate`)
+      expect(total(rate.points)).toBe(0)
+    })
+
+    it("refuses what kansoku refuses", async () => {
+      for (const bad of ["", "a,,b", "Client", Array(21).fill("a").join(",")]) {
+        expect(await codeOf(await call(`${SESSIONS}&containsEvent=${bad}`))).toBe(
+          "invalid_contains_event",
+        )
+      }
+      expect(await codeOf(await call(`${SESSIONS}&containsEvent=a&containsEvent=b`))).toBe(
+        "invalid_query_parameter",
+      )
+      expect(
+        await codeOf(await call(`/metrics/page-views?${RANGE}&containsEvent=client_error`)),
+      ).toBe("unsupported_query_parameter")
+    })
+  })
+
   it("attributes conversions consistently: converted over the rate is one population", async () => {
     const path = `/metrics/acquisition?${RANGE}&timeGrain=none&conversionEvents=user_registered`
     const converted = metricResult.parse(

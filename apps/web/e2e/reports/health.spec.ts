@@ -38,7 +38,7 @@ test("a segment page opened from the Health tab returns to it", async ({ page })
 const TILES = [
   ["errors", "Errors"],
   ["people-affected", "People affected"],
-  ["share-affected", "Share of visitors"],
+  ["sessions-with-error", "Sessions with an error"],
   ["errors-per-person", "Errors per person"],
 ] as const
 
@@ -56,8 +56,8 @@ test("the error report: tiles with a change, bars over time, pages and top error
     await expect(tile(page, id).getByTestId("stat-value")).toHaveText(/\d/)
     await expect(tile(page, id)).toContainText("vs previous period")
   }
-  await expect(tile(page, "share-affected").getByTestId("stat-value")).toHaveText(/%$/)
-  await expect(tile(page, "share-affected")).toContainText(/of [\d,.K]+ visitors/)
+  await expect(tile(page, "sessions-with-error").getByTestId("stat-value")).toHaveText(/%$/)
+  await expect(tile(page, "sessions-with-error")).toContainText(/[\d,.K]+ of [\d,.K]+ sessions/)
 
   const chart = page.getByTestId("health-errors-chart")
   await expect(chart).toContainText("Errors over time")
@@ -99,6 +99,24 @@ test("every error number honours a device and a source filter", async ({ page })
   await expect(page).toHaveURL(/\/explore\//)
   await expect(page).toHaveURL(/session%3Achannel|session:channel/)
   await expect(page).toHaveURL(/client_error/)
+})
+
+test("sessions with an error need a session filter and open as their own selection", async ({
+  page,
+}) => {
+  const ROUTE = encodeURIComponent(JSON.stringify([{ dimension: "route", value: "/pricing" }]))
+  await gotoShell(page, `/reports/health?filter=${ROUTE}`)
+  await expect(page.getByTestId("report-tile-blocked")).toHaveCount(1)
+  await expect(page.getByTestId("report-tile-blocked")).toContainText("Sessions with an error")
+  await expect(tile(page, "errors").getByTestId("stat-value")).toHaveText(/\d/)
+
+  await gotoShell(page, "/reports/health")
+  await tile(page, "sessions-with-error")
+    .getByRole("button", { name: "Open Sessions with an error in explorer" })
+    .click()
+  await expect(page).toHaveURL(/\/explore\//)
+  await expect(page).toHaveURL(/containsEvent/)
+  await expect(page.getByText("containing client_error").first()).toBeVisible()
 })
 
 test("the headline numbers are in the server-rendered HTML", async ({ page }) => {

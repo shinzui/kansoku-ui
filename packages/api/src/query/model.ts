@@ -90,6 +90,8 @@ export type MetricQuery = QueryCommon &
     | {
         route: "sessions"
         measure?: "count" | "bounce_rate" | "average_duration_seconds"
+        /** Only whole sessions with at least one retained event of any of these names (IR-14). */
+        containsEvent?: string[]
         includeBots?: boolean
       }
     | {

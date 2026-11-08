@@ -81,8 +81,10 @@ before the fake's error data begins, and read the "capture may be off" explanati
   still classifies under the old rule. Done 2026-11-08: removed outright, since kansoku rebuilds
   every retained session (see Surprises). `bun run test` passes 713; the `reports` browser
   project runs 62 of 63, the one failure being the date-dependent segment test below.
-- [ ] M5 (gated on IR-14): `packages/api` and the fake select sessions by a contained event, and the
-  Health tab shows "Sessions with an error".
+- [x] M5 (gated on IR-14): `packages/api` and the fake select sessions by a contained event, and the
+  Health tab shows "Sessions with an error". Done 2026-11-08 against the fake: `bun run test` passes
+  720 and the browser suite passes 314 of 315, the one failure being the date-dependent segment test. Comparing the tile with a direct query is the
+  MasterPlan's release gate, which has not run.
 
 
 ## Surprises & Discoveries
@@ -116,6 +118,11 @@ before the fake's error data begins, and read the "capture may be off" explanati
   `mori://shinzui/kansoku`, the `measure=bounce_rate` paragraph; artifact-level URI pending), so no period
   keeps the old rule and no cut-over date is needed. Observed session duration still runs to the
   last event, diagnostics included; kansoku treats that as intended, and the Explanation says so.
+- 2026-11-08 (M5): IR-14 is `completed` (kansoku `cb4ea4a` and `20a7223`, its plan 66), with the
+  `containsEvent` parameter this plan assumed: 1 to 20 raw names, any-of, `invalid_contains_event`
+  for a bad list, and `unsupported_query_parameter` on other routes. It selects whole sessions, so
+  an error after the period's end can select a session that started inside it. Sessions already
+  exclude any session with a bot event, so the tile carries no `NOT_BOT`.
 - 2026-11-08: the errors chart is the `column` kind (bars over time); `bar` in this chart package
   is the ranked horizontal kind.
 
@@ -160,6 +167,11 @@ before the fake's error data begins, and read the "capture may be off" explanati
   cached and shared by every Reports page; and the notice is about the whole data set, since
   engagement changes bounce for every filter.
   Date: 2026-11-08
+- Decision: The explorer shows a session selection in its result label ("Sessions · containing
+  client_error") and keeps it when metrics are compared, but M5 adds no control for editing it.
+  Rationale: a tile's "Open in explorer" must not arrive at a number labelled plain "Sessions".
+  An editor for the list is a separate feature no report needs.
+  Date: 2026-11-08
 - Decision: M4 deletes `EngagementNotice`, its query and its test outright rather than narrowing
   it to a cut-over date, and replaces the Explanation's warning with the new rule (diagnostics are
   not engagement; session length still spans them).
@@ -181,8 +193,13 @@ the period or the one before holds diagnostic events, which kansoku counts as en
 lists the tab's exclusions.
 
 2026-11-08, M4: kansoku delivered IR-13 (`4875fcc`), so the engagement notice is gone from the
-Web tab, the Marketing tab and segment pages, and the Explanation states the new rule. M5 waits
-on IR-14, still `proposed`; kansoku's plan 66 for it had not started on 2026-11-08.
+Web tab, the Marketing tab and segment pages, and the Explanation states the new rule.
+
+2026-11-08, M5: kansoku delivered IR-14 (`cb4ea4a`, `20a7223`). "Sessions with an error" replaces
+the share-of-visitors tile, from a selected and a total session count at the report grain; a page
+filter blocks it as it does every session figure. `packages/api` carries `containsEvent` with
+kansoku's limits, and the fake answers every measure for the selection. All milestones are done;
+only the MasterPlan's real-kansoku release gate remains.
 
 For EP-25: `HealthTab` (`apps/web/src/features/reports/health-tab.tsx`) renders `ErrorReport`
 and takes further sections after it; `HEALTH_FIGURES` (`health/prefetch.ts`) is

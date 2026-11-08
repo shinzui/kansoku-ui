@@ -242,6 +242,28 @@ describe("validateBounds", () => {
     expect(params.get("measure")).toBe("converted_users")
   })
 
+  it("selects sessions by contained events within kansoku's limits", () => {
+    const sessions: MetricQuery = { ...base, route: "sessions", containsEvent: ["client_error"] }
+    expect(problemsOf(sessions)).toEqual([])
+    expect(toWireParams(sessions).get("containsEvent")).toBe("client_error")
+    expect(
+      toWireParams({ ...sessions, containsEvent: ["client_error", "web_vital"] }).get(
+        "containsEvent",
+      ),
+    ).toBe("client_error,web_vital")
+    expect(toWireParams({ ...sessions, containsEvent: [] }).has("containsEvent")).toBe(false)
+    expect(problemsOf({ ...sessions, containsEvent: ["Client Error"] })).toEqual(["containsEvent"])
+    expect(problemsOf({ ...sessions, containsEvent: Array(20).fill("a") })).toEqual([])
+    expect(problemsOf({ ...sessions, containsEvent: Array(21).fill("a") })).toEqual([
+      "containsEvent",
+    ])
+    expect(normalizeQuery({ ...sessions, containsEvent: ["b", "a"] })).toEqual(
+      normalizeQuery({ ...sessions, containsEvent: ["a", "b"] }),
+    )
+    const search = metricQuerySearchSchema.parse(JSON.parse(JSON.stringify(toSearch(sessions))))
+    expect(fromSearch(search)).toEqual(sessions)
+  })
+
   it("rejects grains the route does not take", () => {
     expect(problemsOf({ ...base, route: "retention", timeGrain: "week" })).toEqual(["timeGrain"])
     expect(problemsOf({ ...base, route: "experiments", timeGrain: "hour" })).toEqual(["timeGrain"])

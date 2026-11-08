@@ -1,4 +1,9 @@
-import { CONVERSION_EVENT_NAME, MAX_CONVERSION_EVENTS, WHOLE_RANGE } from "@kansoku-ui/api"
+import {
+  CONVERSION_EVENT_NAME,
+  MAX_CONTAINS_EVENTS,
+  MAX_CONVERSION_EVENTS,
+  WHOLE_RANGE,
+} from "@kansoku-ui/api"
 
 import { badRequest } from "../problems"
 import { enumParam, type ParsedQuery, seedWithout } from "../query"
@@ -7,6 +12,8 @@ import {
   type Answer,
   assertWithinPoints,
   bucketsOf,
+  DIAGNOSTIC_EVENTS,
+  diagnosticShare,
   groupsOf,
   perGroupValue,
   type Point,
@@ -51,16 +58,10 @@ export function users(query: ParsedQuery): Answer {
   }
 }
 
-export function sessions(query: ParsedQuery): Answer {
-  const measure = enumParam(
-    query,
-    "measure",
-    ["count", "bounce_rate", "average_duration_seconds"],
-    "count",
-  )
-  if (measure === "count") {
-    return { metric: "sessions", points: seriesPoints(query, { level: level(query, 100, 600) }) }
-  }
+type SessionMeasure = "count" | "bounce_rate" | "average_duration_seconds"
+
+function sessionPoints(query: ParsedQuery, measure: SessionMeasure): Point[] {
+  if (measure === "count") return seriesPoints(query, { level: level(query, 100, 600) })
   const [low, high] = measure === "bounce_rate" ? [0.2, 0.6] : [40, 400]
   const points = seriesPoints(query, {
     level: 1,
@@ -77,9 +78,87 @@ export function sessions(query: ParsedQuery): Answer {
             : 1),
       ),
   })
+  return points.map((point) => ({ ...point, value: round4(point.value) }))
+}
+
+/** kansoku's `containsEvent` rules: one scalar of 1 to 20 raw names, or null when absent. */
+function containedEventsOf(query: ParsedQuery): string[] | null {
+  const given = query.params.getAll("containsEvent")
+  if (given.length === 0) return null
+  if (given.length > 1) throw badRequest("invalid_query_parameter", "containsEvent is repeated")
+  const names = (given[0] as string).split(",").map((name) => name.trim())
+  if (names.length > MAX_CONTAINS_EVENTS) {
+    throw badRequest("invalid_contains_event", `at most ${MAX_CONTAINS_EVENTS} events`)
+  }
+  const invalid = names.find((name) => !CONVERSION_EVENT_NAME.test(name))
+  if (invalid !== undefined) {
+    throw badRequest("invalid_contains_event", `invalid event name "${invalid}"`)
+  }
+  return names
+}
+
+/**
+ * How many sessions contain any of `names`: a seeded share of the query's sessions without the
+ * selection, so a selected bucket never exceeds the same bucket of all sessions. Diagnostic names
+ * are rare and absent before capture began. The whole range is the sum of its days.
+ */
+function selectedSessionCounts(query: ParsedQuery, names: readonly string[]): Point[] {
+  const grouped = query.groupBy.length > 0
+  if (query.timeGrain === WHOLE_RANGE) {
+    const totals = new Map<string, Point>()
+    for (const point of selectedSessionCounts({ ...query, timeGrain: "day" }, names)) {
+      const key = JSON.stringify(point.group)
+      const total = totals.get(key) ?? { bucket: null, group: point.group, value: 0 }
+      total.value += point.value
+      totals.set(key, total)
+    }
+    return [...totals.values()]
+  }
+  const seed = seedWithout(query, ["containsEvent"])
+  const diagnostic = names.every((name) => DIAGNOSTIC_EVENTS.includes(name))
+  const selection = names.toSorted().join(",")
+  const share = diagnostic
+    ? between(0.01, 0.03, seed, "contains", selection)
+    : between(0.05, 0.4, seed, "contains", selection)
+  const grain = query.timeGrain ?? "day"
+  return sessionPoints({ ...query, seed }, "count").flatMap((point) => {
+    const bucket = point.bucket ?? ""
+    const present = diagnostic ? diagnosticShare(bucket, grain) : 1
+    const noise = between(0.6, 1.4, seed, "contains-noise", bucket, JSON.stringify(point.group))
+    const value = Math.round(point.value * share * noise * present)
+    // kansoku has no row for a group without sessions; an ungrouped bucket reads zero.
+    return grouped && value === 0 ? [] : [{ ...point, value }]
+  })
+}
+
+/** Every measure over the selected sessions; a bucket with none reads zero or has no row. */
+function selectedSessionPoints(
+  query: ParsedQuery,
+  measure: SessionMeasure,
+  names: readonly string[],
+): Point[] {
+  const counts = selectedSessionCounts(query, names)
+  if (measure === "count") return counts
+  const keyOf = (point: Point) => `${point.bucket ?? ""}|${JSON.stringify(point.group)}`
+  const selected = new Map(counts.map((point) => [keyOf(point), point.value]))
+  const grouped = query.groupBy.length > 0
+  return sessionPoints(query, measure).flatMap((point) => {
+    if (selected.get(keyOf(point))) return [point]
+    return grouped ? [] : [{ ...point, value: 0 }]
+  })
+}
+
+export function sessions(query: ParsedQuery): Answer {
+  const measure = enumParam(
+    query,
+    "measure",
+    ["count", "bounce_rate", "average_duration_seconds"],
+    "count",
+  )
+  const names = containedEventsOf(query)
   return {
     metric: "sessions",
-    points: points.map((point) => ({ ...point, value: round4(point.value) })),
+    points: names ? selectedSessionPoints(query, measure, names) : sessionPoints(query, measure),
   }
 }
 

@@ -2,6 +2,7 @@ import type { CalendarDate } from "@internationalized/date"
 
 import {
   CONVERSION_EVENT_NAME,
+  MAX_CONTAINS_EVENTS,
   MAX_CONVERSION_EVENTS,
   MAX_CUSTOM_EVENTS,
   MAX_FILTER_GROUPS,
@@ -309,7 +310,31 @@ function checkRouteOptions(query: MetricQuery, problems: BoundsProblem[]) {
     case "acquisition":
       checkConversionEvents(query, problems)
       return
+    case "sessions":
+      checkContainsEvent(query, problems)
+      return
     default:
+  }
+}
+
+/** kansoku's `invalid_contains_event` rules: the limit counts raw names, duplicates included. */
+function checkContainsEvent(
+  query: Extract<MetricQuery, { route: "sessions" }>,
+  problems: BoundsProblem[],
+) {
+  const events = query.containsEvent ?? []
+  if (events.length > MAX_CONTAINS_EVENTS) {
+    problems.push({
+      field: "containsEvent",
+      message: `Select sessions by at most ${MAX_CONTAINS_EVENTS} event names.`,
+    })
+  }
+  const invalid = events.find((event) => !CONVERSION_EVENT_NAME.test(event.trim()))
+  if (invalid !== undefined) {
+    problems.push({
+      field: "containsEvent",
+      message: `"${invalid}" is not an event name: lowercase letters, digits, _ . : or -, at most 128.`,
+    })
   }
 }
 

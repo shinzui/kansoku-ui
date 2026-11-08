@@ -359,6 +359,9 @@ export function ResultPanel({
 
 /** "Custom · p75 of value" for an ad-hoc percentile; the route's name otherwise. */
 export function queryLabel(query: MetricQuery, routeLabel: string): string {
+  if (query.route === "sessions" && query.containsEvent?.length) {
+    return `${routeLabel} · containing ${query.containsEvent.join(" or ")}`
+  }
   if (query.route !== "custom" || !isPercentileQuery(query) || query.quantile === undefined) {
     return routeLabel
   }

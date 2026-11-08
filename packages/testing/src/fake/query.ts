@@ -114,7 +114,7 @@ const ACCEPTED: Record<MetricRoute, readonly string[]> = {
   stickiness: [...STANDARD, "includeBots"],
   lifecycle: [...STANDARD, "includeBots"],
   acquisition: [...STANDARD, "measure", "conversionEvents", "includeBots"],
-  sessions: [...STANDARD, "measure", "includeBots"],
+  sessions: [...STANDARD, "measure", "containsEvent", "includeBots"],
   users: [...STANDARD, "window", "includeBots", "aggregate", "attribution"],
   "feature-adoption": [...STANDARD, "aggregate", "attribution"],
   conversion: [...STANDARD, "aggregate", "attribution"],

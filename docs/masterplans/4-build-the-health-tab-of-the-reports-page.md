@@ -285,9 +285,9 @@ what the UI does not do (EP-24, or the distillation pass).
 
 2026-11-08: EP-23, EP-24 and EP-25 are Complete (kansoku-ui `ef63d13`..`251de1b`). The
 Health tab shows the error report and Core Web Vitals; the explorer and saved definitions ask
-for percentiles. EP-24's IR-13 milestone M4 is done too: kansoku delivered IR-13 (`4875fcc`),
-and the engagement notice was removed. Remaining: EP-24's IR-14 milestone M5 (IR-14 is `proposed`
-and kansoku's plan 66 has not started) and the release gate below.
+for percentiles. EP-24's request-gated milestones are done too: kansoku delivered IR-13
+(`4875fcc`), so the engagement notice was removed, and IR-14 (`cb4ea4a`, `20a7223`), so the tab
+shows "Sessions with an error". Remaining: the release gate below.
 
 Release gate, after EP-23 to EP-25 are Complete:
 
@@ -353,8 +353,8 @@ Release gate, after EP-23 to EP-25 are Complete:
 
 ## Outcomes & Retrospective
 
-Interim, 2026-11-08, with the release gate and the IR-14 milestone open (the IR-13 milestone
-landed the same day, after kansoku `4875fcc`). All three child
+Interim, 2026-11-08, with the release gate open (both request-gated milestones landed the same
+day, after kansoku `4875fcc`, `cb4ea4a` and `20a7223`). All three child
 plans were implemented in one session in dependency order (EP-23, then EP-24 M1 to M3, then
 EP-25). The decomposition held: EP-25 used EP-23's `percentileLabel` and fake hook and EP-24's
 `HealthTab`, `HEALTH_FIGURES`, `NOT_BOT` and `DIAGNOSTICS_SINCE` without changing them. Durable

@@ -171,7 +171,7 @@ export function isDiagnosticOnly(query: ParsedQuery): boolean {
 }
 
 /** The share of a bucket's days on or after `DIAGNOSTICS_SINCE`: 0, 1, or between for a week. */
-function diagnosticShare(bucket: string, grain: TimeGrain): number {
+export function diagnosticShare(bucket: string, grain: TimeGrain): number {
   const start = bucket.slice(0, 10)
   if (grain === "hour" || grain === "day") return start >= DIAGNOSTICS_SINCE ? 1 : 0
   const first = new Date(`${start}T00:00:00Z`)

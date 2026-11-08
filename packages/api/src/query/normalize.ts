@@ -34,6 +34,10 @@ export function normalizeQuery(query: MetricQuery): Record<string, unknown> {
     ...ROUTE_DEFAULTS[query.route],
   }
   const search = toSearch(query) as unknown as Record<string, unknown>
+  // Any-of names: their order asks nothing different.
+  if (query.route === "sessions" && query.containsEvent) {
+    search.containsEvent = query.containsEvent.toSorted()
+  }
   const entries = Object.entries(search)
     .filter(
       ([key, value]) =>

@@ -63,6 +63,7 @@ export const metricQuerySearchSchema = z.discriminatedUnion("route", [
   common.extend({
     route: z.literal("sessions"),
     measure: z.enum(["count", "bounce_rate", "average_duration_seconds"]).optional(),
+    containsEvent: z.array(z.string()).optional(),
     includeBots,
   }),
   common.extend({

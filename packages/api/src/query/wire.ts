@@ -50,6 +50,7 @@ function appendRouteOptions(params: URLSearchParams, query: MetricQuery) {
       return
     case "sessions":
       setText(params, "measure", query.measure)
+      setList(params, "containsEvent", query.containsEvent)
       setTrue(params, "includeBots", query.includeBots)
       return
     case "users":

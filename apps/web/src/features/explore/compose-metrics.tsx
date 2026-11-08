@@ -67,6 +67,9 @@ export function labelOfVariant(variant: Record<string, unknown> & { route: strin
     window,
     aggregate,
     variant.includeBots === true ? "with bots" : undefined,
+    Array.isArray(variant.containsEvent) && variant.containsEvent.length > 0
+      ? `containing ${variant.containsEvent.join(" or ")}`
+      : undefined,
   ].filter(Boolean)
   return details.length > 0 ? `${base} (${details.join(", ")})` : base
 }

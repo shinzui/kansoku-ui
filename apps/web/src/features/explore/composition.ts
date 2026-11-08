@@ -15,6 +15,7 @@ export const metricVariantSchema = z.object({
   aggregate: z.string().optional(),
   attribution: z.string().optional(),
   includeBots: z.boolean().optional(),
+  containsEvent: z.array(z.string()).optional(),
   metric: z.string().optional(),
   events: z.array(z.string()).optional(),
   aggregation: z.string().optional(),

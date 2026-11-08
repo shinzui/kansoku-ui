@@ -41,9 +41,11 @@ describe("the error report's queries", () => {
     )
     expect(errorQueries.length).toBeGreaterThan(8)
     for (const query of allQueries()) {
+      expect(validateBounds(query, today)).toEqual({ ok: true })
+      // kansoku's session route already leaves out any session containing a bot event.
+      if (query.route === "sessions") continue
       expect(query.route).toBe("custom")
       expect(query.filters).toContainEqual(NOT_BOT)
-      expect(validateBounds(query, today)).toEqual({ ok: true })
     }
     for (const query of errorQueries) {
       if (query.route !== "custom") continue
@@ -60,11 +62,20 @@ describe("the error report's queries", () => {
       { dimension: "channel", value: "organic_search" },
       { dimension: "device_class", value: "mobile" },
     ]
+    const blockedBy = (population: "event" | "session") =>
+      applyFilters(population, filters).blocked.map((filter) => filter.dimension)
     for (const candidate of ERROR_FIGURES) {
-      expect(candidate.population).toBe("event")
-      expect(applyFilters(candidate.population, filters).blocked).toEqual([])
+      if (candidate.id === "sessions-with-error") {
+        expect(candidate.population).toBe("session")
+        expect(blockedBy("session")).toEqual(["route"])
+      } else {
+        expect(candidate.population).toBe("event")
+        expect(blockedBy("event")).toEqual([])
+      }
     }
-    const scoped = allQueries(applyFilters("event", filters).filters).map(scopeQuery)
+    const scoped = allQueries(applyFilters("event", filters).filters)
+      .filter((query) => query.route !== "sessions")
+      .map(scopeQuery)
     for (const query of scoped) {
       const dimensions = query.filters.flatMap((group) => group.terms.map((term) => term.dimension))
       expect(dimensions).toContain("session:channel")
@@ -75,16 +86,24 @@ describe("the error report's queries", () => {
 })
 
 describe("the error figures", () => {
-  it("take the share of visitors from the two whole-range answers", () => {
-    const share = figure("share-affected").combine([
-      daily([3, 4]),
-      whole(30),
-      daily([100, 200]),
-      whole(600),
-    ])
-    expect(share.headline).toBe(0.05)
-    expect(share.caption).toBe("of 600 visitors")
-    expect(share.series.points.map((point) => point.value)).toEqual([0.03, 0.02])
+  it("take the share of sessions from the two session counts, bucket by bucket", () => {
+    const share = figure("sessions-with-error").combine([daily([3, 1]), daily([100, 200])])
+    expect(share.headline).toBeCloseTo(4 / 300)
+    expect(share.caption).toBe("4 of 300 sessions")
+    expect(share.series.points.map((point) => point.value)).toEqual([0.03, 0.005])
+  })
+
+  it("show no percentage for a period without sessions", () => {
+    const empty = { metric: "m", points: [] }
+    const share = figure("sessions-with-error").combine([empty, empty])
+    expect(share.headline).toBeNull()
+    expect(share.caption).toBeUndefined()
+  })
+
+  it("select whole sessions by client_error, leaving the total unselected", () => {
+    const [selected, total] = figure("sessions-with-error").queries(period, [], "day")
+    expect(toWireParams(selected as MetricQuery).get("containsEvent")).toBe("client_error")
+    expect(toWireParams(total as MetricQuery).has("containsEvent")).toBe(false)
   })
 
   it("give errors per person to one decimal, over the period's people", () => {

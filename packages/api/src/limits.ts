@@ -18,6 +18,9 @@ export const MAX_CUSTOM_EVENTS = 100
 /** Acquisition conversions (IR-5): 1..20 event names, each of this alphabet and length. */
 export const MAX_CONVERSION_EVENTS = 20
 export const CONVERSION_EVENT_NAME = /^[a-z0-9_.:-]{1,128}$/
+
+/** `/metrics/sessions`' `containsEvent` (kansoku's IR-14): 1 to 20 any-of names, counted raw. */
+export const MAX_CONTAINS_EVENTS = 20
 export const MAX_STATIC_MEMBERS = 50_000
 export const MAX_RELAY_PAGE = 100
 export const DEFAULT_RELAY_PAGE = 20
