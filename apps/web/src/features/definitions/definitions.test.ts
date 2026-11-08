@@ -51,6 +51,47 @@ describe("the definition form's value", () => {
     expect(wire).not.toHaveProperty("aggregationProperty")
   })
 
+  it("round-trips a percentile with its quantile, and an older definition without one", () => {
+    const p95 = {
+      ...PAID_REVENUE,
+      name: "lcp_p95",
+      eventNames: ["web_vital"],
+      aggregation: "percentile" as const,
+      aggregationProperty: "value",
+      quantile: 0.95,
+      groupBy: [],
+    }
+    expect(toWireDefinition(fromWireDefinition(p95))).toEqual(p95)
+    expect(fromWireDefinition(PAID_REVENUE).quantile).toBe(0.75)
+    expect(toWireDefinition(fromWireDefinition(PAID_REVENUE))).not.toHaveProperty("quantile")
+    expect(describeDefinition({ definition: { ...p95, timeGrain: null } })).toBe(
+      "p95 of value over web_vital",
+    )
+  })
+
+  it("refuses a percentile on a ratio's side and a quantile outside (0, 1)", () => {
+    const side = { ...emptyComponent(), eventNames: ["a"], aggregationProperty: "value" }
+    const ratio = definitionFormSchema.safeParse({
+      ...emptyDefinition(),
+      kind: "ratio",
+      name: "r",
+      numerator: { ...side, aggregation: "percentile" },
+      denominator: { ...side, aggregation: "count" },
+    })
+    expect(ratio.success).toBe(false)
+    expect(ratio.error?.issues.map((issue) => issue.path.join("."))).toContain(
+      "numerator.aggregation",
+    )
+    const outside = definitionFormSchema.safeParse({
+      ...emptyDefinition(),
+      ...side,
+      name: "q",
+      aggregation: "percentile",
+      quantile: 1,
+    })
+    expect(outside.error?.issues.map((issue) => issue.path.join("."))).toEqual(["quantile"])
+  })
+
   it("describes a simple definition", () => {
     expect(describeDefinition({ definition: PAID_REVENUE })).toBe(
       "sum of amount over payment_completed by prop:plan, daily",

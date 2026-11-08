@@ -34,7 +34,10 @@ function isMagnitude({ query }: KindContext): boolean {
   }
   if (query.route === "custom") {
     return (
-      query.metric === undefined && query.aggregation !== "average" && query.aggregation !== "ratio"
+      query.metric === undefined &&
+      query.aggregation !== "average" &&
+      query.aggregation !== "percentile" &&
+      query.aggregation !== "ratio"
     )
   }
   return true

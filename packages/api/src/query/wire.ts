@@ -103,6 +103,7 @@ function appendRouteOptions(params: URLSearchParams, query: MetricQuery) {
       setList(params, "events", query.events)
       setText(params, "aggregation", query.aggregation)
       setText(params, "property", query.property)
+      setNumber(params, "quantile", query.quantile)
       setList(params, "denominatorEvents", query.denominatorEvents)
       setText(params, "denominatorAggregation", query.denominatorAggregation)
       return

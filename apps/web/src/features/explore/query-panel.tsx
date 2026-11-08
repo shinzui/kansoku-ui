@@ -6,6 +6,8 @@ import {
   isSessionDimension,
   isWholeRange,
   type MetricQuery,
+  percentileLabel,
+  QUANTILE_PRESETS,
   todayUtc,
 } from "@kansoku-ui/api"
 import { Button } from "@kansoku-ui/ui/components/button"
@@ -133,15 +135,26 @@ function CustomFields({
             label="Aggregation"
             value={state.aggregation ?? null}
             placeholder="Choose an aggregation"
-            options={(["count", "unique_count", "sum", "average", "ratio"] as const).map((id) => ({
+            options={(
+              ["count", "unique_count", "sum", "average", "percentile", "ratio"] as const
+            ).map((id) => ({
               id,
               label: id.replace("_", " "),
             }))}
-            onChange={(id) =>
-              onChange({ ...state, aggregation: id as NonNullable<typeof state.aggregation> })
-            }
+            onChange={(id) => {
+              const aggregation = id as NonNullable<typeof state.aggregation>
+              // A percentile always carries a quantile, so the URL never holds one without it.
+              const { quantile, ...rest } = state
+              onChange(
+                aggregation === "percentile"
+                  ? { ...rest, aggregation, quantile: quantile ?? 0.75 }
+                  : { ...rest, aggregation },
+              )
+            }}
           />
-          {state.aggregation === "sum" || state.aggregation === "average" ? (
+          {state.aggregation === "sum" ||
+          state.aggregation === "average" ||
+          state.aggregation === "percentile" ? (
             <div className="flex flex-col gap-1">
               <Label className="text-xs" htmlFor="custom-property">
                 Property
@@ -153,6 +166,16 @@ function CustomFields({
                 onChange={(event) => onChange({ ...state, property: event.target.value })}
               />
             </div>
+          ) : null}
+          {state.aggregation === "percentile" ? (
+            <SimpleSelect
+              label="Quantile"
+              testId="custom-quantile"
+              value={state.quantile === undefined ? null : String(state.quantile)}
+              placeholder="Choose a quantile"
+              options={quantileOptions(state.quantile)}
+              onChange={(id) => onChange({ ...state, quantile: Number(id) })}
+            />
           ) : null}
           {state.aggregation === "ratio" ? (
             <EventPicker
@@ -167,6 +190,15 @@ function CustomFields({
       ) : null}
     </div>
   )
+}
+
+/** The presets, plus a quantile from a URL that is not one, so it stays selected. */
+function quantileOptions(current: number | undefined) {
+  const quantiles =
+    current === undefined || QUANTILE_PRESETS.includes(current)
+      ? QUANTILE_PRESETS
+      : [...QUANTILE_PRESETS, current].toSorted((left, right) => left - right)
+  return quantiles.map((quantile) => ({ id: String(quantile), label: percentileLabel(quantile) }))
 }
 
 export function RouteOptions({

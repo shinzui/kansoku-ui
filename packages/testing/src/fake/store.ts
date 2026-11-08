@@ -144,11 +144,22 @@ function validateSimple(definition: MetricDefinition): void {
     throw invalidMetric("eventNames has 1..100 names")
   }
   if (definition.aggregation === "ratio") {
-    throw invalidMetric("a simple definition is count, unique_count, sum or average")
+    throw invalidMetric("a simple definition is count, unique_count, sum, average or percentile")
   }
-  const needsProperty = definition.aggregation === "sum" || definition.aggregation === "average"
+  const needsProperty =
+    definition.aggregation === "sum" ||
+    definition.aggregation === "average" ||
+    definition.aggregation === "percentile"
   if (needsProperty && !definition.aggregationProperty) {
     throw invalidMetric(`${definition.aggregation} requires aggregationProperty`)
+  }
+  const quantile = definition.quantile ?? null
+  if (definition.aggregation === "percentile") {
+    if (quantile === null || !Number.isFinite(quantile) || quantile <= 0 || quantile >= 1) {
+      throw invalidMetric("percentile requires a finite quantile strictly between zero and one")
+    }
+  } else if (quantile !== null) {
+    throw invalidMetric("quantile is only supported for percentile")
   }
   if (
     definition.groupBy.length > 2 ||
@@ -164,6 +175,9 @@ function validateDefinition(body: unknown): CustomDefinition {
   const definition = parsed.data
   if (isRatioDefinition(definition)) {
     for (const part of [definition.numerator, definition.denominator]) {
+      if (part.aggregation === "percentile" || part.quantile != null) {
+        throw invalidMetric("percentile is unsupported in ratios")
+      }
       validateSimple(part)
       if (part.groupBy.length > 0 || part.timeGrain) {
         throw invalidMetric("ratio components have empty groupBy and no timeGrain")

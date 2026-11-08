@@ -11,6 +11,12 @@ provenance:
     model: "claude-opus-5-5"
     harness: "claude-code"
     at: 2026-11-08T01:14:56Z
+  revisions:
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-08T05:48:18Z
+      mode: "implement"
+      note: "M1-M4 implemented; ADR-11 written"
 ---
 
 # Add percentile aggregation to the API package, the fake kansoku and the explorer
@@ -52,24 +58,40 @@ no prerequisites inside that MasterPlan.
 
 ## Progress
 
-- [ ] M1 — The query model, wire encoding, explorer search schema, pre-flight checks and saved
+- [x] M1 — The query model, wire encoding, explorer search schema, pre-flight checks and saved
   definition schema in `packages/api` carry `aggregation: "percentile"` and `quantile`, with the
   helpers `isPercentileQuery`, `percentileLabel` and `QUANTILE_PRESETS`. Accepted when the new
   cases in `packages/api/src/query/query.test.ts` and `packages/api/src/wire/wire.test.ts` pass.
-- [ ] M2 — The fake kansoku answers ad-hoc and saved percentiles and rejects what kansoku
+  Done 2026-11-08: `bunx vitest run` in `packages/api`, 105 passed.
+- [x] M2 — The fake kansoku answers ad-hoc and saved percentiles and rejects what kansoku
   rejects. Accepted when the new cases in `packages/testing/src/fake/server.test.ts` pass.
-- [ ] M3 — The explorer offers Percentile with a quantile, labels the result, never treats a
+  Done 2026-11-08: the four `percentiles` cases pass (107 in the package).
+- [x] M3 — The explorer offers Percentile with a quantile, labels the result, never treats a
   percentile as a size, and says when a bucketed percentile is reduced; ADR-11 records the rule.
   Accepted when the new case in `apps/web/e2e/explore/build-query.spec.ts` passes and ADR-11
   validates strictly.
-- [ ] M4 — Saved definitions hold a quantile: the form offers Percentile for a simple
+  Done 2026-11-08: `playwright test --project=explore build-query -g percentile` passes; `okf
+  validate docs/adr --strict …` reports 11 concepts.
+- [x] M4 — Saved definitions hold a quantile: the form offers Percentile for a simple
   definition, "Save as metric" from a percentile exploration keeps it, and the list and detail
   describe it. Accepted when the new case in `apps/web/e2e/saved/definitions.spec.ts` passes.
+  Done 2026-11-08: `playwright test --project=saved definitions` 9 passed; `bun run test` 693
+  passed; `bun run check` clean (lint warnings only, all pre-existing).
 
 
 ## Surprises & Discoveries
 
-(None yet.)
+- 2026-11-08: kansoku decodes `quantile` as a `Maybe Double` Servant query parameter
+  (`kansoku-core/src/Kansoku/Metrics/Handler.hs`, `customHandler`) and validates it in
+  `kansoku-core/src/Kansoku/Metrics/Custom.hs` (`adHocDefinition`, `validateCustom`). Its messages
+  ("percentile requires a finite quantile strictly between zero and one", "quantile is only
+  supported for percentile", "percentile and quantile are unsupported in ratios") are copied into
+  the fake verbatim. Malformed text fails decoding before the handler; the fake answers it with
+  `invalid_query_parameter`, its usual code for malformed values. kansoku also rejects
+  `metric=<name>` with `denominatorAggregation`, which the fake did not check before; it does now.
+- 2026-11-08: the fake's seed hashes every query parameter, so p75 and p95 of one question would
+  have had unrelated values and gaps. `percentilePoints` seeds from the query without `quantile`
+  (`seedWithout`), which makes p50 < p75 < p95 in every bucket and group.
 
 
 ## Decision Log
@@ -99,7 +121,18 @@ no prerequisites inside that MasterPlan.
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+Completed 2026-11-08. An explorer tab asks for `percentile` of a numeric property with a quantile
+(p50 to p99 offered, any (0, 1) value round-trips), titles it "Custom · p75 of value", and under a
+bucketing grain says that a whole-range number is an average of bucket percentiles; the Whole
+range grain gives kansoku's exact value. Saved simple definitions keep their quantile through the
+form, "Save as metric", the list and the detail. `packages/api` exports `QUANTILE_PRESETS`,
+`percentileLabel` and `isPercentileQuery` for EP-25. The fake answers percentiles with values that
+grow with the quantile and rejects every case kansoku's `Custom.hs` rejects. ADR-11 records the
+display rule and narrows ADR-7.
+
+The explorer's Property field is a plain input rather than the definition form's datalist; the
+browser test types `value`. No friction entries were recorded: every surface behaved as
+documented.
 
 
 ## Context and Orientation

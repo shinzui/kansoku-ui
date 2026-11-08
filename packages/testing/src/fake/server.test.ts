@@ -576,6 +576,85 @@ describe("metric definitions", () => {
   })
 })
 
+describe("percentiles", () => {
+  const P75 = `/metrics/custom?${RANGE}&events=web_vital&aggregation=percentile&property=value`
+
+  it("answers an ad-hoc percentile by day that grows with the quantile", async () => {
+    const p75 = metricResult.parse(await (await call(`${P75}&quantile=0.75`)).json())
+    const p95 = metricResult.parse(await (await call(`${P75}&quantile=0.95`)).json())
+    expect(p75.points.length).toBeGreaterThan(0)
+    expect(p75.points.some((point) => !Number.isInteger(point.value))).toBe(true)
+    expect(p95.points.length).toBe(p75.points.length)
+    for (const [index, point] of p75.points.entries()) {
+      expect(p95.points[index]?.bucket).toBe(point.bucket)
+      expect(p95.points[index]?.value).toBeGreaterThan(point.value)
+    }
+  })
+
+  it("answers one point per group for the whole range", async () => {
+    const whole = metricResult.parse(
+      await (await call(`${P75}&quantile=0.75&timeGrain=none&groupBy=route`)).json(),
+    )
+    expect(whole.points.length).toBeGreaterThan(1)
+    expect(whole.points.every((point) => point.bucket === null)).toBe(true)
+    expect(new Set(whole.points.map((point) => point.group.route)).size).toBe(whole.points.length)
+  })
+
+  it("rejects what kansoku rejects", async () => {
+    const custom = `/metrics/custom?${RANGE}&events=web_vital`
+    const codes = async (query: string) => codeOf(await call(`${custom}&${query}`))
+    expect(await codes("aggregation=percentile&quantile=0.75")).toBe("invalid_metric")
+    expect(await codes("aggregation=percentile&property=value")).toBe("invalid_metric")
+    expect(await codes("aggregation=percentile&property=value&quantile=0")).toBe("invalid_metric")
+    expect(await codes("aggregation=percentile&property=value&quantile=1")).toBe("invalid_metric")
+    expect(await codes("aggregation=percentile&property=value&quantile=abc")).toBe(
+      "invalid_query_parameter",
+    )
+    expect(await codes("aggregation=sum&property=value&quantile=0.75")).toBe("invalid_metric")
+    expect(await codes("aggregation=ratio&denominatorEvents=page_view&quantile=0.5")).toBe(
+      "invalid_metric",
+    )
+    expect(
+      await codes(
+        "aggregation=count&denominatorEvents=page_view&denominatorAggregation=percentile",
+      ),
+    ).toBe("invalid_metric")
+    expect(await codes("aggregation=percentile&property=value&denominatorEvents=page_view")).toBe(
+      "invalid_metric",
+    )
+  })
+
+  it("saves a percentile definition with its quantile and runs it by name", async () => {
+    const body = {
+      name: "lcp_p75",
+      eventNames: ["web_vital"],
+      aggregation: "percentile",
+      aggregationProperty: "value",
+      quantile: 0.75,
+      filters: ["prop:metric:eq:LCP"],
+      groupBy: [],
+      timeGrain: "day",
+    }
+    const saved = savedMetric.parse(await (await send("/metric-definitions", "POST", body)).json())
+    const read = savedMetric.parse(await (await call(`/metric-definitions/${saved.id}`)).json())
+    expect(read.definition).toMatchObject({ aggregation: "percentile", quantile: 0.75 })
+    const run = metricResult.parse(
+      await (await call(`/metrics/custom?${RANGE}&metric=lcp_p75`)).json(),
+    )
+    expect(run.points.length).toBeGreaterThan(0)
+    expect(await codeOf(await call(`/metrics/custom?${RANGE}&metric=lcp_p75&quantile=0.95`))).toBe(
+      "invalid_metric",
+    )
+    const invalid = async (definition: unknown) =>
+      codeOf(await send("/metric-definitions", "POST", definition))
+    expect(await invalid({ ...body, name: "a", quantile: undefined })).toBe("invalid_metric")
+    expect(await invalid({ ...body, name: "b", quantile: 1 })).toBe("invalid_metric")
+    expect(await invalid({ ...body, name: "c", aggregation: "count" })).toBe("invalid_metric")
+    const side = { ...body, timeGrain: null }
+    expect(await invalid({ name: "d", numerator: side, denominator: side })).toBe("invalid_metric")
+  })
+})
+
 describe("schema catalog", () => {
   it("serves the vendored contract without a token", async () => {
     const response = await call("/v1/schemas", { token: null })

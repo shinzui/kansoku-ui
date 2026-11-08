@@ -21,8 +21,19 @@ export function bucketGrain(grain: QueryGrain | null | undefined): TimeGrain | u
   return grain === null || grain === undefined || grain === WHOLE_RANGE ? undefined : grain
 }
 
-/** `ratio` is valid only on `/metrics/custom`; a saved simple definition uses the other four. */
-export const aggregation = z.enum(["count", "unique_count", "sum", "average", "ratio"])
+/**
+ * `ratio` is valid only on `/metrics/custom`; a saved simple definition uses the other five.
+ * `percentile` (kansoku's IR-7) needs a numeric property and a `quantile` strictly between 0 and
+ * 1, and is never a side of a ratio.
+ */
+export const aggregation = z.enum([
+  "count",
+  "unique_count",
+  "sum",
+  "average",
+  "percentile",
+  "ratio",
+])
 export type Aggregation = z.infer<typeof aggregation>
 
 export const metricDefinition = z.object({
@@ -31,6 +42,8 @@ export const metricDefinition = z.object({
   eventNames: z.array(z.string()),
   aggregation,
   aggregationProperty: z.string().nullish(),
+  /** The quantile of a `percentile` definition; absent from older definitions and other kinds. */
+  quantile: z.number().nullish(),
   /** Grammar strings by contract: `dimension:op:value|…` or a JSON term. */
   filters: z.array(z.string()),
   groupBy: z.array(z.string()),

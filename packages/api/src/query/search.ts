@@ -121,6 +121,7 @@ export const metricQuerySearchSchema = z.discriminatedUnion("route", [
     events: z.array(z.string()).optional(),
     aggregation: aggregation.optional(),
     property: z.string().optional(),
+    quantile: z.number().gt(0).lt(1).optional(),
     denominatorEvents: z.array(z.string()).optional(),
     denominatorAggregation: aggregation.optional(),
   }),

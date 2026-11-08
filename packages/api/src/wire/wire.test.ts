@@ -13,6 +13,7 @@ import {
   customDefinition,
   health,
   isRatioDefinition,
+  metricDefinition,
   metricFilter,
   metricResult,
   problemDetails,
@@ -69,6 +70,19 @@ describe("wire schemas", () => {
       denominator: { ...paidRevenue, groupBy: [], timeGrain: null },
     })
     expect(isRatioDefinition(ratio)).toBe(true)
+  })
+
+  it("keeps a percentile definition's quantile and parses older definitions without one", () => {
+    const p75 = metricDefinition.parse({
+      ...paidRevenue,
+      name: "lcp_p75",
+      eventNames: ["web_vital"],
+      aggregation: "percentile",
+      aggregationProperty: "value",
+      quantile: 0.75,
+    })
+    expect(p75.quantile).toBe(0.75)
+    expect(metricDefinition.parse(paidRevenue).quantile).toBeUndefined()
   })
 
   it("parses a Relay page of cohorts", () => {

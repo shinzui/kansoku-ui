@@ -380,9 +380,19 @@ function checkPaths(query: Extract<MetricQuery, { route: "paths" }>, problems: B
   }
 }
 
+function isQuantile(value: number | undefined): value is number {
+  return value !== undefined && Number.isFinite(value) && value > 0 && value < 1
+}
+
 function checkCustom(query: Extract<MetricQuery, { route: "custom" }>, problems: BoundsProblem[]) {
   if (query.metric) {
-    if (query.events || query.aggregation || query.property || query.denominatorEvents) {
+    if (
+      query.events ||
+      query.aggregation ||
+      query.property ||
+      query.quantile !== undefined ||
+      query.denominatorEvents
+    ) {
       problems.push({
         field: "metric",
         message: "A saved metric cannot be combined with ad-hoc parameters.",
@@ -399,6 +409,25 @@ function checkCustom(query: Extract<MetricQuery, { route: "custom" }>, problems:
   }
   if ((query.aggregation === "sum" || query.aggregation === "average") && !query.property) {
     problems.push({ field: "property", message: "Sum and average need a numeric property." })
+  }
+  if (query.aggregation === "percentile") {
+    if (!query.property) {
+      problems.push({ field: "property", message: "A percentile needs a numeric property." })
+    }
+    if (!isQuantile(query.quantile)) {
+      problems.push({
+        field: "quantile",
+        message: "Choose a quantile between 0 and 1, for example 0.75 for p75.",
+      })
+    }
+  } else if (query.quantile !== undefined) {
+    problems.push({ field: "quantile", message: "Only a percentile takes a quantile." })
+  }
+  if (query.denominatorAggregation === "percentile") {
+    problems.push({
+      field: "denominatorAggregation",
+      message: "A ratio's sides cannot be percentiles.",
+    })
   }
 }
 

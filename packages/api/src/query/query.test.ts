@@ -6,6 +6,7 @@ import { formatDimension, isSessionDimension, parseDimension } from "./dimension
 import { filterGroupToGrammar, filterGroupToJson, parseFilterGrammar } from "./filters"
 import { acceptsSessionDimensions, METRIC_ROUTES, type MetricQuery } from "./model"
 import { normalizeQuery } from "./normalize"
+import { isPercentileQuery, percentileLabel, QUANTILE_PRESETS } from "./percentile"
 import { rangePresets } from "./presets"
 import { fromSearch, metricQuerySearchSchema, toSearch } from "./search"
 import { toWireParams } from "./wire"
@@ -386,5 +387,74 @@ describe("rangePresets", () => {
   it("never produces an empty closed-day range on the first of the month", () => {
     const first = new CalendarDate(2026, 11, 1)
     expect(text(preset("this-month")?.range(first, true))).toBe("2026-10-31..2026-11-01")
+  })
+})
+
+describe("percentiles", () => {
+  const p75: MetricQuery = {
+    ...july,
+    route: "custom",
+    filters: [],
+    events: ["web_vital"],
+    aggregation: "percentile",
+    property: "value",
+    quantile: 0.75,
+  }
+
+  it("sends the aggregation, property and quantile", () => {
+    const params = toWireParams(p75)
+    expect(params.get("aggregation")).toBe("percentile")
+    expect(params.get("property")).toBe("value")
+    expect(params.get("quantile")).toBe("0.75")
+    expect(params.toString()).toContain("aggregation=percentile&property=value&quantile=0.75")
+  })
+
+  it("accepts a complete percentile and explains what an incomplete one lacks", () => {
+    expect(problemsOf(p75)).toEqual([])
+    expect(problemsOf({ ...p75, property: undefined })).toEqual(["property"])
+    expect(problemsOf({ ...p75, quantile: undefined })).toEqual(["quantile"])
+    expect(problemsOf({ ...p75, quantile: 0 })).toEqual(["quantile"])
+    expect(problemsOf({ ...p75, quantile: 1 })).toEqual(["quantile"])
+    expect(problemsOf({ ...p75, aggregation: "sum" })).toEqual(["quantile"])
+    expect(
+      problemsOf({ ...july, route: "custom", filters: [], metric: "lcp_p75", quantile: 0.75 }),
+    ).toEqual(["metric"])
+    expect(
+      problemsOf({
+        ...p75,
+        aggregation: "ratio",
+        quantile: undefined,
+        denominatorEvents: ["page_view"],
+        denominatorAggregation: "percentile",
+      }),
+    ).toContain("denominatorAggregation")
+  })
+
+  it("keeps two quantiles apart in the query key", () => {
+    expect(JSON.stringify(normalizeQuery(p75))).not.toBe(
+      JSON.stringify(normalizeQuery({ ...p75, quantile: 0.95 })),
+    )
+  })
+
+  it("refuses a quantile outside (0, 1) in an explorer URL", () => {
+    const search = toSearch(p75)
+    expect(metricQuerySearchSchema.safeParse(search).success).toBe(true)
+    expect(metricQuerySearchSchema.safeParse({ ...search, quantile: 1.5 }).success).toBe(false)
+    expect(fromSearch(metricQuerySearchSchema.parse(search))).toMatchObject({ quantile: 0.75 })
+  })
+
+  it("names a quantile as a percentile without float noise", () => {
+    expect(percentileLabel(0.75)).toBe("p75")
+    expect(percentileLabel(0.9)).toBe("p90")
+    expect(percentileLabel(0.999)).toBe("p99.9")
+    expect(percentileLabel(0.5)).toBe("p50")
+    expect(percentileLabel(0.07)).toBe("p7")
+    expect(QUANTILE_PRESETS.map(percentileLabel)).toEqual(["p50", "p75", "p90", "p95", "p99"])
+  })
+
+  it("recognizes an ad-hoc percentile only", () => {
+    expect(isPercentileQuery(p75)).toBe(true)
+    expect(isPercentileQuery({ ...p75, aggregation: "average", quantile: undefined })).toBe(false)
+    expect(isPercentileQuery({ ...july, route: "custom", filters: [], metric: "x" })).toBe(false)
   })
 })

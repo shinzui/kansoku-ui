@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test"
 
-import { createDefinition, expect, gotoShell, resetFake, test } from "./fixtures"
+import { createDefinition, expect, FAKE, gotoShell, resetFake, test } from "./fixtures"
 
 test.beforeEach(async ({ page }) => {
   await resetFake(page)
@@ -169,4 +169,54 @@ test("the hand-off refuses a query a definition cannot express", async ({ page }
   })
   await gotoShell(page, `/saved-metrics/new?from=${encodeURIComponent(from)}`)
   await expect(page.getByTestId("cannot-save")).toContainText("cannot be saved")
+})
+
+test("saves a percentile with its quantile, edits it, and runs it by name", async ({ page }) => {
+  await gotoShell(page, "/saved-metrics/new")
+  await form(page).getByLabel("Name", { exact: true }).fill("web_vital_p75")
+  await pickEvent(page, "events", "web_vital")
+  await chooseAggregation(page, "aggregation", "Percentile")
+  await page.getByLabel("property", { exact: true }).fill("value")
+  await expect(form(page).getByTestId("definition-quantile")).toContainText("p75")
+  await page.getByRole("button", { name: "Create definition" }).click()
+  await expect(page).toHaveURL(/\/saved-metrics\/[0-9a-f-]{36}/)
+  await expect(page.getByTestId("definition-summary")).toHaveText("p75 of value over web_vital")
+
+  await gotoShell(page, "/saved-metrics")
+  await expect(page.getByTestId("definitions-table")).toContainText("p75 of value over web_vital")
+  await page.getByTestId("definitions-table").getByText("web_vital_p75").click()
+  await page.getByRole("button", { name: "Edit" }).click()
+  await expect(form(page).getByTestId("definition-quantile")).toContainText("p75")
+  await chooseAggregation(page, "quantile", "p95")
+  await page.getByRole("button", { name: "Save definition" }).click()
+  await expect(page.getByTestId("definition-summary")).toHaveText("p95 of value over web_vital")
+
+  const listed = await page.request.get(`${FAKE}/metric-definitions?first=20`, {
+    headers: { Authorization: "Bearer ksk_s_spec" },
+  })
+  const body = (await listed.json()) as { edges: { node: { definition: unknown } }[] }
+  expect(body.edges[0]?.node.definition).toMatchObject({
+    aggregation: "percentile",
+    quantile: 0.95,
+  })
+
+  await page.getByRole("button", { name: "Run in explorer" }).click()
+  await expect(page).toHaveURL(/metric=web_vital_p75/)
+  await expect(page.getByTestId("result-panel").locator("svg.ts-chart").first()).toBeVisible()
+})
+
+test("the hand-off keeps a percentile exploration's quantile", async ({ page }) => {
+  const from = JSON.stringify({
+    route: "custom",
+    from: "2026-07-01",
+    to: "2026-08-01",
+    filters: [],
+    events: ["web_vital"],
+    aggregation: "percentile",
+    property: "value",
+    quantile: 0.9,
+  })
+  await gotoShell(page, `/saved-metrics/new?from=${encodeURIComponent(from)}`)
+  await expect(form(page).getByLabel("property", { exact: true })).toHaveValue("value")
+  await expect(form(page).getByTestId("definition-quantile")).toContainText("p90")
 })

@@ -1,3 +1,4 @@
+import { percentileLabel, QUANTILE_PRESETS } from "@kansoku-ui/api"
 import { ErrorState } from "@kansoku-ui/charts"
 import { Input } from "@kansoku-ui/ui/components/input"
 import { toast } from "@kansoku-ui/ui/components/sonner"
@@ -27,7 +28,19 @@ const AGGREGATIONS: readonly { id: SimpleAggregation; label: string }[] = [
   { id: "unique_count", label: "Unique count" },
   { id: "sum", label: "Sum" },
   { id: "average", label: "Average" },
+  { id: "percentile", label: "Percentile" },
 ]
+
+/** kansoku rejects a percentile on either side of a ratio, so those sides never offer one. */
+const RATIO_AGGREGATIONS = AGGREGATIONS.filter((option) => option.id !== "percentile")
+
+/** The presets, plus a stored quantile that is not one, so it stays selected. */
+function quantileOptions(current: number) {
+  const quantiles = QUANTILE_PRESETS.includes(current)
+    ? QUANTILE_PRESETS
+    : [...QUANTILE_PRESETS, current].toSorted((left, right) => left - right)
+  return quantiles.map((quantile) => ({ id: String(quantile), label: percentileLabel(quantile) }))
+}
 
 /** The numeric properties every selected event declares, with free text for the rest. */
 function PropertyField({
@@ -89,7 +102,10 @@ function ComponentEditor({
   onChange: (value: ComponentValue) => void
   errorsOf: (field: string) => readonly unknown[]
 }) {
-  const needsProperty = value.aggregation === "sum" || value.aggregation === "average"
+  const needsProperty =
+    value.aggregation === "sum" ||
+    value.aggregation === "average" ||
+    value.aggregation === "percentile"
   return (
     <div className="flex flex-col gap-2" data-testid={`component-${prefix || "simple"}`}>
       <EventPicker
@@ -104,7 +120,7 @@ function ComponentEditor({
         <SimpleSelect
           label={`${label} aggregation`.trim()}
           value={value.aggregation}
-          options={AGGREGATIONS}
+          options={prefix ? RATIO_AGGREGATIONS : AGGREGATIONS}
           onChange={(aggregation) =>
             onChange({ ...value, aggregation: aggregation as SimpleAggregation })
           }
@@ -118,6 +134,18 @@ function ComponentEditor({
           errors={errorsOf("aggregationProperty")}
           onChange={(aggregationProperty) => onChange({ ...value, aggregationProperty })}
         />
+      ) : null}
+      {value.aggregation === "percentile" ? (
+        <Section label={`${label} quantile`.trim()}>
+          <SimpleSelect
+            label={`${label} quantile`.trim()}
+            testId="definition-quantile"
+            value={String(value.quantile)}
+            options={quantileOptions(value.quantile)}
+            onChange={(quantile) => onChange({ ...value, quantile: Number(quantile) })}
+          />
+          <FieldError errors={errorsOf("quantile")} />
+        </Section>
       ) : null}
       <Section label={`${label} filters`.trim()}>
         <FilterEditor

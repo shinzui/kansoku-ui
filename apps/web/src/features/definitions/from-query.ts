@@ -54,7 +54,7 @@ export function definitionFromQuery(query: MetricQuerySearch): FromQuery {
   const grain: QueryGrain | "" = query.timeGrain ?? ""
   const simple = (
     fields: Partial<
-      Pick<DefinitionFormValue, "eventNames" | "aggregation" | "aggregationProperty">
+      Pick<DefinitionFormValue, "eventNames" | "aggregation" | "aggregationProperty" | "quantile">
     >,
   ): FromQuery => ({
     ok: true,
@@ -107,7 +107,9 @@ export function definitionFromQuery(query: MetricQuerySearch): FromQuery {
               ...emptyComponent(),
               eventNames: query.denominatorEvents,
               aggregation:
-                query.denominatorAggregation === "ratio" || !query.denominatorAggregation
+                query.denominatorAggregation === "ratio" ||
+                query.denominatorAggregation === "percentile" ||
+                !query.denominatorAggregation
                   ? "unique_count"
                   : query.denominatorAggregation,
               filters: rest,
@@ -120,6 +122,9 @@ export function definitionFromQuery(query: MetricQuerySearch): FromQuery {
         aggregation:
           query.aggregation === "ratio" || !query.aggregation ? "count" : query.aggregation,
         aggregationProperty: query.property ?? "",
+        ...(query.aggregation === "percentile" && query.quantile !== undefined
+          ? { quantile: query.quantile }
+          : {}),
       })
     }
     default:

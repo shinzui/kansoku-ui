@@ -30,8 +30,9 @@ These are outside this application:
   counts.
 - **Chart kinds the aggregate API cannot feed.** A chart must be honest about the data behind it, per
   [ADR-3](0003-metricchart-is-the-single-chart-boundary.md). Combining several aggregate answers is permitted, which
-  [ADR-8](0008-a-chart-may-combine-several-aggregate-answers.md) records; histograms, box plots, and arbitrary
-  percentiles stay excluded because no answer holds their data.
+  [ADR-8](0008-a-chart-may-combine-several-aggregate-answers.md) records; histograms and box plots stay excluded
+  because no answer holds their data. Percentiles are kansoku's exact answers since its IR-7 and are shown as
+  [ADR-11](0011-percentiles-are-kansokus-exact-answers-and-are-never-combined.md) says.
 - **Persisted dashboards and a command palette.** Neither was requested. The overview is a fixed composition, and a
   saved query is a tab's URL.
 

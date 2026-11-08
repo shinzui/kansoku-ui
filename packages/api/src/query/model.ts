@@ -134,6 +134,8 @@ export type MetricQuery = QueryCommon &
         events?: string[]
         aggregation?: Aggregation
         property?: string
+        /** A `percentile`'s quantile, strictly between 0 and 1; no other aggregation takes one. */
+        quantile?: number
         denominatorEvents?: string[]
         denominatorAggregation?: Aggregation
       }

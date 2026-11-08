@@ -172,8 +172,8 @@ EP-24 adds the Health tab's exclusions to ADR-7. No change to ADR-9 is expected.
 
 | # | Title | Path | Hard Deps | Soft Deps | Status |
 |---|-------|------|-----------|-----------|--------|
-| 23 | Add percentile aggregation to the API package, the fake kansoku and the explorer | docs/plans/23-add-percentile-aggregation-to-the-api-package-the-fake-kansoku-and-the-explorer.md | None | None | Not Started |
-| 24 | Build the Health tab and its JavaScript error report | docs/plans/24-build-the-health-tab-and-its-javascript-error-report.md | None | None | Not Started |
+| 23 | Add percentile aggregation to the API package, the fake kansoku and the explorer | docs/plans/23-add-percentile-aggregation-to-the-api-package-the-fake-kansoku-and-the-explorer.md | None | None | Complete |
+| 24 | Build the Health tab and its JavaScript error report | docs/plans/24-build-the-health-tab-and-its-javascript-error-report.md | None | None | In Progress |
 | 25 | Show Core Web Vitals and the slowest pages on the Health tab | docs/plans/25-show-core-web-vitals-and-the-slowest-pages-on-the-health-tab.md | EP-23, EP-24 M1 | None | Not Started |
 
 Status values: Not Started, In Progress, Complete, Cancelled.
@@ -277,8 +277,9 @@ what the UI does not do (EP-24, or the distillation pass).
 
 ## Progress
 
-Created 2026-11-08 with three child plans, none started. IR-13 and IR-14 are `proposed` in
-kansoku. EP-23 and EP-24 can start now; EP-25 waits on EP-23 and EP-24 M1.
+2026-11-08: EP-23 is Complete (percentiles in `packages/api`, the fake, the explorer and saved
+definitions; ADR-11). EP-24 is In Progress. EP-25 waits on EP-24 M1. IR-13 and IR-14 are
+`proposed` in kansoku, and kansoku's plans for them (65 and 66) have not started.
 
 Release gate, after EP-23 to EP-25 are Complete:
 

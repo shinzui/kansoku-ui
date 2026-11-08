@@ -1,5 +1,9 @@
 # Bundle Update Log
 
+## 2026-11-08
+* **Update**: ADR-7: percentiles are no longer excluded; they are shown as ADR-11 says
+* **Addition**: ADR-11: Percentiles are kansoku's exact answers and are never combined, which supersedes ADR-7's exclusion of arbitrary percentiles
+
 ## 2026-11-07
 * **Update**: ADR-4: bundle a custom production listener with validated runtime keep-alive timeouts, gateway ordering, and real socket distribution checks
 * **Update**: ADR-3: period bounce headlines use session weighting through statHeadline while retaining the daily trend and waiting for complete answers

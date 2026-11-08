@@ -19,6 +19,7 @@ export const metricVariantSchema = z.object({
   events: z.array(z.string()).optional(),
   aggregation: z.string().optional(),
   property: z.string().optional(),
+  quantile: z.number().optional(),
   denominatorEvents: z.array(z.string()).optional(),
   denominatorAggregation: z.string().optional(),
 })

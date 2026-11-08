@@ -131,6 +131,7 @@ const ACCEPTED: Record<MetricRoute, readonly string[]> = {
     "events",
     "aggregation",
     "property",
+    "quantile",
     "denominatorEvents",
     "denominatorAggregation",
   ],

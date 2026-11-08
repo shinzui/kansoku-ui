@@ -79,3 +79,35 @@ test("the event filter unlocks event properties on the events route", async ({ p
     .click()
   await expect(page.getByRole("option", { name: "prop:amount" })).toBeVisible()
 })
+
+test("asks for a percentile of a numeric property and says what a bucket average is", async ({
+  page,
+}) => {
+  await openMetricTab(page)
+  await choose(page, / Metric$/, "Custom")
+  const panel = page.getByTestId("query-panel")
+  await panel
+    .getByRole("list", { name: "Events list" })
+    .getByRole("button", { name: "web_vital" })
+    .click()
+  await choose(page, /Aggregation$/, "percentile")
+  await expect(panel.getByTestId("custom-quantile")).toContainText("p75")
+  await panel.getByLabel("Property", { exact: true }).fill("value")
+  await expect(page.locator('[data-testid="result-panel"] g.ts-chart__line').first()).toBeVisible()
+  await expect(page.getByTestId("result-panel").getByRole("heading", { level: 2 })).toHaveText(
+    "Custom · p75 of value",
+  )
+  await expect(page).toHaveURL(/quantile=0\.75/)
+  expect(searchOf(page).get("aggregation")).toBe("percentile")
+  await expect(page.getByTestId("percentile-notice")).toContainText("average, not the range's p75")
+
+  await choose(page, /Quantile$/, "p95")
+  await expect(page).toHaveURL(/quantile=0\.95/)
+  await expect(page.getByTestId("result-panel").getByRole("heading", { level: 2 })).toHaveText(
+    "Custom · p95 of value",
+  )
+
+  await choose(page, /Time grain/, "Whole range")
+  await expect(page.getByTestId("percentile-notice")).toHaveCount(0)
+  await expect(page.getByTestId("result-summary")).toContainText("1 point")
+})

@@ -1,14 +1,52 @@
 import { type CustomDefinition, isRatioDefinition } from "@kansoku-ui/api"
 
 import { badRequest, Problem } from "../problems"
-import type { ParsedQuery } from "../query"
+import { type ParsedQuery, seedWithout } from "../query"
 import { between } from "../seed"
 import { type Answer, type Group, groupsOf, perGroupValue, round4, seriesPoints } from "./shared"
 
-const AGGREGATIONS = new Set(["count", "unique_count", "sum", "average", "ratio"])
+const AGGREGATIONS = new Set(["count", "unique_count", "sum", "average", "percentile", "ratio"])
 
 function invalid(detail: string) {
   return badRequest("invalid_metric", detail)
+}
+
+/** kansoku's rule: finite and strictly between 0 and 1, with no default. */
+function isQuantile(value: number | null | undefined): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 && value < 1
+}
+
+/** A quantile parameter: absent, or a number (malformed text is a decoding error, as in kansoku). */
+function quantileParameter(query: ParsedQuery): number | null {
+  const text = query.params.get("quantile")
+  if (text === null) return null
+  const value = text.trim() === "" ? Number.NaN : Number(text)
+  if (Number.isNaN(value) && text.trim().toLowerCase() !== "nan") {
+    throw badRequest("invalid_query_parameter", `quantile must be a number, got ${text}`)
+  }
+  return value
+}
+
+/**
+ * A percentile's values: non-integer, seeded per bucket and group, and growing with the quantile so
+ * that p50 < p75 < p95 for the same question. The whole range sits among the daily values, as a
+ * real p75 would.
+ */
+function percentilePoints(query: ParsedQuery, quantile: number, groups: readonly Group[]) {
+  // The seed without the quantile, so p50, p75 and p95 of one question share buckets and gaps.
+  const seed = seedWithout(query, ["quantile"])
+  const level = between(200, 3000, seed, "percentile") * (0.5 + quantile)
+  return seriesPoints(
+    { ...query, seed },
+    {
+      level,
+      integer: false,
+      shape: (index, _bucket, groupIndex) =>
+        level * between(0.7, 1.3, seed, "percentile-shape", index, groupIndex),
+      wholeRange: "mean",
+    },
+    groups,
+  )
 }
 
 function shapedSeries(
@@ -16,7 +54,11 @@ function shapedSeries(
   name: string,
   aggregation: string,
   groups: readonly Group[],
+  quantile?: number | null,
 ): Answer {
+  if (aggregation === "percentile") {
+    return { metric: name, points: percentilePoints(query, quantile ?? 0.75, groups) }
+  }
   const points =
     aggregation === "average"
       ? seriesPoints(
@@ -57,6 +99,7 @@ function fromDefinition(query: ParsedQuery, name: string, definition: CustomDefi
     name,
     definition.aggregation,
     groupsOf(query, groupBy),
+    definition.quantile,
   )
 }
 
@@ -68,11 +111,20 @@ export function custom(
   const events = query.params.get("events")
   const aggregation = query.params.get("aggregation")
   const property = query.params.get("property")
+  const quantile = quantileParameter(query)
   const denominatorEvents = query.params.get("denominatorEvents")
   const denominatorAggregation = query.params.get("denominatorAggregation")
 
   if (metric !== null) {
-    if ([events, aggregation, property, denominatorEvents].some((value) => value !== null)) {
+    const adHoc = [
+      events,
+      aggregation,
+      property,
+      quantile,
+      denominatorEvents,
+      denominatorAggregation,
+    ]
+    if (adHoc.some((value) => value !== null)) {
       throw invalid("metric cannot be combined with ad-hoc definition parameters")
     }
     const definition = findDefinition(metric)
@@ -85,6 +137,23 @@ export function custom(
   if (!AGGREGATIONS.has(aggregation)) throw invalid(`unknown aggregation ${aggregation}`)
   if ((aggregation === "sum" || aggregation === "average") && property === null) {
     throw invalid(`${aggregation} requires a numeric property`)
+  }
+  if (aggregation === "ratio" || denominatorEvents !== null) {
+    if (
+      aggregation === "percentile" ||
+      denominatorAggregation === "percentile" ||
+      quantile !== null
+    ) {
+      throw invalid("percentile and quantile are unsupported in ratios")
+    }
+  }
+  if (aggregation === "percentile") {
+    if (property === null) throw invalid("percentile requires a numeric property")
+    if (!isQuantile(quantile)) {
+      throw invalid("percentile requires a finite quantile strictly between zero and one")
+    }
+  } else if (quantile !== null) {
+    throw invalid("quantile is only supported for percentile")
   }
   if (aggregation === "ratio" && denominatorEvents === null) {
     throw invalid("a ratio requires denominatorEvents")
@@ -99,5 +168,5 @@ export function custom(
     }
     return ratio(query, "custom")
   }
-  return shapedSeries(query, "custom", aggregation, groupsOf(query))
+  return shapedSeries(query, "custom", aggregation, groupsOf(query), quantile)
 }

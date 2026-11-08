@@ -5,17 +5,23 @@ import {
   isRatioDefinition,
   type MetricDefinition,
   parseFilterGrammar,
+  percentileLabel,
   type QueryGrain,
   type SavedMetric,
 } from "@kansoku-ui/api"
 import { z } from "zod"
 
-export type SimpleAggregation = "count" | "unique_count" | "sum" | "average"
+export type SimpleAggregation = "count" | "unique_count" | "sum" | "average" | "percentile"
+
+/** The quantile a new percentile starts with: kansoku has no default, the form does. */
+export const DEFAULT_QUANTILE = 0.75
 
 export interface ComponentValue {
   eventNames: string[]
   aggregation: SimpleAggregation
   aggregationProperty: string
+  /** Only a percentile sends it; kept while another aggregation is chosen, so switching back keeps it. */
+  quantile: number
   filters: FilterGroup[]
 }
 
@@ -33,6 +39,7 @@ export const emptyComponent = (): ComponentValue => ({
   eventNames: [],
   aggregation: "count",
   aggregationProperty: "",
+  quantile: DEFAULT_QUANTILE,
   filters: [],
 })
 
@@ -47,9 +54,15 @@ export const emptyDefinition = (): DefinitionFormValue => ({
   denominator: emptyComponent(),
 })
 
-const needsProperty = (aggregation: string) => aggregation === "sum" || aggregation === "average"
+const needsProperty = (aggregation: string) =>
+  aggregation === "sum" || aggregation === "average" || aggregation === "percentile"
 
-function checkComponent(value: ComponentValue, path: readonly string[], context: z.RefinementCtx) {
+function checkComponent(
+  value: ComponentValue,
+  path: readonly string[],
+  context: z.RefinementCtx,
+  side: "simple" | "ratio" = "simple",
+) {
   if (value.eventNames.length === 0) {
     context.addIssue({
       code: "custom",
@@ -71,6 +84,22 @@ function checkComponent(value: ComponentValue, path: readonly string[], context:
       message: `${value.aggregation} needs a numeric property.`,
     })
   }
+  if (value.aggregation === "percentile") {
+    if (side === "ratio") {
+      context.addIssue({
+        code: "custom",
+        path: [...path, "aggregation"],
+        message: "A ratio's sides cannot be percentiles.",
+      })
+    }
+    if (!(Number.isFinite(value.quantile) && value.quantile > 0 && value.quantile < 1)) {
+      context.addIssue({
+        code: "custom",
+        path: [...path, "quantile"],
+        message: "Choose a quantile between 0 and 1, for example 0.75 for p75.",
+      })
+    }
+  }
 }
 
 export const definitionFormSchema = z
@@ -83,8 +112,8 @@ export const definitionFormSchema = z
   .superRefine((raw, context) => {
     const value = raw as unknown as DefinitionFormValue
     if (value.kind === "ratio") {
-      checkComponent(value.numerator, ["numerator"], context)
-      checkComponent(value.denominator, ["denominator"], context)
+      checkComponent(value.numerator, ["numerator"], context, "ratio")
+      checkComponent(value.denominator, ["denominator"], context, "ratio")
     } else {
       checkComponent(value, [], context)
     }
@@ -96,6 +125,7 @@ function componentToWire(value: ComponentValue, name: string): MetricDefinition 
     eventNames: value.eventNames,
     aggregation: value.aggregation,
     ...(needsProperty(value.aggregation) ? { aggregationProperty: value.aggregationProperty } : {}),
+    ...(value.aggregation === "percentile" ? { quantile: value.quantile } : {}),
     filters: value.filters.map(filterGroupToGrammar),
     groupBy: [],
     timeGrain: null,
@@ -127,6 +157,7 @@ function componentFromWire(definition: MetricDefinition): ComponentValue {
     aggregation:
       definition.aggregation === "ratio" ? "count" : (definition.aggregation as SimpleAggregation),
     aggregationProperty: definition.aggregationProperty ?? "",
+    quantile: definition.quantile ?? DEFAULT_QUANTILE,
     filters: definition.filters.map(parseFilterGrammar),
   }
 }
@@ -154,6 +185,10 @@ export function fromWireDefinition(definition: CustomDefinition): DefinitionForm
 }
 
 function describeComponent(definition: MetricDefinition): string {
+  if (definition.aggregation === "percentile" && definition.quantile != null) {
+    const property = definition.aggregationProperty ?? "a property"
+    return `${percentileLabel(definition.quantile)} of ${property} over ${definition.eventNames.join(", ")}`
+  }
   const of = definition.aggregationProperty ? ` of ${definition.aggregationProperty}` : ""
   return `${definition.aggregation}${of} over ${definition.eventNames.join(", ")}`
 }

@@ -1,5 +1,11 @@
 import type { MetricQuery, MetricResult, TimeGrain } from "@kansoku-ui/api"
-import { bucketGrain, KansokuError, toSearch } from "@kansoku-ui/api"
+import {
+  bucketGrain,
+  isPercentileQuery,
+  KansokuError,
+  percentileLabel,
+  toSearch,
+} from "@kansoku-ui/api"
 import {
   type ChartKind,
   COHORT_PART_KEY,
@@ -189,8 +195,9 @@ export function ResultPanel({
     enabled: wantsPrevious && !isBlocked,
   })
   const route = isCoveredRoute(state.route) ? state.route : "events"
-  const label = routeCapabilities[route].label
+  const label = queryLabel(query, routeCapabilities[route].label)
   const grain = bucketGrain(query.timeGrain)
+  const percentileNote = percentileNotice(query)
 
   const comparesCohorts = result !== undefined && partKeyOf(result) === COHORT_PART_KEY
   const comparesMetrics = result !== undefined && partKeyOf(result) === METRIC_PART_KEY
@@ -331,6 +338,11 @@ export function ResultPanel({
             onPointSelect={onPointSelect}
             onHiddenSeriesChange={(hidden) => onChange({ ...state, hidden })}
           />
+          {percentileNote ? (
+            <p className="mt-2 text-xs text-muted-foreground" data-testid="percentile-notice">
+              {percentileNote}
+            </p>
+          ) : null}
           {comparesCohorts ? (
             <p className="mt-2 text-xs text-muted-foreground" data-testid="cohort-anchor">
               Cohort membership as of {formatDay(state.to)}; each bucket shows those members'
@@ -343,6 +355,28 @@ export function ResultPanel({
       )}
     </div>
   )
+}
+
+/** "Custom · p75 of value" for an ad-hoc percentile; the route's name otherwise. */
+export function queryLabel(query: MetricQuery, routeLabel: string): string {
+  if (query.route !== "custom" || !isPercentileQuery(query) || query.quantile === undefined) {
+    return routeLabel
+  }
+  return `${routeLabel} · ${percentileLabel(query.quantile)} of ${query.property ?? "a property"}`
+}
+
+/**
+ * ADR-11: a bucketed percentile is one per bucket. A number the chart shows for the whole range
+ * (a stat, a bar per group) is the labelled average of those, never the range's percentile.
+ */
+export function percentileNotice(query: MetricQuery): string | null {
+  const grain = bucketGrain(query.timeGrain ?? "day")
+  if (query.route !== "custom" || !isPercentileQuery(query) || query.quantile === undefined) {
+    return null
+  }
+  if (!grain) return null
+  const name = percentileLabel(query.quantile)
+  return `Each point is a ${name} of that ${grain}'s samples. A number shown for the whole range is their average, not the range's ${name}; choose Whole range for the exact value.`
 }
 
 function ErrorStateFor({ error }: { error: unknown }) {
