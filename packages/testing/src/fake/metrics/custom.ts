@@ -1,9 +1,22 @@
-import { type CustomDefinition, isRatioDefinition } from "@kansoku-ui/api"
+import {
+  type CustomDefinition,
+  isRatioDefinition,
+  type TimeGrain,
+  WHOLE_RANGE,
+} from "@kansoku-ui/api"
 
 import { badRequest, Problem } from "../problems"
 import { type ParsedQuery, seedWithout } from "../query"
 import { between } from "../seed"
-import { type Answer, type Group, groupsOf, perGroupValue, round4, seriesPoints } from "./shared"
+import {
+  type Answer,
+  type Group,
+  groupsOf,
+  type Point,
+  perGroupValue,
+  round4,
+  seriesPoints,
+} from "./shared"
 
 const AGGREGATIONS = new Set(["count", "unique_count", "sum", "average", "percentile", "ratio"])
 
@@ -60,23 +73,50 @@ function isRareDiagnostic(query: ParsedQuery): boolean {
   return events.length > 0 && events.every((name) => name === "client_error")
 }
 
+/** The bucket a day falls in at a grain: itself, its Monday, or the first of its month. */
+function bucketOfDay(day: string, grain: TimeGrain): string {
+  if (grain === "month") return `${day.slice(0, 7)}-01`
+  if (grain !== "week") return day
+  const date = new Date(`${day}T00:00:00Z`)
+  const monday = new Date(date.getTime() - ((date.getUTCDay() + 6) % 7) * 86_400_000)
+  return monday.toISOString().slice(0, 10)
+}
+
 /**
- * Error counts and the people who saw them, from one seed that ignores the aggregation, so each
- * bucket's people are a fixed share of its errors: fewer people than errors, as one browser often
- * reports the same error twice.
+ * Error counts and the people who saw them, built from one daily series whatever the grain or
+ * aggregation, so that every answer agrees with every other: a week is the sum of its days, a row
+ * of the whole range the sum of its buckets, and a bucket's people are a share of its errors (at
+ * least one person for any error, never more people than errors).
  */
-function rarePoints(query: ParsedQuery, aggregation: string, groups: readonly Group[]) {
-  const seed = seedWithout(query, ["aggregation"])
+function rarePoints(query: ParsedQuery, aggregation: string, groups: readonly Group[]): Point[] {
+  const seed = seedWithout(query, ["aggregation", "timeGrain"])
+  const level = between(4, 40, seed, "client_error") * query.cohortScale
+  if (query.timeGrain === "hour") {
+    const hourly = seriesPoints({ ...query, seed }, { level, integer: true }, groups)
+    return aggregation === "unique_count"
+      ? hourly.map((point) => ({ ...point, value: Math.min(point.value, 1) }))
+      : hourly
+  }
+  const daily = seriesPoints({ ...query, seed, timeGrain: "day" }, { level, integer: true }, groups)
+  const grain = query.timeGrain ?? "day"
+  const grouped = query.groupBy.length > 0
+  const totals = new Map<string, Point>()
+  for (const point of daily) {
+    const bucket = grain === WHOLE_RANGE ? null : bucketOfDay(point.bucket ?? "", grain)
+    const key = `${bucket ?? ""}|${JSON.stringify(point.group)}`
+    const total = totals.get(key) ?? { bucket, group: point.group, value: 0 }
+    total.value += point.value
+    totals.set(key, total)
+  }
   const people = aggregation === "unique_count"
-  return seriesPoints(
-    { ...query, seed },
-    {
-      level: between(4, 40, seed, "client_error") * query.cohortScale * (people ? 0.6 : 1),
-      integer: true,
-      wholeRange: people ? "distinct" : "sum",
-    },
-    groups,
-  )
+  return [...totals.values()].flatMap((point) => {
+    // kansoku has no row for a group without events; an ungrouped bucket reads zero.
+    if (grouped && point.value === 0) return []
+    if (!people) return [point]
+    const share = between(0.3, 0.65, seed, "people", JSON.stringify(point.group))
+    const value = point.value === 0 ? 0 : Math.max(1, Math.round(point.value * share))
+    return [{ ...point, value }]
+  })
 }
 
 function shapedSeries(

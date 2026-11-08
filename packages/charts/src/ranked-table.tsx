@@ -128,7 +128,10 @@ export function RankedTable({
                     className="absolute inset-y-1 left-0 rounded-sm bg-primary/10"
                     style={{ width: `${shareWidth(row.cells[0] ?? null, max)}%` }}
                   />
-                  <span className="relative block truncate">{valueLabel(row.value)}</span>
+                  {/* A long label (an error message) is clipped; its title holds the whole text. */}
+                  <span className="relative block truncate" title={valueLabel(row.value)}>
+                    {valueLabel(row.value)}
+                  </span>
                 </TableCell>
                 {row.cells.map((cell, at) => {
                   const column = columns[at] as RankedColumn

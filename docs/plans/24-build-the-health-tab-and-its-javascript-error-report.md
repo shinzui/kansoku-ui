@@ -67,10 +67,12 @@ before the fake's error data begins, and read the "capture may be off" explanati
   cases pass (111 in `packages/testing`), `e2e/reports/health.spec.ts`'s two tab tests pass, and
   `segment.test.ts` parses `tab=health`. The "no data" explanation is drawn by M2's
   `ErrorReport`, since it is decided from the Errors figure's answers.
-- [ ] M2: the error report: four headline tiles (Errors, People affected, Share of visitors,
+- [x] M2: the error report: four headline tiles (Errors, People affected, Share of visitors,
   Errors per person), the "Errors over time" bar chart, and the "Where errors happen" and "Top
   errors" tables, all honouring report filters, prefetched on the server and opening in the
-  explorer; ADR-7 lists the tab's exclusions.
+  explorer; ADR-7 lists the tab's exclusions. Done 2026-11-08: `health/errors.test.ts` (6) and
+  `e2e/reports/health.spec.ts` (6) pass; screenshots of the tab, its empty period and a phone
+  width read in both themes; `apps/web/e2e/real/session.spec.ts` gains a Health step.
 - [ ] M3: the engagement notice on the Web tab, the Marketing tab and segment pages, shown only
   when the period or the one before contains `client_error` or `web_vital` events.
 - [ ] M4 (gated on IR-13): the engagement notice is removed, or narrowed to the periods kansoku
@@ -87,6 +89,19 @@ before the fake's error data begins, and read the "capture may be off" explanati
   An error count on `/metrics/events` under a channel filter would count only errors whose own
   event carries that channel, which is almost none. Every error figure therefore counts through
   `/metrics/custom`, which accepts them; see Decision Log.
+- 2026-11-08: kansoku declares `is_bot` as its one Boolean dimension and rejects a string operand
+  ("filter operand does not match the declared dimension type",
+  `kansoku-core/src/Kansoku/Metrics/Query/Filter.hs`). `NOT_BOT` is therefore
+  `{dimension: "is_bot", op: "eq", value: false}`, sent as JSON `false`; the fake accepts both.
+- 2026-11-08: the fake's first error data drew each grain and aggregation from its own seeded
+  level, so a page could show 129 errors and 0 people. `rarePoints` in
+  `packages/testing/src/fake/metrics/custom.ts` now builds every `client_error` count from one
+  daily series (weeks, months and the whole range are sums of its days) and makes a bucket's
+  people a share of its errors, at least one for any error. A fake test asserts both.
+- 2026-11-08: `RankedTable` already clipped a long label with `truncate` but dropped the text; its
+  label cell now carries the full label as a `title` (`packages/charts/src/ranked-table.tsx`).
+- 2026-11-08: the errors chart is the `column` kind (bars over time); `bar` in this chart package
+  is the ranked horizontal kind.
 
 
 ## Decision Log

@@ -65,6 +65,21 @@ test("the Reports page reads the real service", async ({ page }) => {
   }
 })
 
+test("the Health tab reads the real service", async ({ page }) => {
+  await go(page, "/reports/health")
+  await page.waitForLoadState("networkidle")
+  if (process.env.SHOTS) {
+    await page.screenshot({ path: `${process.env.SHOTS}/reports-health.png`, fullPage: true })
+  }
+  for (const tile of await page.locator('[data-testid^="report-tile-"]').all()) {
+    const id = await tile.getAttribute("data-testid")
+    report(`health ${id}`, (await tile.innerText()).replace(/\s+/g, " ").slice(0, 110))
+  }
+  for (const id of ["breakdown-error-pages", "breakdown-top-errors", "health-no-errors"]) {
+    if ((await page.getByTestId(id).count()) > 0) report(id, await textOf(page, id))
+  }
+})
+
 test("the Marketing tab and a channel's segment page read the real service", async ({ page }) => {
   await go(page, "/reports/marketing")
   await page.waitForLoadState("networkidle")

@@ -1,6 +1,7 @@
 # Bundle Update Log
 
 ## 2026-11-08
+* **Update**: ADR-7: the Health tab excludes pages that look broken, replay-derived signals, and stack traces, issue grouping and alerting
 * **Update**: ADR-7: percentiles are no longer excluded; they are shown as ADR-11 says
 * **Addition**: ADR-11: Percentiles are kansoku's exact answers and are never combined, which supersedes ADR-7's exclusion of arbitrary percentiles
 

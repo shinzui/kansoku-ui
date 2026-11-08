@@ -702,6 +702,26 @@ describe("diagnostic events", () => {
     )
   })
 
+  it("agrees with itself across grains, and never has more people than errors", async () => {
+    const byDay = await errors(RANGE, "&timeGrain=day")
+    const byWeek = await errors(RANGE, "&timeGrain=week")
+    const total = (answer: { points: { value: number }[] }) =>
+      answer.points.reduce((sum, point) => sum + point.value, 0)
+    expect(total(byWeek)).toBe(total(byDay))
+    const route = "&groupBy=route&timeGrain=none"
+    const perRoute = await errors(RANGE, route)
+    const people = metricResult.parse(
+      await (
+        await call(`/metrics/custom?${RANGE}&events=client_error&aggregation=unique_count${route}`)
+      ).json(),
+    )
+    for (const point of perRoute.points) {
+      const seen = people.points.find((row) => row.group.route === point.group.route)
+      expect(seen?.value).toBeGreaterThan(0)
+      expect(seen?.value).toBeLessThanOrEqual(point.value)
+    }
+  })
+
   it("has no percentile point before capture began", async () => {
     const answer = metricResult.parse(
       await (

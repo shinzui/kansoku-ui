@@ -33,6 +33,13 @@ These are outside this application:
   [ADR-8](0008-a-chart-may-combine-several-aggregate-answers.md) records; histograms and box plots stay excluded
   because no answer holds their data. Percentiles are kansoku's exact answers since its IR-7 and are shown as
   [ADR-11](0011-percentiles-are-kansokus-exact-answers-and-are-never-combined.md) says.
+- **Site-health signals kansoku does not record.** The Health tab of the Reports page
+  (`docs/masterplans/4-build-the-health-tab-of-the-reports-page.md`) reports JavaScript errors and web vitals only.
+  "Pages that look broken" is excluded because kansoku's page views carry no title or HTTP status, and a path heuristic
+  would miss sites that serve their 404 page at the requested URL. Rage clicks, dead clicks, failed requests and
+  console errors are excluded because they come from session replay, which kansoku does not have. Stack traces, issue
+  grouping and alerting are excluded because kansoku stores only sanitized error labels; error tracking is another
+  product.
 - **Persisted dashboards and a command palette.** Neither was requested. The overview is a fixed composition, and a
   saved query is a tab's URL.
 
