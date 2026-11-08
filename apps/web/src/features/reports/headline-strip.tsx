@@ -103,15 +103,19 @@ function FigureTile({ figure }: { figure: ReportFigure }) {
     useMemo(() => figureQueries(figure, report.current, report), [figure, report]),
   )
   const previous = useAnswers(
-    useMemo(() => figureQueries(figure, report.previous, report), [figure, report]),
+    useMemo(
+      () => (report.canCompare ? figureQueries(figure, report.previous, report) : []),
+      [figure, report],
+    ),
   )
   const now = useMemo(
     () => (current.data ? figure.combine(current.data) : null),
     [figure, current.data],
   )
   const before = useMemo(
-    () => (previous.data ? figure.combine(previous.data) : null),
-    [figure, previous.data],
+    () =>
+      report.canCompare && previous.data && !previous.error ? figure.combine(previous.data) : null,
+    [figure, previous.data, previous.error, report.canCompare],
   )
   const text = figure.note ? `${figure.title} · ${figure.note}` : figure.title
   const Icon = figure.icon

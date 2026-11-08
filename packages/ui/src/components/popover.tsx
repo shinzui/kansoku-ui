@@ -3,6 +3,7 @@
 import { cn } from "cn"
 import * as React from "react"
 import {
+  Dialog,
   DialogTrigger,
   Heading,
   Popover as PopoverPrimitive,
@@ -66,4 +67,11 @@ function PopoverDescription({ className, ...props }: React.ComponentProps<"div">
   )
 }
 
-export { Popover, PopoverDescription, PopoverHeader, PopoverTitle, PopoverTrigger }
+export {
+  Dialog as PopoverDialog,
+  Popover,
+  PopoverDescription,
+  PopoverHeader,
+  PopoverTitle,
+  PopoverTrigger,
+}

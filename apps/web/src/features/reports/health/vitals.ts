@@ -192,6 +192,7 @@ function slowestPagesView(vital: Vital): BreakdownView {
     dimension: "route",
     valueHeader: "Page",
     columns: [p75, count],
+    emptyNotice: `No pages have at least ${MIN_PAGE_SAMPLES} ${vital.id} samples in this period yet.`,
   }
 }
 

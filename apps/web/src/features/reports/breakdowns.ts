@@ -34,6 +34,8 @@ export interface BreakdownView {
   columns: BreakdownColumn[]
   /** Shown instead of a table when every value is null, with the reason. */
   allNullNotice?: string
+  /** Explains an empty result after a view applies its sample threshold. */
+  emptyNotice?: string
 }
 
 export interface Breakdown {

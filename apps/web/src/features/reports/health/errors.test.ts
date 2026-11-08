@@ -124,7 +124,7 @@ describe("errorReportState", () => {
   it("waits, explains no data, says a period is clear, or draws the report", () => {
     expect(errorReportState(undefined, 3)).toBe("loading")
     expect(errorReportState(0, 0)).toBe("never")
-    expect(errorReportState(null, 0)).toBe("never")
+    expect(errorReportState(null, 0)).toBe("error")
     expect(errorReportState(0, 31)).toBe("clear")
     expect(errorReportState(61, 0)).toBe("errors")
   })

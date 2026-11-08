@@ -72,7 +72,18 @@ export const DEFAULT_PERIOD_DAYS = 30
 /** Above this many days a period is drawn by week, so a chart stays readable. */
 export const DAILY_GRAIN_MAX_DAYS = 92
 
+export type ReportPeriodPolicy = "closed-days" | "include-today"
+
+/** Only the Health tab accepts an unfinished UTC day; segments remain complete-day reports. */
+export function reportPeriodPolicy(pathname: string): ReportPeriodPolicy {
+  return pathname.replace(/\/$/, "") === "/reports/health" ? "include-today" : "closed-days"
+}
+
 export interface ResolvedPeriod {
+  isPartial: boolean
+  canCompare: boolean
+  /** The request crossed a complete-day boundary, even if it left no usable days. */
+  closedDayAdjustment?: boolean
   current: Period
   previous: Period
   /** Set when the URL's period could not be used as written. */
@@ -89,9 +100,14 @@ function parseDay(text: string | undefined): CalendarDate | null {
   }
 }
 
-function withPrevious(current: Period): { current: Period; previous: Period } {
+function withPrevious(current: Period, today: CalendarDate): ResolvedPeriod {
   const days = current.to.compare(current.from)
-  return { current, previous: { from: current.from.subtract({ days }), to: current.from } }
+  return {
+    current,
+    previous: { from: current.from.subtract({ days }), to: current.from },
+    isPartial: current.to.compare(today) > 0,
+    canCompare: current.to.compare(today) <= 0,
+  }
 }
 
 /** The last thirty closed days: complete UTC days, the same for every figure. */
@@ -101,34 +117,38 @@ export function defaultPeriod(today: CalendarDate): Period {
 
 /**
  * The period a report shows and the one before it, of the same length. A period ends no later than
- * today (closed days) and spans 1 to 366 days; anything else falls back to the default.
+ * the policy's maximum end and spans 1 to 366 days; anything else falls back to the default.
  */
 export function resolvePeriod(
   search: Pick<ReportSearch, "from" | "to">,
   today: CalendarDate,
+  policy: ReportPeriodPolicy = "closed-days",
 ): ResolvedPeriod {
   if (search.from === undefined && search.to === undefined) {
-    return withPrevious(defaultPeriod(today))
+    return withPrevious(defaultPeriod(today), today)
   }
   const from = parseDay(search.from)
   let to = parseDay(search.to)
   if (from === null || to === null || from.compare(to) >= 0) {
-    return { ...withPrevious(defaultPeriod(today)), notice: "invalid" }
+    return { ...withPrevious(defaultPeriod(today), today), notice: "invalid" }
   }
+  const closedDayAdjustment = policy === "closed-days" && to.compare(today) > 0
+  const adjustment = closedDayAdjustment ? { closedDayAdjustment: true } : {}
+  const maximumEnd = policy === "include-today" ? today.add({ days: 1 }) : today
   let clamped = false
-  if (to.compare(today) > 0) {
-    to = today
+  if (to.compare(maximumEnd) > 0) {
+    to = maximumEnd
     clamped = true
   }
   if (from.compare(to) >= 0) {
-    return { ...withPrevious(defaultPeriod(today)), notice: "invalid" }
+    return { ...withPrevious(defaultPeriod(today), today), ...adjustment, notice: "invalid" }
   }
   let start = from
   if (to.compare(start) > MAX_RANGE_DAYS) {
     start = to.subtract({ days: MAX_RANGE_DAYS })
     clamped = true
   }
-  const resolved = withPrevious({ from: start, to })
+  const resolved = { ...withPrevious({ from: start, to }, today), ...adjustment }
   return clamped ? { ...resolved, notice: "clamped" } : resolved
 }
 

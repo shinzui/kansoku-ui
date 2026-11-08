@@ -84,3 +84,58 @@ describe("valueLabel", () => {
     expect(valueLabel("route", "/pricing")).toBe("/pricing")
   })
 })
+
+describe("including today's unfinished UTC day", () => {
+  const day = parseDate("2026-11-08")
+  it("resolves Today and a multi-day partial range without changing complete presets", () => {
+    for (const from of ["2026-11-08", "2026-11-06"]) {
+      const result = resolvePeriod({ from, to: "2026-11-09" }, day, "include-today")
+      expect(range(result.current)).toBe(`${from}..2026-11-09`)
+      expect(result.isPartial).toBe(true)
+      expect(result.canCompare).toBe(false)
+      expect(result.notice).toBeUndefined()
+    }
+    expect(resolvePeriod({}, day, "include-today")).toEqual(resolvePeriod({}, day))
+    const past = { from: "2026-10-01", to: "2026-11-08" }
+    expect(resolvePeriod(past, day, "include-today")).toEqual(resolvePeriod(past, day))
+    expect(resolvePeriod(past, day, "include-today").canCompare).toBe(true)
+  })
+
+  it("clamps at tomorrow exclusively, retains the span limit, and rejects future-only ranges", () => {
+    const late = resolvePeriod({ from: "2026-11-06", to: "2026-12-01" }, day, "include-today")
+    expect(range(late.current)).toBe("2026-11-06..2026-11-09")
+    expect(late.notice).toBe("clamped")
+    const long = resolvePeriod({ from: "2020-01-01", to: "2026-12-01" }, day, "include-today")
+    expect(long.current.to.compare(long.current.from)).toBe(366)
+    for (const search of [
+      { from: "2026-11-09", to: "2026-11-10" },
+      { from: "2026-02-30", to: "2026-11-09" },
+      { from: "2026-11-09", to: "2026-11-09" },
+      { from: "2026-11-08" },
+    ]) {
+      const result = resolvePeriod(search, day, "include-today")
+      expect(result.notice).toBe("invalid")
+      expect(result.isPartial).toBe(false)
+      expect(range(result.current)).toBe("2026-10-09..2026-11-08")
+    }
+  })
+
+  it("complete-day destinations adjust the effective range while retaining the request", () => {
+    const todayOnly = resolvePeriod({ from: "2026-11-08", to: "2026-11-09" }, day)
+    expect(todayOnly.closedDayAdjustment).toBe(true)
+    expect(todayOnly.notice).toBe("invalid")
+    const spanning = resolvePeriod({ from: "2026-11-06", to: "2026-11-09" }, day)
+    expect(range(spanning.current)).toBe("2026-11-06..2026-11-08")
+    expect(spanning.closedDayAdjustment).toBe(true)
+    expect(spanning.canCompare).toBe(true)
+  })
+
+  it("a concrete Today bookmark becomes complete after UTC midnight", () => {
+    const search = { from: "2026-11-08", to: "2026-11-09" }
+    expect(resolvePeriod(search, day, "include-today").isPartial).toBe(true)
+    const after = resolvePeriod(search, day.add({ days: 1 }), "include-today")
+    expect(range(after.current)).toBe("2026-11-08..2026-11-09")
+    expect(after.isPartial).toBe(false)
+    expect(after.canCompare).toBe(true)
+  })
+})

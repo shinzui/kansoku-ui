@@ -1,6 +1,7 @@
 # Bundle Update Log
 
 ## 2026-11-08
+* **Addition**: ADR-12: only Health includes partial UTC days; comparisons are withheld and requested dates survive complete-day navigation
 * **Update**: ADR-9: diagnostic counts use the route that honours a source, with one bot rule per route kind
 * **Update**: ADR-7: the Health tab excludes pages that look broken, replay-derived signals, and stack traces, issue grouping and alerting
 * **Update**: ADR-7: percentiles are no longer excluded; they are shown as ADR-11 says

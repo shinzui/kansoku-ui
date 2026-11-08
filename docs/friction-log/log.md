@@ -1,5 +1,11 @@
 # Bundle Update Log
 
+## 2026-11-08
+* **Update**: FRIC-7 accepted: Document independent dependencies as the baseline verification workaround.
+* **Update**: FRIC-6 resolved: Remove the date-dependent fixed page rank assumption after baseline reproduction.
+* **Addition**: FRIC-7 records detour tooling friction with mori://shinzui/kansoku-ui: Baseline browser verification needs independent dependency directories
+* **Addition**: FRIC-6 records detour tooling friction with mori://shinzui/kansoku-ui: Date-dependent segment browser test assumes a ranked page is visible
+
 ## 2026-11-07
 * **Update**: FRIC-5 accepted: Accept the narrow installed-package runtime alias, documented in ADR-4 and covered by production artifact tests.
 * **Addition**: FRIC-5 records detour interface friction with https://github.com/nitrojs/nitro: Custom Nitro entry cannot resolve package-private runtime imports

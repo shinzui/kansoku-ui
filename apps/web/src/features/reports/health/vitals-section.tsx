@@ -23,14 +23,15 @@ function useHasSamples(): boolean | undefined {
   return (wholeRangeValue(answers.data[0] ?? { metric: "", points: [] }) ?? 0) > 0
 }
 
-function NoVitalSamples({ filtered }: { filtered: boolean }) {
+function NoVitalSamples({ filtered, partial }: { filtered: boolean; partial: boolean }) {
   return (
     <Card data-testid="health-no-vitals">
       <CardContent className="flex items-start gap-3 text-sm">
         <InfoIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
         <div className="flex flex-col gap-1">
           <p className="font-medium">
-            No web-vital samples in this period{filtered ? " with these filters" : ""}
+            No web-vital samples{partial ? " so far" : ""} in this period
+            {filtered ? " with these filters" : ""}
           </p>
           <p className="text-muted-foreground">
             A site sends Core Web Vitals once it sets{" "}
@@ -54,7 +55,7 @@ export function VitalsSection() {
     <section aria-label="Core Web Vitals" className="flex flex-col gap-3">
       <h3 className="text-sm font-medium">Core Web Vitals</h3>
       {hasSamples === false ? (
-        <NoVitalSamples filtered={report.filters.length > 0} />
+        <NoVitalSamples filtered={report.filters.length > 0} partial={report.isPartial} />
       ) : (
         <>
           <HeadlineStrip figures={VITAL_FIGURES} label="Core Web Vitals numbers" />

@@ -9,8 +9,8 @@ import { RightSidebarContent } from "@/shell/right-sidebar"
 
 import { FilterChips } from "./filter-chips"
 import { PeriodControl } from "./period-control"
-import { ReportProvider, resolveReport } from "./report-context"
-import type { ReportSearch } from "./search"
+import { ReportProvider, resolveReport, useReport } from "./report-context"
+import { reportPeriodPolicy, type ReportSearch } from "./search"
 
 export interface ReportTab {
   id: string
@@ -89,18 +89,45 @@ function TabBar({ active }: { active: ReportTab }) {
   )
 }
 
-const NOTICES = {
-  invalid: "The period in this link is not a valid range, so the report shows the last 30 days.",
-  clamped: "The period in this link was shortened to end today and span at most 366 days.",
+/** A requested partial range stays in the URL while this destination explains its effective dates. */
+function periodNotice(report: ReturnType<typeof resolveReport>): string | undefined {
+  if (report.closedDayAdjustment) {
+    return report.notice === "invalid"
+      ? "This report requires complete UTC days. The requested range has no complete days, so it shows the last 30 complete days."
+      : `This report requires complete UTC days. The range ends at ${report.today} at 00:00 UTC and spans at most 366 days.`
+  }
+  if (report.notice === "invalid") {
+    return "The period in this link is not a valid range, so the report shows the last 30 complete days."
+  }
+  if (report.notice === "clamped") {
+    const end = report.policy === "include-today" ? report.today.add({ days: 1 }) : report.today
+    return `The period in this link was shortened to end no later than ${end} at 00:00 UTC and span at most 366 days.`
+  }
+}
+
+function PartialPeriodNote() {
+  const report = useReport()
+  return (
+    <p className="text-xs text-muted-foreground" data-testid="report-partial-note">
+      Today’s UTC day runs from {report.today.toString()} at 00:00 UTC to{" "}
+      {report.today.add({ days: 1 }).toString()} at 00:00 UTC. Data is incomplete. Period
+      comparisons are unavailable until the period closes.
+    </p>
+  )
 }
 
 function Explanation() {
+  const report = useReport()
   return (
     <div className="flex flex-col gap-2 text-sm" data-testid="reports-explanation">
-      <p>
-        Every number covers complete UTC days of the chosen period and is compared with the period
-        of the same length just before it.
-      </p>
+      {report.isPartial ? (
+        <PartialPeriodNote />
+      ) : (
+        <p>
+          Every number covers complete UTC days of the chosen period and is compared with the period
+          of the same length just before it.
+        </p>
+      )}
       <p>
         <strong className="font-medium">Visitors</strong> are unique people who viewed a page, each
         counted once over the whole period however many days they came back; the sparkline shows
@@ -166,7 +193,12 @@ export function ReportsLayout({
   const pathname = useLocation({ select: (location) => location.pathname })
   const tab = tabOf(pathname)
   // A child route's own keys (a segment's dimension and value) are not the report's.
-  const report = useMemo(() => resolveReport(keepReport(search), today), [search, today])
+  const policy = reportPeriodPolicy(pathname)
+  const report = useMemo(
+    () => resolveReport(keepReport(search), today, policy),
+    [search, today, policy],
+  )
+  const notice = periodNotice(report)
   return (
     <ReportProvider value={report}>
       <div className="flex flex-col gap-4 p-4">
@@ -175,12 +207,18 @@ export function ReportsLayout({
             <h1 className="text-lg font-semibold">Reports</h1>
             <p className="text-sm text-muted-foreground">{tab.description}</p>
             <p className="text-xs text-muted-foreground" data-testid="report-range">
-              {active.name} · {formatDateRange(report.current.from, report.current.to)} vs{" "}
-              {formatDateRange(report.previous.from, report.previous.to)}
+              {active.name} · {formatDateRange(report.current.from, report.current.to)}
+              {report.canCompare ? (
+                <> vs {formatDateRange(report.previous.from, report.previous.to)}</>
+              ) : null}
+              {report.isPartial ? (
+                <span className="ml-2 font-medium text-foreground">In progress</span>
+              ) : null}
             </p>
-            {report.notice ? (
+            {report.isPartial ? <PartialPeriodNote /> : null}
+            {notice ? (
               <p className="text-xs text-muted-foreground" data-testid="report-notice">
-                {NOTICES[report.notice]}
+                {notice}
               </p>
             ) : null}
           </div>

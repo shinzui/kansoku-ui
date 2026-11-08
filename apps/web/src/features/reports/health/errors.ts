@@ -244,17 +244,20 @@ export const ERROR_BREAKDOWNS: readonly Breakdown[] = [
   },
 ]
 
-export type ErrorReportState = "loading" | "never" | "clear" | "errors"
+export type ErrorReportState = "loading" | "never" | "clear" | "errors" | "so-far" | "error"
 
 /**
  * What the report draws below its tiles, from the Errors headline of this period and the one
- * before: nothing in either reads as capture being off; none now but some before is a clean
- * period; anything else is the report.
+ * before: neither establishes whether capture is enabled. Partial periods use only the current
+ * answer and say so far; complete periods may distinguish a clear period from no history.
  */
 export function errorReportState(
   current: number | null | undefined,
   previous: number | null | undefined,
+  isPartial = false,
 ): ErrorReportState {
+  if (current === null) return "error"
+  if (isPartial) return current === undefined ? "loading" : current === 0 ? "so-far" : "errors"
   if (current === undefined || previous === undefined) return "loading"
   if (!current && !previous) return "never"
   if (!current) return "clear"

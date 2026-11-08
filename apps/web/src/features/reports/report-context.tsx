@@ -10,6 +10,7 @@ import {
   grainFor,
   type Period,
   type ReportFilter,
+  type ReportPeriodPolicy,
   type ReportSearch,
   resolvePeriod,
   type ResolvedPeriod,
@@ -18,16 +19,22 @@ import {
 /** Everything a report's figures are computed from: one value for the whole page. */
 export interface ReportState extends ResolvedPeriod {
   today: CalendarDate
+  policy: ReportPeriodPolicy
   search: ReportSearch
   grain: ReturnType<typeof grainFor>
   filters: ReportFilter[]
 }
 
-export function resolveReport(search: ReportSearch, today: CalendarDate): ReportState {
-  const period = resolvePeriod(search, today)
+export function resolveReport(
+  search: ReportSearch,
+  today: CalendarDate,
+  policy: ReportPeriodPolicy = "closed-days",
+): ReportState {
+  const period = resolvePeriod(search, today, policy)
   return {
     ...period,
     today,
+    policy,
     search,
     grain: grainFor(period.current),
     filters: search.filter ?? [],
@@ -54,7 +61,7 @@ export function figureQueries(figure: ReportFigure, period: Period, report: Repo
 
 /**
  * Prefetch, not ensure, on the server: the numbers arrive with the HTML, and one failing figure
- * renders its own problem rather than an error page. Both periods, so the deltas arrive too.
+ * renders its own problem rather than an error page. Comparable periods prefetch their deltas too.
  */
 export async function prefetchFigures(
   queryClient: QueryClient,
@@ -64,7 +71,7 @@ export async function prefetchFigures(
 ): Promise<void> {
   const queries = figures.flatMap((figure) => [
     ...figureQueries(figure, report.current, report),
-    ...figureQueries(figure, report.previous, report),
+    ...(report.canCompare ? figureQueries(figure, report.previous, report) : []),
   ])
   await Promise.all(
     queries.map((query) =>

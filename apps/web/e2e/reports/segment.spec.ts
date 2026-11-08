@@ -58,9 +58,11 @@ test("a channel row opens its segment page, and Filter all reports applies it", 
 
 test("a page row opens a page segment: page views, not sessions", async ({ page }) => {
   await gotoShell(page, "/reports")
-  await row(page, "pages", "/pricing").first().click()
+  const pageRow = page.getByTestId("breakdown-pages").getByTestId("ranked-row").first()
+  const path = await pageRow.getByRole("rowheader").innerText()
+  await pageRow.click()
   await expect(page).toHaveURL(/dimension=route/)
-  await expect(page.getByRole("heading", { name: "/pricing", level: 2 })).toBeVisible()
+  await expect(page.getByRole("heading", { name: path, exact: true, level: 2 })).toBeVisible()
   await expectValue(page, "page-views")
   await expectBlocked(page, "sessions")
   await expect(page.getByTestId("breakdown-pages")).toHaveCount(0)

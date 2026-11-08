@@ -148,6 +148,10 @@ function ViewBody({ view, title, tab }: { view: BreakdownView; title: string; ta
         <p className="text-sm text-muted-foreground" data-testid="breakdown-notice">
           {view.allNullNotice}
         </p>
+      ) : composed && composed.points.length === 0 && view.emptyNotice ? (
+        <p className="text-sm text-muted-foreground" data-testid="breakdown-notice">
+          {view.emptyNotice}
+        </p>
       ) : composed ? (
         <RankedTable
           result={composed}

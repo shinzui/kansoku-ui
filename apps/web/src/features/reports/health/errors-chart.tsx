@@ -37,9 +37,11 @@ export function ErrorsChart() {
     [before, filters, grain],
   )
   const current = useAnswers(useMemo(() => [query], [query]))
-  const previous = useAnswers(useMemo(() => [earlier], [earlier]))
+  const previous = useAnswers(
+    useMemo(() => (report.canCompare ? [earlier] : []), [earlier, report.canCompare]),
+  )
   const result = current.data?.[0] ?? null
-  const prior = previous.data?.[0] ?? null
+  const prior = report.canCompare && !previous.error ? (previous.data?.[0] ?? null) : null
 
   return (
     <Card data-testid="health-errors-chart" className="min-w-0">
