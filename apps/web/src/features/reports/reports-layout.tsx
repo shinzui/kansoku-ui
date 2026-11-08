@@ -35,6 +35,13 @@ export const REPORT_TABS: ReportTab[] = [
     to: "/reports/marketing",
     description: "Where visits come from, and how visits from each source behave.",
   },
+  {
+    id: "health",
+    label: "Health",
+    to: "/reports/health",
+    description:
+      "Whether the site is broken: JavaScript errors visitors' browsers reported, and on which pages.",
+  },
 ]
 
 /** The segment page is not a tab: no tab is current on it, and its own header says what it is. */
@@ -120,6 +127,12 @@ function Explanation() {
         in the period, even when the conversion came later or from a server;{" "}
         <strong className="font-medium">Conversion rate</strong> is their share of the people whose
         first visit came from that source.
+      </p>
+      <p>
+        On the Health tab, <strong className="font-medium">errors</strong> are the{" "}
+        <code>client_error</code> events kansoku received from sites that turned on error capture in
+        the browser SDK, each counted once; <strong className="font-medium">people</strong> are each
+        counted once over the period. Bots are left out of every Health number.
       </p>
       <p className="text-muted-foreground">
         Filters apply to every number that can honour them. A source filter (channel, referrer, UTM,

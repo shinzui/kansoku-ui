@@ -23,11 +23,22 @@ import {
   segmentOf,
   type SegmentSearch,
   segmentSelects,
+  type ReportTabId,
   TAB_PATHS,
   withFilter,
 } from "./segment"
 
-const TAB_LABELS = { web: "Web", marketing: "Marketing" } as const
+const TAB_LABELS: Record<ReportTabId, string> = {
+  web: "Web",
+  marketing: "Marketing",
+  health: "Health",
+}
+
+const TAB_LINKS = {
+  web: links.reports,
+  marketing: links.reportsMarketing,
+  health: links.reportsHealth,
+} as const satisfies Record<ReportTabId, unknown>
 
 /** The report with the segment's value as one more filter: what every number on the page uses. */
 export function segmentReport(report: ReportState, segment: Segment): ReportState {
@@ -77,8 +88,7 @@ function SegmentBody({ segment }: { segment: Segment }) {
     () => segmentBreakdowns(dimension, report.filters, goals),
     [dimension, report.filters, goals],
   )
-  const back =
-    segment.tab === "web" ? links.reports(outer.search) : links.reportsMarketing(outer.search)
+  const back = TAB_LINKS[segment.tab](outer.search)
 
   const filterAll = () =>
     void navigate({

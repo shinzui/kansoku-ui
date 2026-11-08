@@ -655,6 +655,65 @@ describe("percentiles", () => {
   })
 })
 
+describe("diagnostic events", () => {
+  const errors = (range: string, extra = "") =>
+    call(`/metrics/custom?${range}&events=client_error&aggregation=count${extra}`).then(
+      async (response) => metricResult.parse(await response.json()),
+    )
+
+  it("has no errors before capture began, and rare ones after", async () => {
+    const before = await errors("from=2025-06-01&to=2025-07-01")
+    expect(before.points.length).toBe(30)
+    expect(before.points.every((point) => point.value === 0)).toBe(true)
+    const after = await errors(RANGE)
+    const total = after.points.reduce((sum, point) => sum + point.value, 0)
+    expect(total).toBeGreaterThan(0)
+    const views = metricResult.parse(
+      await (await call(`/metrics/custom?${RANGE}&events=page_view&aggregation=count`)).json(),
+    )
+    expect(total).toBeLessThan(views.points.reduce((sum, point) => sum + point.value, 0))
+  })
+
+  it("groups errors by their sanitized message and type", async () => {
+    const byMessage = await errors(RANGE, "&groupBy=prop:message&timeGrain=none")
+    const messages = byMessage.points.map((point) => point.group["prop:message"])
+    expect(messages).toContain("Failed to fetch")
+    const byType = await errors(RANGE, "&groupBy=prop:type&timeGrain=none")
+    expect(byType.points.map((point) => point.group["prop:type"])).toContain("TypeError")
+  })
+
+  it("counts fewer people than errors, and only the days since capture began", async () => {
+    const people = (range: string) =>
+      call(
+        `/metrics/custom?${range}&events=client_error&aggregation=unique_count&timeGrain=none`,
+      ).then(async (response) => metricResult.parse(await response.json()).points[0]?.value ?? 0)
+    const whole = await errors(RANGE, "&timeGrain=none")
+    expect(await people(RANGE)).toBeLessThan(whole.points[0]?.value ?? 0)
+    // Straddling the date: the December half adds nothing.
+    expect(await people("from=2025-12-15&to=2026-01-15")).toBeGreaterThan(0)
+    expect(await people("from=2025-11-15&to=2025-12-15")).toBe(0)
+    const straddle = await errors("from=2025-12-15&to=2026-01-15", "&timeGrain=day")
+    const december = straddle.points.filter((point) => (point.bucket ?? "") < "2026-01-01")
+    expect(december.every((point) => point.value === 0)).toBe(true)
+    expect(straddle.points.some((point) => point.value > 0)).toBe(true)
+    const wholeStraddle = await errors("from=2025-12-15&to=2026-01-15", "&timeGrain=none")
+    expect(wholeStraddle.points[0]?.value).toBe(
+      straddle.points.reduce((sum, point) => sum + point.value, 0),
+    )
+  })
+
+  it("has no percentile point before capture began", async () => {
+    const answer = metricResult.parse(
+      await (
+        await call(
+          "/metrics/custom?from=2025-06-01&to=2025-07-01&events=web_vital&aggregation=percentile&property=value&quantile=0.75",
+        )
+      ).json(),
+    )
+    expect(answer.points).toEqual([])
+  })
+})
+
 describe("schema catalog", () => {
   it("serves the vendored contract without a token", async () => {
     const response = await call("/v1/schemas", { token: null })

@@ -41,9 +41,39 @@ function percentilePoints(query: ParsedQuery, quantile: number, groups: readonly
     {
       level,
       integer: false,
+      absentWhenEmpty: true,
       shape: (index, _bucket, groupIndex) =>
         level * between(0.7, 1.3, seed, "percentile-shape", index, groupIndex),
       wholeRange: "mean",
+    },
+    groups,
+  )
+}
+
+/** Errors are rare: a query about `client_error` alone counts a few to a few dozen a day. */
+function isRareDiagnostic(query: ParsedQuery): boolean {
+  const events =
+    query.params
+      .get("events")
+      ?.split(",")
+      .map((name) => name.trim()) ?? []
+  return events.length > 0 && events.every((name) => name === "client_error")
+}
+
+/**
+ * Error counts and the people who saw them, from one seed that ignores the aggregation, so each
+ * bucket's people are a fixed share of its errors: fewer people than errors, as one browser often
+ * reports the same error twice.
+ */
+function rarePoints(query: ParsedQuery, aggregation: string, groups: readonly Group[]) {
+  const seed = seedWithout(query, ["aggregation"])
+  const people = aggregation === "unique_count"
+  return seriesPoints(
+    { ...query, seed },
+    {
+      level: between(4, 40, seed, "client_error") * query.cohortScale * (people ? 0.6 : 1),
+      integer: true,
+      wholeRange: people ? "distinct" : "sum",
     },
     groups,
   )
@@ -58,6 +88,9 @@ function shapedSeries(
 ): Answer {
   if (aggregation === "percentile") {
     return { metric: name, points: percentilePoints(query, quantile ?? 0.75, groups) }
+  }
+  if (isRareDiagnostic(query) && (aggregation === "count" || aggregation === "unique_count")) {
+    return { metric: name, points: rarePoints(query, aggregation, groups) }
   }
   const points =
     aggregation === "average"

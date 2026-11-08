@@ -110,12 +110,78 @@ const VOCABULARY: Record<string, readonly GroupValue[]> = {
   referrer_host: ["google.com", "twitter.com", "news.ycombinator.com", "github.com", null],
   "prop:plan": ["free", "pro", "enterprise", "", null],
   "prop:feature": ["export", "share", "alerts", "dashboards"],
+  // client_error v1's sanitized labels (kansoku catalog version 5).
+  "prop:message": [
+    "Cannot read properties of undefined",
+    "Failed to fetch",
+    "ResizeObserver loop limit exceeded",
+    "Script error.",
+    "Unexpected token '<'",
+    "Load failed",
+  ],
+  "prop:type": ["TypeError", "ReferenceError", "SyntaxError", "UnhandledRejection", "Error"],
+  "prop:handled": ["false", "true"],
   "user:plan": ["free", "pro", "enterprise", null],
   "org:plan": ["team", "business", "enterprise", null],
 }
 
 const GENERIC_PROPERTY: readonly GroupValue[] = ["alpha", "beta", "gamma", "delta", "", null]
 const GENERIC_TRAIT: readonly GroupValue[] = ["alpha", "beta", "gamma", null]
+
+/**
+ * The day the fake's site turned on error and web-vital capture in the browser SDK: diagnostic
+ * events have no data before it, which gives every Health figure an honest empty period.
+ */
+export const DIAGNOSTICS_SINCE = "2026-01-01"
+
+/** kansoku's diagnostic events (catalog version 5): `client_error` v1 and `web_vital` v1. */
+export const DIAGNOSTIC_EVENTS: readonly string[] = ["client_error", "web_vital"]
+
+/**
+ * The event names a query is about: `/metrics/custom`'s `events` (and a ratio's denominator), or
+ * the `eq` and `in` terms of an `event_name` filter elsewhere. Empty when it is about every event.
+ */
+function eventsOf(query: ParsedQuery): string[] {
+  const listed = [query.params.get("events"), query.params.get("denominatorEvents")]
+    .filter((text): text is string => text !== null)
+    .flatMap((text) => text.split(",").map((name) => name.trim()))
+  if (listed.length > 0) return listed
+  return query.filters.flatMap((group) =>
+    group.terms.every((term) => term.dimension === "event_name")
+      ? group.terms.flatMap((term) =>
+          term.op === "eq"
+            ? [String(term.value)]
+            : term.op === "in" && Array.isArray(term.value)
+              ? term.value.map(String)
+              : [],
+        )
+      : [],
+  )
+}
+
+/** The diagnostic event names a query is about (`client_error`, `web_vital`), in its order. */
+export function diagnosticEventsOf(query: ParsedQuery): string[] {
+  return eventsOf(query).filter((name) => DIAGNOSTIC_EVENTS.includes(name))
+}
+
+/** Whether a query counts diagnostic events and nothing else, so it has no data before the date. */
+export function isDiagnosticOnly(query: ParsedQuery): boolean {
+  const events = eventsOf(query)
+  return events.length > 0 && events.every((name) => DIAGNOSTIC_EVENTS.includes(name))
+}
+
+/** The share of a bucket's days on or after `DIAGNOSTICS_SINCE`: 0, 1, or between for a week. */
+function diagnosticShare(bucket: string, grain: TimeGrain): number {
+  const start = bucket.slice(0, 10)
+  if (grain === "hour" || grain === "day") return start >= DIAGNOSTICS_SINCE ? 1 : 0
+  const first = new Date(`${start}T00:00:00Z`)
+  const end =
+    grain === "week"
+      ? new Date(first.getTime() + 7 * DAY_MS)
+      : new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 1))
+  const days = daysOf(first, end)
+  return days.filter((value) => value >= DIAGNOSTICS_SINCE).length / days.length
+}
 
 /** Four to six deterministic values per dimension; `""` and null stay distinct on purpose. */
 export function vocabularyOf(dimension: string): readonly GroupValue[] {
@@ -220,6 +286,8 @@ export interface SeriesOptions {
   shape?: (index: number, bucket: string, groupIndex: number) => number
   /** Rendered in every point's group, after the dimensions. */
   extraGroup?: Group
+  /** A bucket or group without data has no point at all, as a percentile has (no synthetic zero). */
+  absentWhenEmpty?: boolean
   salt?: string
   /**
    * How `timeGrain=none` collapses the daily series of a group: counts add up, distinct users
@@ -303,13 +371,17 @@ function bucketedPoints(
   const shares = sharesOf(query.seed, baseGroups)
   const scale = grain === "hour" ? 1 / 24 : grain === "week" ? 7 : grain === "month" ? 30 : 1
   const grouped = baseGroups.some((group) => Object.keys(group).length > 0)
+  const diagnostic = isDiagnosticOnly(query)
   const points: Point[] = []
   for (const [bucketIndex, bucket] of buckets.entries()) {
+    // Diagnostic events exist only since capture began; a group without any has no point.
+    const share = diagnostic ? diagnosticShare(bucket, grain) : 1
     for (const group of groups) {
       const groupIndex = baseIndexes.get(baseKeyOf(group)) ?? 0
       if (grouped && rng(query.seed, salt, "gap", bucketIndex, groupIndex) < 0.05) continue
+      if (share === 0 && (grouped || options.absentWhenEmpty)) continue
       const noise = 0.85 + 0.3 * rng(query.seed, salt, "noise", bucketIndex, groupIndex)
-      const value = options.shape
+      const raw = options.shape
         ? options.shape(bucketIndex, bucket, groupIndex)
         : options.level *
           scale *
@@ -317,6 +389,9 @@ function bucketedPoints(
           noise *
           (shares[groupIndex] ?? 1) *
           cohortShareOf(group)
+      // A level scales with the share of the bucket that has data; a fixed shape (a percentile,
+      // a rate) is a property of the samples that exist, so it does not.
+      const value = options.shape ? (share === 0 ? 0 : raw) : raw * share
       points.push({
         bucket,
         group: { ...group, ...options.extraGroup },

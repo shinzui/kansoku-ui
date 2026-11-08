@@ -6,6 +6,7 @@ import {
   segmentBreakdowns,
   segmentOf,
   segmentSearchSchema,
+  TAB_PATHS,
   withFilter,
 } from "./segment"
 
@@ -15,6 +16,18 @@ const ids = (dimension: ReportDimension, value: string | null) => {
     (breakdown) => `${breakdown.id}:${breakdown.views.map((view) => view.id).join(",")}`,
   )
 }
+
+describe("the Health tab as a segment's return", () => {
+  it("parses tab=health and maps it to its path", () => {
+    const search = segmentSearchSchema.parse({
+      dimension: "route",
+      value: "/pricing",
+      tab: "health",
+    })
+    expect(segmentOf(search)?.tab).toBe("health")
+    expect(TAB_PATHS.health).toBe("/reports/health")
+  })
+})
 
 describe("the segment search", () => {
   it("reads the dimension, the value and the tab to return to", () => {

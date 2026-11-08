@@ -23,6 +23,7 @@ import { Route as ShellEventsNameRouteImport } from './routes/_shell/events/$nam
 import { Route as ShellExploreIndexRouteImport } from './routes/_shell/explore/index'
 import { Route as ShellExploreTabIdRouteImport } from './routes/_shell/explore/$tabId'
 import { Route as ShellReportsIndexRouteImport } from './routes/_shell/reports/index'
+import { Route as ShellReportsHealthRouteImport } from './routes/_shell/reports/health'
 import { Route as ShellReportsMarketingRouteImport } from './routes/_shell/reports/marketing'
 import { Route as ShellReportsSegmentRouteImport } from './routes/_shell/reports/segment'
 import { Route as ShellSavedMetricsIndexRouteImport } from './routes/_shell/saved-metrics/index'
@@ -98,6 +99,11 @@ const ShellReportsIndexRoute = ShellReportsIndexRouteImport.update({
   path: '/',
   getParentRoute: () => ShellReportsRoute,
 } as any)
+const ShellReportsHealthRoute = ShellReportsHealthRouteImport.update({
+  id: '/health',
+  path: '/health',
+  getParentRoute: () => ShellReportsRoute,
+} as any)
 const ShellReportsMarketingRoute = ShellReportsMarketingRouteImport.update({
   id: '/marketing',
   path: '/marketing',
@@ -134,6 +140,7 @@ export interface FileRoutesByFullPath {
   '/cohorts/$id': typeof ShellCohortsIdRoute
   '/events/$name': typeof ShellEventsNameRoute
   '/explore/$tabId': typeof ShellExploreTabIdRoute
+  '/reports/health': typeof ShellReportsHealthRoute
   '/reports/marketing': typeof ShellReportsMarketingRoute
   '/reports/segment': typeof ShellReportsSegmentRoute
   '/saved-metrics/$id': typeof ShellSavedMetricsIdRoute
@@ -153,6 +160,7 @@ export interface FileRoutesByTo {
   '/cohorts/$id': typeof ShellCohortsIdRoute
   '/events/$name': typeof ShellEventsNameRoute
   '/explore/$tabId': typeof ShellExploreTabIdRoute
+  '/reports/health': typeof ShellReportsHealthRoute
   '/reports/marketing': typeof ShellReportsMarketingRoute
   '/reports/segment': typeof ShellReportsSegmentRoute
   '/saved-metrics/$id': typeof ShellSavedMetricsIdRoute
@@ -175,6 +183,7 @@ export interface FileRoutesById {
   '/_shell/cohorts/$id': typeof ShellCohortsIdRoute
   '/_shell/events/$name': typeof ShellEventsNameRoute
   '/_shell/explore/$tabId': typeof ShellExploreTabIdRoute
+  '/_shell/reports/health': typeof ShellReportsHealthRoute
   '/_shell/reports/marketing': typeof ShellReportsMarketingRoute
   '/_shell/reports/segment': typeof ShellReportsSegmentRoute
   '/_shell/saved-metrics/$id': typeof ShellSavedMetricsIdRoute
@@ -197,6 +206,7 @@ export interface FileRouteTypes {
     | '/cohorts/$id'
     | '/events/$name'
     | '/explore/$tabId'
+    | '/reports/health'
     | '/reports/marketing'
     | '/reports/segment'
     | '/saved-metrics/$id'
@@ -216,6 +226,7 @@ export interface FileRouteTypes {
     | '/cohorts/$id'
     | '/events/$name'
     | '/explore/$tabId'
+    | '/reports/health'
     | '/reports/marketing'
     | '/reports/segment'
     | '/saved-metrics/$id'
@@ -237,6 +248,7 @@ export interface FileRouteTypes {
     | '/_shell/cohorts/$id'
     | '/_shell/events/$name'
     | '/_shell/explore/$tabId'
+    | '/_shell/reports/health'
     | '/_shell/reports/marketing'
     | '/_shell/reports/segment'
     | '/_shell/saved-metrics/$id'
@@ -355,6 +367,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShellReportsIndexRouteImport
       parentRoute: typeof ShellReportsRoute
     }
+    '/_shell/reports/health': {
+      id: '/_shell/reports/health'
+      path: '/health'
+      fullPath: '/reports/health'
+      preLoaderRoute: typeof ShellReportsHealthRouteImport
+      parentRoute: typeof ShellReportsRoute
+    }
     '/_shell/reports/marketing': {
       id: '/_shell/reports/marketing'
       path: '/marketing'
@@ -394,12 +413,14 @@ declare module '@tanstack/react-router' {
 }
 
 interface ShellReportsRouteChildren {
+  ShellReportsHealthRoute: typeof ShellReportsHealthRoute
   ShellReportsMarketingRoute: typeof ShellReportsMarketingRoute
   ShellReportsSegmentRoute: typeof ShellReportsSegmentRoute
   ShellReportsIndexRoute: typeof ShellReportsIndexRoute
 }
 
 const ShellReportsRouteChildren: ShellReportsRouteChildren = {
+  ShellReportsHealthRoute: ShellReportsHealthRoute,
   ShellReportsMarketingRoute: ShellReportsMarketingRoute,
   ShellReportsSegmentRoute: ShellReportsSegmentRoute,
   ShellReportsIndexRoute: ShellReportsIndexRoute,

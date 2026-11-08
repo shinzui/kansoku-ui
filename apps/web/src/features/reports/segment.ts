@@ -13,13 +13,15 @@ import {
 } from "./search"
 
 /** The tabs a segment page returns to. */
-export const REPORT_TAB_IDS = ["web", "marketing"] as const
+export const REPORT_TAB_IDS = ["web", "marketing", "health"] as const
 export type ReportTabId = (typeof REPORT_TAB_IDS)[number]
 
-export const TAB_PATHS: Record<ReportTabId, "/reports" | "/reports/marketing"> = {
-  web: "/reports",
-  marketing: "/reports/marketing",
-}
+export const TAB_PATHS: Record<ReportTabId, "/reports" | "/reports/marketing" | "/reports/health"> =
+  {
+    web: "/reports",
+    marketing: "/reports/marketing",
+    health: "/reports/health",
+  }
 
 /**
  * The segment page's URL: the report's own search plus the one value it is about. `value` is null

@@ -12,6 +12,9 @@ export const links = {
   /** The Marketing tab, with the same period and filters. */
   reportsMarketing: (search?: ReportSearch) =>
     ({ to: "/reports/marketing", search: search ?? {} }) as const,
+  /** The Health tab: JavaScript errors and web vitals, with the same period and filters. */
+  reportsHealth: (search?: ReportSearch) =>
+    ({ to: "/reports/health", search: search ?? {} }) as const,
   /** The page about one value of a report dimension, returning to `tab`. */
   reportSegment: ({
     dimension,

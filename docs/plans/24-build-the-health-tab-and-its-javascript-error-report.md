@@ -11,6 +11,12 @@ provenance:
     model: "claude-opus-5-5"
     harness: "claude-code"
     at: 2026-11-08T01:14:56Z
+  revisions:
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-08T05:51:27Z
+      mode: "implement"
+      note: "M1-M3 implemented; M4 and M5 remain gated"
 ---
 
 # Build the Health tab and its JavaScript error report
@@ -54,10 +60,13 @@ before the fake's error data begins, and read the "capture may be off" explanati
 
 ## Progress
 
-- [ ] M1: the Health tab exists at `/reports/health` as the third tab, keeps the period and filters
+- [x] M1: the Health tab exists at `/reports/health` as the third tab, keeps the period and filters
   when switching tabs, is the tab a segment page opened from it returns to, and draws the
   explanation for a period without error data; the fake answers `client_error` queries with error
-  vocabulary and zero before its data begins.
+  vocabulary and zero before its data begins. Done 2026-11-08: the fake's `diagnostic events`
+  cases pass (111 in `packages/testing`), `e2e/reports/health.spec.ts`'s two tab tests pass, and
+  `segment.test.ts` parses `tab=health`. The "no data" explanation is drawn by M2's
+  `ErrorReport`, since it is decided from the Errors figure's answers.
 - [ ] M2: the error report: four headline tiles (Errors, People affected, Share of visitors,
   Errors per person), the "Errors over time" bar chart, and the "Where errors happen" and "Top
   errors" tables, all honouring report filters, prefetched on the server and opening in the
