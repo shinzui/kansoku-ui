@@ -253,3 +253,27 @@ test("a panel opens its first column in the explorer as a bar chart", async ({ p
   await expect(page).toHaveURL(/kind=bar/)
   await expect(page).toHaveURL(/groupBy=.*device_class/)
 })
+
+test("says when diagnostic events make bounce rate and session length unreliable", async ({
+  page,
+}) => {
+  await gotoShell(page, "/reports")
+  const notice = page.getByTestId("engagement-notice")
+  await expect(notice).toContainText("This period and the one before include")
+  await expect(notice).toContainText("counts as engagement")
+  await expect(tile(page, "bounce-rate").getByTestId("stat-value")).toHaveText(/%$/)
+
+  await gotoShell(page, "/reports?from=2025-06-01&to=2025-07-01")
+  await expect(tile(page, "bounce-rate").getByTestId("stat-value")).toHaveText(/%$/)
+  await expect(page.getByTestId("engagement-notice")).toHaveCount(0)
+
+  await gotoShell(page, "/reports?from=2026-01-01&to=2026-01-15")
+  await expect(page.getByTestId("engagement-notice")).toContainText("This period includes")
+
+  await gotoShell(page, "/reports/marketing?from=2026-01-01&to=2026-01-15")
+  await expect(page.getByTestId("engagement-notice")).toBeVisible()
+  await gotoShell(page, "/reports/segment?dimension=device_class&value=mobile&tab=web")
+  await expect(page.getByTestId("engagement-notice")).toBeVisible()
+  await page.getByTestId("engagement-notice").getByRole("link", { name: "Health tab" }).click()
+  await expect(page).toHaveURL(/\/reports\/health/)
+})

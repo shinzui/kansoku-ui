@@ -73,8 +73,10 @@ before the fake's error data begins, and read the "capture may be off" explanati
   explorer; ADR-7 lists the tab's exclusions. Done 2026-11-08: `health/errors.test.ts` (6) and
   `e2e/reports/health.spec.ts` (6) pass; screenshots of the tab, its empty period and a phone
   width read in both themes; `apps/web/e2e/real/session.spec.ts` gains a Health step.
-- [ ] M3: the engagement notice on the Web tab, the Marketing tab and segment pages, shown only
-  when the period or the one before contains `client_error` or `web_vital` events.
+- [x] M3: the engagement notice on the Web tab, the Marketing tab and segment pages, shown only
+  when the period or the one before contains `client_error` or `web_vital` events. Done
+  2026-11-08: `health/engagement-notice.test.ts` and the new case in `e2e/reports/web.spec.ts`
+  pass; the `reports` project runs 57 of 58 (see Surprises for the one date-dependent failure).
 - [ ] M4 (gated on IR-13): the engagement notice is removed, or narrowed to the periods kansoku
   still classifies under the old rule.
 - [ ] M5 (gated on IR-14): `packages/api` and the fake select sessions by a contained event, and the
@@ -100,6 +102,10 @@ before the fake's error data begins, and read the "capture may be off" explanati
   people a share of its errors, at least one for any error. A fake test asserts both.
 - 2026-11-08: `RankedTable` already clipped a long label with `truncate` but dropped the text; its
   label cell now carries the full label as a `title` (`packages/charts/src/ranked-table.tsx`).
+- 2026-11-08: `e2e/reports/segment.spec.ts`'s "a page row opens a page segment" fails on
+  2026-11-08 with or without this plan's changes: it clicks `/pricing` in the Web tab's Pages
+  table, whose top eight rows the fake seeds from the default period, so the row falls out of
+  the table as the date moves. The page-view queries it reads are untouched by this plan.
 - 2026-11-08: the errors chart is the `column` kind (bars over time); `bar` in this chart package
   is the ranked horizontal kind.
 
@@ -148,7 +154,24 @@ before the fake's error data begins, and read the "capture may be off" explanati
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+2026-11-08, ungated milestones complete. `/reports/health` is the third report tab. Its error
+report shows Errors, People affected, Share of visitors and Errors per person, errors over time as
+bars, "Where errors happen" (rows open a segment page that returns to Health) and "Top errors" by
+message or type. Every query counts `client_error` through `/metrics/custom` with `NOT_BOT`,
+honours page, device and source filters, and is prefetched on the server. A period without error
+data explains how to turn on capture. The Web tab, the Marketing tab and segment pages warn when
+the period or the one before holds diagnostic events, which kansoku counts as engagement. ADR-7
+lists the tab's exclusions. M4 and M5 wait on kansoku's IR-13 and IR-14; kansoku's plans for them
+(65 and 66) had not started on 2026-11-08.
+
+For EP-25: `HealthTab` (`apps/web/src/features/reports/health-tab.tsx`) renders `ErrorReport`
+and takes further sections after it; `HEALTH_FIGURES` (`health/prefetch.ts`) is
+`[...ERROR_FIGURES]` for EP-25 to extend; `NOT_BOT` is exported from `health/errors.ts`; the fake's
+`DIAGNOSTICS_SINCE`, `diagnosticEventsOf` and `isDiagnosticOnly` are in
+`packages/testing/src/fake/metrics/shared.ts`, and `seriesPoints` takes `absentWhenEmpty` for
+answers that have no point without data (percentiles).
+
+No friction entries were recorded.
 
 
 ## Context and Orientation

@@ -10,6 +10,7 @@ import { RightSidebarContent } from "@/shell/right-sidebar"
 import { BreakdownPanel } from "./breakdown-panel"
 import { pageViewsQuery, sessionsQuery, WEB_FIGURES } from "./figures"
 import { HeadlineStrip } from "./headline-strip"
+import { EngagementNotice } from "./health/engagement-notice"
 import { KeyEventTiles } from "./key-events/key-event-tiles"
 import { useConversionGoals } from "./key-events/use-key-events"
 import { MainChart } from "./main-chart"
@@ -135,6 +136,7 @@ function SegmentBody({ segment }: { segment: Segment }) {
           </div>
         </header>
         <HeadlineStrip figures={WEB_FIGURES} />
+        <EngagementNotice />
         {kind === "page" ? null : <KeyEventTiles />}
         <MainChart />
         <section aria-label="Breakdowns" className="grid grid-cols-1 gap-3 xl:grid-cols-2">
