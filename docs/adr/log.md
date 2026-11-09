@@ -1,5 +1,8 @@
 # Bundle Update Log
 
+## 2026-11-09
+* **Create**: Record ADR-13: use server-relayed WebSockets for Live activity with bounded state and explicit recovery.
+
 ## 2026-11-08
 * **Addition**: ADR-12: only Health includes partial UTC days; comparisons are withheld and requested dates survive complete-day navigation
 * **Update**: ADR-9: diagnostic counts use the route that honours a source, with one bot rule per route kind
