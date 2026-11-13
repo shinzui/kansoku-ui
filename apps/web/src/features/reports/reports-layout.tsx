@@ -173,7 +173,8 @@ function Explanation() {
         entry page) selects visits by their first page: sessions directly, and page views and
         visitors by the visit they belong to. A page filter applies to page views and visitors;
         kansoku would read it on sessions as their first page, so session numbers say they are not
-        available. Device, browser, OS and country apply to everything.
+        available. Device, browser, OS and country apply to everything. A site filter applies to
+        everything too: page views and visitors on that site, and visits that started on it.
       </p>
     </div>
   )

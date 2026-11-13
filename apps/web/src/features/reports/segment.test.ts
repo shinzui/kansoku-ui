@@ -94,6 +94,7 @@ describe("withFilter", () => {
 describe("segmentBreakdowns", () => {
   it("keeps every breakdown for a source but its own grouping", () => {
     expect(ids("channel", "organic_search")).toEqual([
+      "sites:site",
       "pages:top,entry,exit",
       "locations:country",
       "devices:device,browser,os",
@@ -103,6 +104,7 @@ describe("segmentBreakdowns", () => {
 
   it("drops the landing-page views on an entry-page segment", () => {
     expect(ids("entry_page", "/pricing")).toEqual([
+      "sites:site",
       "pages:top,exit",
       "locations:country",
       "devices:device,browser,os",
@@ -113,6 +115,7 @@ describe("segmentBreakdowns", () => {
 
   it("keeps every breakdown but the device's own view for a visit dimension", () => {
     expect(ids("device_class", "mobile")).toEqual([
+      "sites:site",
       "pages:top,entry,exit",
       "locations:country",
       "devices:browser,os",
@@ -122,6 +125,20 @@ describe("segmentBreakdowns", () => {
   })
 
   it("keeps only page-view breakdowns for a page", () => {
-    expect(ids("route", "/pricing")).toEqual(["locations:country", "devices:device,browser,os"])
+    expect(ids("route", "/pricing")).toEqual([
+      "sites:site",
+      "locations:country",
+      "devices:device,browser,os",
+    ])
+  })
+
+  it("keeps every breakdown but the Sites panel for a site", () => {
+    expect(ids("host", "docs.example.com")).toEqual([
+      "pages:top,entry,exit",
+      "locations:country",
+      "devices:device,browser,os",
+      "channels:channel",
+      "sources:referrer,utm-source,utm-medium,utm-campaign,landing",
+    ])
   })
 })

@@ -23,6 +23,8 @@ export interface LoggedRequest {
   at: string
   method: string
   path: string
+  /** The query string, `?…` or empty: kansoku's parameters, never a credential. */
+  query: string
   hasAuthorization: boolean
   hasApiKey: boolean
 }
@@ -418,6 +420,7 @@ export function createFakeHandler(
           at: new Date().toISOString(),
           method: request.method,
           path: url.pathname,
+          query: url.search,
           hasAuthorization: request.headers.has("authorization"),
           hasApiKey: request.headers.has("x-api-key"),
         })

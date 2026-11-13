@@ -63,9 +63,15 @@ press "Filter all reports", and watch every tile, chart and table change while t
   page views send `session:channel` and `host`. `bun run test` 894 passed; `bun run check` and
   `okf validate docs/adr --strict` pass. The chip and tiles in the browser are checked by
   Milestone 2's spec.
-- [ ] Milestone 2: the Web tab's Sites panel, the segment page for a site, the "No site" row,
-  and the explanatory copy; Playwright against the fake proves the chip, reload, removal and
-  the requests sent to kansoku (IR-2 AC-1, AC-2, AC-3, AC-5).
+- [x] Milestone 2 (2026-11-13): the Web tab's Sites panel (first, spanning two columns), the
+  segment page for a site, the "No site" row, the note under a site chip, and the site
+  paragraphs in the segment and Reports explanations. The fake's request log now records each
+  request's query string. Evidence: `apps/web/e2e/reports/sites.spec.ts` 6 of 6 pass (rows for
+  the three hosts plus "No site", segment and Filter all reports, chip survives reload, every
+  aggregate request on Web, Marketing and Health carries `host:eq` and none `session:host`, removal
+  drops `host` from URL and requests); reports, fake and request-log specs 87 of 88 pass, the
+  one failure (`health-partial.spec.ts` custom dates) passes alone with and without this change;
+  `bun run test` 895 passed; `bun run check` passes. Light and dark screenshots read.
 - [ ] Milestone 3: checked against a real kansoku with two hosts and one session that spans
   both: session figures count it under its first host only, page views each under its own
   host (IR-2 AC-4).
@@ -73,7 +79,12 @@ press "Filter all reports", and watch every tile, chart and table change while t
 
 ## Surprises & Discoveries
 
-(None yet.)
+- In a one-third-width column the Sites table clipped its Page views column: host names are much
+  longer than countries or devices. The panel is `wide` (two of three columns at `xl`), which
+  also makes the Web tab's four panels fill two rows.
+
+- The fake's request log held only paths, so a spec could not see filters. It now records
+  `query` (the query string), which never carries a credential.
 
 
 ## Decision Log

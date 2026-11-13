@@ -1,6 +1,7 @@
 import type { Dimension, FilterGroup, MetricQuery, MetricResult } from "@kansoku-ui/api"
 import { reduceResult, type ValueKind, weightedReduceByGroup } from "@kansoku-ui/charts"
 import {
+  AppWindowIcon,
   FileTextIcon,
   GlobeIcon,
   LinkIcon,
@@ -235,7 +236,33 @@ export function marketingBreakdowns(goals: readonly string[]): Breakdown[] {
 /** The Marketing tables before any conversion goal is known. */
 export const MARKETING_BREAKDOWNS: readonly Breakdown[] = marketingBreakdowns([])
 
+/**
+ * Traffic per site (URL host) of an account that serves several (IR-2). Page views and visitors
+ * are counted on the site of each page, sessions on the site of the visit's first page, so a visit
+ * that crosses sites counts toward the first. A person on two sites is in both rows, so the rows
+ * do not add up to the Visitors tile; the table has no total, and its bars compare rows.
+ */
+export const SITES_BREAKDOWN: Breakdown = {
+  id: "sites",
+  title: "Sites",
+  icon: AppWindowIcon,
+  subtitle:
+    "A visit counts under the site of its first page; a person on two sites is in both rows",
+  // Host names are long: a third of the row would clip the last column.
+  wide: true,
+  views: [
+    {
+      id: "site",
+      label: "Site",
+      dimension: "host",
+      valueHeader: "Site",
+      columns: [VISITORS_COLUMN, SESSIONS_COLUMN, PAGE_VIEWS_COLUMN],
+    },
+  ],
+}
+
 export const WEB_BREAKDOWNS: readonly Breakdown[] = [
+  SITES_BREAKDOWN,
   {
     id: "pages",
     title: "Pages",
