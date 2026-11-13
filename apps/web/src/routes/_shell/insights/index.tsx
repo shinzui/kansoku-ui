@@ -1,17 +1,22 @@
-import { createFileRoute, Link } from "@tanstack/react-router"
+import { parseDate } from "@internationalized/date"
+import { todayUtc } from "@kansoku-ui/api"
+import { createFileRoute } from "@tanstack/react-router"
 
-import { links } from "@/lib/links"
+import { InsightsLibrary } from "@/features/insights/insights-library"
+import { insightsSearchSchema } from "@/features/insights/search"
 
-export const Route = createFileRoute("/_shell/insights/")({ component: Page })
+export const Route = createFileRoute("/_shell/insights/")({
+  validateSearch: insightsSearchSchema,
+  // The output depends on the connection cookie.
+  headers: () => ({ "Cache-Control": "private, no-store" }),
+  // One UTC date per load, so the server's render and the browser's previews agree.
+  beforeLoad: () => ({ today: todayUtc().toString() }),
+  loader: ({ context }) => ({ today: context.today }),
+  component: Page,
+})
 
-/** Placeholder until the library page lands (docs/plans/34-build-the-insights-library-page.md). */
 function Page() {
-  return (
-    <div className="flex flex-col gap-2 p-4">
-      <h1 className="text-lg font-semibold">Insights</h1>
-      <Link {...links.explore()} className="text-sm underline underline-offset-2">
-        Open the Explorer
-      </Link>
-    </div>
-  )
+  const { today } = Route.useLoaderData()
+  const search = Route.useSearch()
+  return <InsightsLibrary search={search} today={parseDate(today)} />
 }

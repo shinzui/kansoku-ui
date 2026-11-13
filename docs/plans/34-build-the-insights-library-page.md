@@ -11,6 +11,12 @@ provenance:
     model: "claude-opus-5-5"
     harness: "claude-code"
     at: 2026-11-12T23:42:46Z
+  revisions:
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-13T05:17:05Z
+      mode: "implement"
+      note: "Implemented M1 to M3 against the fake"
 ---
 
 # Build the Insights library page
@@ -46,19 +52,34 @@ deliberately left out ([ADR-14](../adr/0014-saved-analyses-are-a-kansoku-resourc
 
 ## Progress
 
-- [ ] M1: `/insights` lists saved analyses as cards (kind, updated time, name, description), with
+- [x] M1: `/insights` lists saved analyses as cards (kind, updated time, name, description), with
   search, kind filter, the rail entry, the "New analysis" menu, loading, error, empty and
-  "unavailable" states; browser tests pass against the fake.
-- [ ] M2: Cards show live previews, fetched only when on screen, through a compact preview chart
+  "unavailable" states; browser tests pass against the fake. Done 2026-11-12:
+  `apps/web/e2e/insights/library.spec.ts` 5 passed; `e2e/shell/layout.spec.ts` has `/insights`
+  and `/insights/abc` rows; `filter.test.ts` passes.
+- [x] M2: Cards show live previews, fetched only when on screen, through a compact preview chart
   owned by `@kansoku-ui/charts`; unit tests for the preview reductions and a visual check in both
-  themes pass.
-- [ ] M3: Card actions (rename and describe, duplicate, delete) and "Add starter analyses" work,
-  including revision conflicts; browser tests pass.
+  themes pass. Done 2026-11-12: `PreviewChart` in `packages/charts/src/preview-chart.tsx`, gallery
+  scenarios `preview-spark`, `preview-steps`, `preview-curve` with snapshots in
+  `apps/web/e2e/charts/preview.spec.ts-snapshots/`; `preview.test.ts` 8 passed. Screenshots of
+  `/insights` with the five starters read in light and dark at 1440px and at 390px: cards line up,
+  previews legible, no overflow.
+- [x] M3: Card actions (rename and describe, duplicate, delete) and "Add starter analyses" work,
+  including revision conflicts; browser tests pass. Done 2026-11-12:
+  `apps/web/e2e/insights/actions.spec.ts` 5 passed; `starters.test.ts` round-trips every starter.
 
 
 ## Surprises & Discoveries
 
-(None yet.)
+- Viewport breakpoints made the grid four columns at 1440px even though the rail and the options
+  panel leave the page about 1,000px, so "Updated just now" wrapped. The grid now uses container
+  queries (`@container` on the page, `@xl:`/`@4xl:`/`@6xl:` columns).
+- At 390px the shell's options panel opens over the page by default (its cookie default is
+  `open: true` at every width). That is the shell's behaviour on every page, not this one's; the
+  phone-width screenshot closed it through the `kansoku-ui.right-sidebar` cookie.
+- The charts package already had every reduction the previews need (`toFunnelSteps`,
+  `toRetentionMatrix`, `pooledCurve`, `toSeries`), and the API package has `reductionOf`, so
+  `preview.ts` reuses them rather than reading the tab components.
 
 
 ## Decision Log
@@ -77,10 +98,31 @@ deliberately left out ([ADR-14](../adr/0014-saved-analyses-are-a-kansoku-resourc
   combining percentiles, and ADR-9 weights rates by sessions; a preview must not undo either.
   Date: 2026-11-12
 
+- Decision: A trend's whole-range headline is captioned with the range ("Page views, last 30
+  days"), the latest-bucket one with its date ("Users on 12 Nov"); a grouped total shows the
+  largest group. A funnel's caption is "converted over N steps"; retention's is "back after N
+  days" at the first offset of at least 7.
+  Rationale: a card has no other place that says what period its number covers.
+  Date: 2026-11-12
+
+- Decision: The page composes its parts through props (`renderCard`, `empty`) and
+  `insights-library.tsx` wires previews, actions and starters into it.
+  Rationale: each milestone added a part without editing the page's list logic, and the page can
+  be rendered without previews.
+  Date: 2026-11-12
+
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+Completed 2026-11-12. `/insights` lists the account's saved analyses as cards with live previews,
+filters them by text and kind in the browser, opens a card through `/insights/<id>`, offers
+"New analysis", renames, duplicates and deletes with revision checks, and adds starter analyses
+to an empty library. Composition kept the page small: `InsightsPage` takes `renderCard` and
+`empty`, and `InsightsLibrary` supplies the preview, the actions and the starter button.
+
+What remains for the initiative is outside this plan: a real kansoku with IR-19 (plan 33's M4)
+and the release gate. EP-36 may later replace the retention preview's reduction with its summary
+reduction (see the MasterPlan's integration points).
 
 
 ## Context and Orientation

@@ -52,6 +52,7 @@ export {
   shareWidth,
 } from "./ranked-table"
 export { ResultTable } from "./result-table"
+export { PREVIEW_HEIGHT, PreviewChart, type PreviewForm, previewRows } from "./preview-chart"
 export { headlineOf, StatTile } from "./stat-tile"
 export { type ResultShape, shapeOf } from "./shape"
 export { EmptyState, ErrorState } from "./states"

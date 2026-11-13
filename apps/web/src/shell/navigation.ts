@@ -3,6 +3,7 @@ import {
   ChartColumn,
   Compass,
   LayoutDashboard,
+  Lightbulb,
   ListTree,
   type LucideIcon,
   Settings,
@@ -13,6 +14,7 @@ import {
 export type SectionId =
   | "overview"
   | "reports"
+  | "insights"
   | "explore"
   | "users"
   | "cohorts"
@@ -31,6 +33,7 @@ export interface Section {
 export const sections: readonly Section[] = [
   { id: "overview", title: "Overview", href: "/", icon: LayoutDashboard },
   { id: "reports", title: "Reports", href: "/reports", icon: ChartColumn },
+  { id: "insights", title: "Insights", href: "/insights", icon: Lightbulb },
   { id: "explore", title: "Explore", href: "/explore", icon: Compass },
   { id: "users", title: "Users", href: "/users", icon: UserRound },
   { id: "cohorts", title: "Cohorts", href: "/cohorts", icon: Users },

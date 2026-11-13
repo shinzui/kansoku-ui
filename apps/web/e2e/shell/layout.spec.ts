@@ -3,6 +3,8 @@ import { expect, gotoShell, test } from "./fixtures"
 const PAGES: [path: string, heading: string, section: string][] = [
   ["/", "Overview", "Overview"],
   ["/reports", "Reports", "Reports"],
+  ["/insights", "Insights", "Insights"],
+  ["/insights/abc", "This analysis no longer exists", "Insights"],
   ["/users", "Users", "Users"],
   ["/cohorts", "Cohorts", "Cohorts"],
   ["/cohorts/abc", "Cohort", "Cohorts"],

@@ -1,5 +1,12 @@
 import { metricResult } from "@kansoku-ui/api"
-import { type ChartKind, MetricChart, RankedTable, supportedKinds, toCsv } from "@kansoku-ui/charts"
+import {
+  type ChartKind,
+  MetricChart,
+  PreviewChart,
+  RankedTable,
+  supportedKinds,
+  toCsv,
+} from "@kansoku-ui/charts"
 import { createFileRoute, notFound } from "@tanstack/react-router"
 import { useMemo } from "react"
 
@@ -46,7 +53,12 @@ function ScenarioFigure({ scenario, kind }: { scenario: Scenario; kind: ChartKin
       <figcaption className="text-xs text-muted-foreground">
         {scenario.name} <span data-testid="scenario-csv-header">{header}</span>
       </figcaption>
-      {built.ranked && kind === undefined ? (
+      {built.preview && kind === undefined ? (
+        // A card-sized frame, as on the Insights page.
+        <div className="w-64 rounded-xl border bg-card p-3">
+          <PreviewChart result={built.result} preview={built.preview} ariaLabel={scenario.name} />
+        </div>
+      ) : built.ranked && kind === undefined ? (
         <RankedTable
           result={built.result}
           dimension={built.ranked.dimension}
