@@ -17,6 +17,11 @@ provenance:
       at: 2026-11-13T05:48:18Z
       mode: "implement"
       note: "Implemented M1 to M3 against the fake; M4 gated on IR-20"
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-13T14:39:04Z
+      mode: "implement"
+      note: "Reconciled with delivered IR-20 (M4); plan complete"
 ---
 
 # Analyse retention by daily, weekly or monthly cohorts with start and return events
@@ -94,11 +99,21 @@ analysis with current data.
   passes. Done 2026-11-13: `bun run test` 871 passed; the retention spec passes (14); every new and
   changed retention snapshot was read in light and dark, and a weekly analysis in the tab was read
   in both themes at 1440px.
-- [ ] M4 (gated on kansoku delivering IR-20): the wire encoding and the fake match the delivered
+- [x] M4 (gated on kansoku delivering IR-20): the wire encoding and the fake match the delivered
   parameters. A real-kansoku session draws a weekly cohort analysis with distinct start and return
   events. A kansoku without IR-20 shows the "not supported by this kansoku" notice instead of a
   raw error. Accepted when `bun run test:e2e:real` passes, including the new retention case, and
-  its screenshots have been read.
+  its screenshots have been read. Done 2026-11-13: kansoku delivered the route and contract in
+  `ad1b6a0` (its plan 70, Milestones 1 and 2; IR-20's `status` still read `proposed`). The wire
+  needed no change; the bounds, query keys and fake now follow the delivered defaults, codes and
+  filter budget. Against a disposable kansoku at `e07d4eb`, the production build passed the new
+  case "weekly cohorts with a start and a return event read a real answer (IR-20)" and "retention's
+  three views read a real answer" ("52 people in 4 weekly cohorts. Average retention: week 1
+  64.3%, week 2 53.3%.", checked by hand against kansoku's raw answer), and its screenshots were
+  read in both themes. As for EP-33 M4, the full real spec stays with MasterPlan 7's release gate:
+  on a fresh account it stops at the Health step for want of the fuller seed (FRIC-11). The notice
+  is covered against the fake through `POST /__fake/unsupported`. `bun run test` 877 passed, and
+  the explore, analyses, insights and charts browser projects 204 passed.
 
 
 ## Surprises & Discoveries
@@ -125,6 +140,21 @@ analysis with current data.
   so new baselines made before a label fix had to be deleted and regenerated.
 - `en-GB` abbreviates September as "Sept", so `cohortLabel` composes the day and an `en-US` month
   ("7 Sep"); the Insights trend preview now uses it too.
+- kansoku delivered IR-20 (`ad1b6a0`) while the request's `status` still read `proposed`; plan 70's
+  Progress showed the route and contract done, so M4 went ahead as this plan foresaw.
+- The delivered default offsets depend on the period (`1,2,4,8` weeks, `1,3,6,12` months).
+  `normalize.ts` dropped `days=1,7,14,30` whatever the period, so a weekly query with those offsets
+  shared a cache key with one that sent no `days` and kansoku would answer `1,2,4,8`. Keys now
+  drop `days` only when it equals its own period's default (`DEFAULT_RETENTION_OFFSETS`).
+- The first real run read "90 people in 18 weekly cohorts … week 7 0.0%": `useMetricResult`
+  keeps the last answer on screen while the next loads, and the tab labelled that daily answer
+  with the new period. It passed every DOM assertion until the sentence was read. Results are now
+  labelled by the query they answer (`answered`), and a fake-backed case holds the server function
+  to prove it; it fails without the fix.
+- The real screenshots showed "First did … Any activity" with `user_registered` chosen but
+  scrolled out of the picker's list. Each side's label now names its chosen event.
+- The real gate's catalog requires a `url` property on `page_view` and a `userId` property on
+  `user_registered`; the seed was rejected until it carried both.
 
 
 ## Decision Log
@@ -203,10 +233,42 @@ analysis with current data.
   Rationale: it needs no kansoku; M4 only has to verify it against a real kansoku without IR-20.
   Date: 2026-11-13
 
+- Decision: The notice is verified against the fake through a new control endpoint,
+  `POST /__fake/unsupported {"parameters": [...]}`, which makes every metric route refuse those
+  parameters in kansoku's own words ("unsupported query parameter: period"), cleared by a reset.
+  Rationale: server functions call kansoku from the server, so Playwright cannot intercept that
+  request, and a forged server-function response would test the forgery. The switch exercises the
+  real error path and stays reusable for the next gated parameter.
+  Date: 2026-11-13
+
+- Decision: M4 is accepted on the new real case and its neighbouring retention case passing
+  against the production build, with `-g`, not on a full `bun run test:e2e:real`.
+  Rationale: EP-33 M4 set this precedent; the full real session needs the release gate's fuller
+  seed, which is not committed (FRIC-11), and MasterPlan 7's release gate runs it.
+  Date: 2026-11-13
+
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+2026-11-13: complete. The Retention tab is a cohort analysis: First did and Came back and did, each
+with its own filters, Days, Weeks or Months with N periods, filters on both events, and an Advanced
+section. The result leads with a sentence, three headline numbers, the average curve and the
+cohort table. Days stay the default, and tabs and saved documents written before this plan open
+unchanged. kansoku delivered IR-20 with the proposed names and rules, so M4 changed no wire code.
+Its additions (per-period default offsets, `invalid_retention_filter`, `invalid_retention_event`,
+one filter budget across three lists) went into the bounds, the query keys and the fake.
+
+The real session paid for itself again. It found a defect no fake test had (a loading answer
+labelled with the next query's period) and an unreadable panel state (the chosen event scrolled out
+of sight), both caught only by reading the sentence and the screenshots. ADR-16 now records the
+delivered contract and the rule that a result is labelled by the query it answers.
+
+Left for MasterPlan 7's release gate: the full real session, saving and reopening a weekly cohort
+analysis from `/insights` against a real kansoku.
+
+Friction: FRIC-11 (the real session's fuller seed is not committed, so a fresh account cannot run
+the whole spec) stays `logged`: whether to commit a seed or keep it with the release gate is the
+owner's call.
 
 
 ## Context and Orientation
@@ -602,14 +664,14 @@ After Milestone 2:
 
 ```bash
 bun run test -- apps/web/src/features/insights
-bun run test:e2e -- --project analyses retention
+bun run test:e2e -- --project=analyses retention
 ```
 
 After Milestone 3:
 
 ```bash
 bun run test -- packages/charts
-bun run test:e2e -- --project charts retention --update-snapshots
+bun run test:e2e -- --project=charts retention --update-snapshots
 git status --short apps/web/e2e/charts/retention.spec.ts-snapshots
 ```
 

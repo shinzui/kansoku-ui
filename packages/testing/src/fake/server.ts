@@ -144,6 +144,11 @@ export function createFakeHandler(
   const absent = new Set<string>()
   const isAbsent = (pathname: string) =>
     [...absent].some((route) => pathname === route || pathname.startsWith(`${route}/`))
+  /**
+   * Query parameters every metric route refuses as a kansoku that predates them does, in
+   * kansoku's own words, set by `POST /__fake/unsupported` (for example `{"parameters":["period"]}`).
+   */
+  const unsupported = new Set<string>()
   const clock = options.now ?? (() => new Date())
   const log: LoggedRequest[] = []
   let ready = !options.unready
@@ -302,6 +307,7 @@ export function createFakeHandler(
       analyses.clear()
       failing.clear()
       absent.clear()
+      unsupported.clear()
       ready = !options.unready
       return json({ reset: true })
     }
@@ -321,6 +327,14 @@ export function createFakeHandler(
         for (const route of body.routes) failing.add(String(route))
       }
       return json({ failing: [...failing] })
+    }
+    if (pathname === "/__fake/unsupported" && method === "POST") {
+      const body = (await bodyOf(request)) as { parameters?: unknown }
+      unsupported.clear()
+      if (Array.isArray(body.parameters)) {
+        for (const name of body.parameters) unsupported.add(String(name))
+      }
+      return json({ unsupported: [...unsupported] })
     }
     if (pathname === "/__fake/health" && method === "POST") {
       const body = (await bodyOf(request)) as { ready?: unknown }
@@ -344,6 +358,10 @@ export function createFakeHandler(
       assertServiceToken(request)
       if (failing.has(route)) {
         throw badRequest("query_resource_limit", "the query exceeded its execution budget")
+      }
+      const refused = [...url.searchParams.keys()].find((name) => unsupported.has(name))
+      if (refused) {
+        throw badRequest("unsupported_query_parameter", `unsupported query parameter: ${refused}`)
       }
       const query = parseQuery(route, url.searchParams)
       for (const id of referencedCohorts(query)) store.getCohort(id)
@@ -384,6 +402,7 @@ export function createFakeHandler(
       store.reset()
       analyses.clear()
       absent.clear()
+      unsupported.clear()
       ready = !options.unready
     },
     fetch: async (request) => {

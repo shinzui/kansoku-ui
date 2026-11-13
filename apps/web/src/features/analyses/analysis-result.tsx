@@ -22,9 +22,11 @@ import { useRightSheet } from "@/shell/right-sheet"
 
 /** The answer a builder's query produces: the shared body of every behavioural analysis. */
 export function useAnalysis(query: MetricQuery) {
-  const { problems, answer } = useMetricResult(query)
+  const { problems, answer, answered } = useMetricResult(query)
   return {
     problems,
+    /** The query `result` answers, which lags `query` while the next answer loads. */
+    answered,
     result: problems.length > 0 ? undefined : answer.data,
     error: problems.length > 0 ? null : answer.error,
     isFetching: answer.isFetching,

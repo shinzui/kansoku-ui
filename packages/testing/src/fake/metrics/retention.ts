@@ -1,8 +1,11 @@
 import {
+  DEFAULT_RETENTION_OFFSETS,
+  type FilterGroup,
   MAX_RETENTION_DAY,
   MAX_RETENTION_OFFSETS,
   MAX_RETENTION_PERIOD_OFFSET,
   type RetentionPeriod,
+  validateFilterGroups,
 } from "@kansoku-ui/api"
 
 import { badRequest } from "../problems"
@@ -11,13 +14,14 @@ import { between } from "../seed"
 import { type Answer, assertWithinPoints, daysOf, groupsOf, type Point } from "./shared"
 
 const DAY_MS = 86_400_000
-const DEFAULT_OFFSETS = [1, 7, 14, 30]
+/** kansoku's event-name grammar for `startEvent` and `returnEvent`, after trimming. */
+const EVENT_NAME = /^[a-z0-9_.:-]{1,128}$/
 /** IR-20's side parameters: they scale an answer, but do not reseed it. */
 const SIDE_PARAMETERS = ["startEvent", "returnEvent", "startFilter", "returnFilter"]
 
 function offsetsOf(query: ParsedQuery, period: RetentionPeriod): number[] {
   const text = query.params.get("days")
-  if (text === null) return DEFAULT_OFFSETS
+  if (text === null) return [...DEFAULT_RETENTION_OFFSETS[period]]
   const largest = Math.min(MAX_RETENTION_DAY, MAX_RETENTION_PERIOD_OFFSET[period])
   const offsets = text.split(",").map(Number)
   if (offsets.some((n) => !Number.isInteger(n) || n < 1 || n > largest)) {
@@ -64,21 +68,41 @@ function cohortsOf(query: ParsedQuery, period: RetentionPeriod): string[] {
   return cohorts
 }
 
-/** Saved cohorts and traits select people; a side filter selects only its side's events. */
-function sideFilters(query: ParsedQuery, name: string) {
+/**
+ * Saved cohorts, traits, user IDs and visits select people or sessions; a side filter selects
+ * only its side's events, so kansoku rejects them there, inside OR groups too.
+ */
+function sideFilters(query: ParsedQuery, name: string): FilterGroup[] {
   const groups = parseFilters(query.params.getAll(name))
   for (const group of groups) {
     for (const term of group.terms) {
       const dimension = term.dimension
       if (
         dimension === "cohort" ||
-        ["cohort:", "user:", "org:"].some((prefix) => dimension.startsWith(prefix))
+        dimension === "user_id" ||
+        ["cohort:", "user:", "org:", "session:"].some((prefix) => dimension.startsWith(prefix))
       ) {
-        throw badRequest("invalid_filter", `${name} does not accept ${dimension}`)
+        throw badRequest(
+          "invalid_retention_filter",
+          "side filters accept event dimensions and properties; subject and session selectors belong in shared filters",
+        )
       }
     }
   }
   return groups
+}
+
+function eventOf(query: ParsedQuery, name: string): string | null {
+  const text = query.params.get(name)
+  if (text === null) return null
+  const event = text.trim()
+  if (!EVENT_NAME.test(event)) {
+    throw badRequest(
+      "invalid_retention_event",
+      "event names require 1..128 lowercase ASCII letters, digits, underscore, dot, colon or hyphen",
+    )
+  }
+  return event
 }
 
 export function retention(query: ParsedQuery): Answer {
@@ -92,11 +116,14 @@ export function retention(query: ParsedQuery): Answer {
   const groups = groupsOf(query)
   assertWithinPoints(cohorts.length * groups.length * (offsets.length + 1))
 
+  const startFilters = sideFilters(query, "startFilter")
+  const returnFilters = sideFilters(query, "returnFilter")
+  // The shared and side filters spend one budget of groups and bytes between them.
+  const [budget] = validateFilterGroups([...query.filters, ...startFilters, ...returnFilters])
+  if (budget) throw badRequest("invalid_filter", budget.message)
   // Arbitrary but deterministic, so choosing an event visibly changes the answer.
-  const startScale =
-    (query.params.has("startEvent") ? 0.5 : 1) * 0.8 ** sideFilters(query, "startFilter").length
-  const returnScale =
-    (query.params.has("returnEvent") ? 0.6 : 1) * 0.8 ** sideFilters(query, "returnFilter").length
+  const startScale = (eventOf(query, "startEvent") ? 0.5 : 1) * 0.8 ** startFilters.length
+  const returnScale = (eventOf(query, "returnEvent") ? 0.6 : 1) * 0.8 ** returnFilters.length
   const seed = SIDE_PARAMETERS.some((name) => query.params.has(name))
     ? seedWithout(query, SIDE_PARAMETERS)
     : query.seed

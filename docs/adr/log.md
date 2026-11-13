@@ -2,6 +2,9 @@
 
 ## 2026-11-13
 
+* **Update**: ADR-16: record the delivered IR-20 (kansoku ad1b6a0): per-period default offsets, invalid_retention_filter and invalid_retention_event, the shared filter budget, and labelling a result by the period of the query it answers
+
+
 * **Update**: ADR-14: record the delivered IR-19 wire (integer revisions, 200 for create and delete, analysis_revision_conflict and analysis_limit_reached) and where it is absorbed
 
 * **Create**: Record ADR-16: period cohorts and separate retention events are kansoku's answers (IR-20), never derived from daily answers

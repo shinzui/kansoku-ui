@@ -169,7 +169,18 @@ function EventSide({
   return (
     <section className="flex flex-col gap-2" data-testid={testId} aria-label={label}>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-medium">{label}</span>
+        {/* The chosen event can sit scrolled out of the picker's list, so the label names it. */}
+        <span className="min-w-0 truncate text-xs font-medium">
+          {label}
+          {event ? (
+            <>
+              {" "}
+              <span className="font-mono font-normal" data-testid={`${testId}-event`}>
+                {event}
+              </span>
+            </>
+          ) : null}
+        </span>
         <Button
           size="xs"
           variant={event ? "ghost" : "secondary"}

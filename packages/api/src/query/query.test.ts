@@ -8,7 +8,12 @@ import { acceptsSessionDimensions, METRIC_ROUTES, type MetricQuery } from "./mod
 import { normalizeQuery } from "./normalize"
 import { isPercentileQuery, percentileLabel, QUANTILE_PRESETS } from "./percentile"
 import { rangePresets } from "./presets"
-import { alignRetentionQuery, MAX_RETENTION_PERIOD_OFFSET, periodStart } from "./retention-period"
+import {
+  alignRetentionQuery,
+  DEFAULT_RETENTION_OFFSETS,
+  MAX_RETENTION_PERIOD_OFFSET,
+  periodStart,
+} from "./retention-period"
 import { fromSearch, metricQuerySearchSchema, toSearch } from "./search"
 import { toWireParams } from "./wire"
 
@@ -520,7 +525,7 @@ describe("the user_id filter (kansoku IR-18)", () => {
   })
 })
 
-describe("retention periods (kansoku's IR-20 proposal)", () => {
+describe("retention periods (kansoku's IR-20)", () => {
   const weekly: MetricQuery = {
     route: "retention",
     from: parseDate("2026-06-01"),
@@ -589,7 +594,33 @@ describe("retention periods (kansoku's IR-20 proposal)", () => {
         startFilters: [{ terms: [{ dimension: "cohort", op: "eq", value: "c1" }] }],
       }),
     ).toContain("Choose cohorts and traits under Filters on both events.")
+    expect(
+      messages({
+        ...weekly,
+        returnFilters: [{ terms: [{ dimension: "user_id", op: "eq", value: "u1" }] }],
+      }),
+    ).toContain("Choose cohorts and traits under Filters on both events.")
+    const group = (value: string) => ({ terms: [{ dimension: "country_code", op: "eq", value }] })
+    const five = ["a", "b", "c", "d", "e"].map(group) as MetricQuery["filters"]
+    expect(messages({ ...weekly, filters: five, returnFilters: five })).toContain(
+      "At most 8 filter groups are supported across both events.",
+    )
+    expect(messages({ ...weekly, filters: five, returnFilters: five.slice(0, 3) })).toEqual([])
     expect(MAX_RETENTION_PERIOD_OFFSET).toEqual({ day: 365, week: 52, month: 12 })
+  })
+
+  it("drops only the offsets kansoku defaults to for the query's period", () => {
+    const of = (period: "day" | "week" | "month", days: number[]) =>
+      JSON.stringify(normalizeQuery({ ...weekly, period, days }))
+    expect(of("week", [1, 7, 14, 30])).not.toBe(
+      JSON.stringify(normalizeQuery({ ...weekly, period: "week", days: undefined })),
+    )
+    expect(of("week", [1, 2, 4, 8])).toBe(
+      JSON.stringify(normalizeQuery({ ...weekly, days: undefined })),
+    )
+    expect(of("month", [1, 3, 6, 12])).not.toContain("days")
+    expect(of("day", [1, 7, 14, 30])).not.toContain("days")
+    expect(DEFAULT_RETENTION_OFFSETS.week).toEqual([1, 2, 4, 8])
   })
 
   it("round-trips the new fields through the search form", () => {

@@ -121,6 +121,9 @@ function checkOperand(term: FilterTerm, problems: BoundsProblem[]) {
   }
 }
 
+const filterBytes = (groups: readonly FilterGroup[]) =>
+  groups.reduce((total, group) => total + utf8Size(JSON.stringify(filterGroupToJson(group))), 0)
+
 /** The filter bounds alone, reused by editors of filters outside a metric query. */
 export function validateFilterGroups(groups: readonly FilterGroup[]): BoundsProblem[] {
   const problems: BoundsProblem[] = []
@@ -142,11 +145,7 @@ export function validateFilterGroups(groups: readonly FilterGroup[]): BoundsProb
       checkOperand(term, problems)
     }
   }
-  const bytes = groups.reduce(
-    (total, group) => total + utf8Size(JSON.stringify(filterGroupToJson(group))),
-    0,
-  )
-  if (bytes > MAX_FILTER_JSON_BYTES) {
+  if (filterBytes(groups) > MAX_FILTER_JSON_BYTES) {
     problems.push({
       field: "filters",
       message: `Filters are limited to ${MAX_FILTER_JSON_BYTES} bytes of JSON in total.`,
@@ -302,13 +301,18 @@ const PERIOD_UNITS: Record<RetentionPeriod, string> = {
   month: "months",
 }
 
-/** Saved-cohort membership and traits select people, so they belong to the filters on both sides. */
+/**
+ * Saved-cohort membership, traits, user IDs and visits select people or sessions, not one side's
+ * events, so kansoku rejects them in a side filter (`invalid_retention_filter`).
+ */
 function isPersonTerm(term: FilterTerm): boolean {
   return (
     term.dimension === "cohort" ||
+    term.dimension === "user_id" ||
     hasNamespace(term.dimension, "cohort") ||
     hasNamespace(term.dimension, "user") ||
-    hasNamespace(term.dimension, "org")
+    hasNamespace(term.dimension, "org") ||
+    hasNamespace(term.dimension, "session")
   )
 }
 
@@ -351,6 +355,23 @@ function checkRetention(
     for (const problem of validateFilterGroups(groups)) problems.push({ ...problem, field })
     if (groups.some((group) => group.terms.some(isPersonTerm))) {
       problems.push({ field, message: "Choose cohorts and traits under Filters on both events." })
+    }
+  }
+  // The shared and side filters spend one budget of groups and bytes between them.
+  const sides = [...(query.startFilters ?? []), ...(query.returnFilters ?? [])]
+  if (sides.length > 0) {
+    const all = [...query.filters, ...sides]
+    if (all.length > MAX_FILTER_GROUPS) {
+      problems.push({
+        field: "filters",
+        message: `At most ${MAX_FILTER_GROUPS} filter groups are supported across both events.`,
+      })
+    }
+    if (filterBytes(all) > MAX_FILTER_JSON_BYTES) {
+      problems.push({
+        field: "filters",
+        message: `Filters on both events are limited to ${MAX_FILTER_JSON_BYTES} bytes of JSON in total.`,
+      })
     }
   }
 }

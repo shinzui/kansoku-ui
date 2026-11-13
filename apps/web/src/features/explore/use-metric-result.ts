@@ -22,7 +22,8 @@ export function useDebounced<Value>(value: Value, key: string, delay: number): V
 
 /**
  * A query's answer: nothing is sent while the query is invalid, a problem explains itself before
- * kansoku would refuse it, and the last answer stays on screen while the next one loads.
+ * kansoku would refuse it, and the last answer stays on screen while the next one loads, with
+ * `answered` naming the query it answers.
  */
 export function useMetricResult(query: MetricQuery) {
   const { active } = useConnection()
@@ -38,7 +39,13 @@ export function useMetricResult(query: MetricQuery) {
     enabled: problems.length === 0,
     placeholderData: keepPreviousData,
   })
-  return { problems, answer }
+  // The question `answer.data` answers: while the next answer loads, the last one stays on screen
+  // and must keep its own labels (a daily answer is not "weekly" because the tab now asks weekly).
+  const [answered, setAnswered] = useState(debounced)
+  if (answer.data !== undefined && !answer.isPlaceholderData && answered !== debounced) {
+    setAnswered(debounced)
+  }
+  return { problems, answer, answered }
 }
 
 /** The same range one period earlier: `[from − length, to − length)`. */

@@ -3,11 +3,18 @@ import { startOfMonth, startOfWeek } from "@internationalized/date"
 
 import type { MetricQuery, RetentionPeriod } from "./model"
 
-/** The largest offset each period accepts (kansoku's IR-20 proposal). */
+/** The largest offset each period accepts (kansoku's IR-20, as delivered). */
 export const MAX_RETENTION_PERIOD_OFFSET: Record<RetentionPeriod, number> = {
   day: 365,
   week: 52,
   month: 12,
+}
+
+/** The offsets kansoku answers when `days` is absent: they differ by period. */
+export const DEFAULT_RETENTION_OFFSETS: Record<RetentionPeriod, readonly number[]> = {
+  day: [1, 7, 14, 30],
+  week: [1, 2, 4, 8],
+  month: [1, 3, 6, 12],
 }
 
 /** The first day of the period holding `date`: itself, the Monday on or before it, or the 1st. */

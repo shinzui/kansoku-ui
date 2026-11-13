@@ -1,4 +1,8 @@
-import { alignRetentionQuery, isRetentionFeatureUnsupported } from "@kansoku-ui/api"
+import {
+  alignRetentionQuery,
+  isRetentionFeatureUnsupported,
+  retentionPeriodOf,
+} from "@kansoku-ui/api"
 import { RetentionSummaryCard } from "@kansoku-ui/charts"
 import { Switch } from "@kansoku-ui/ui/components/switch"
 import { useMemo } from "react"
@@ -27,15 +31,17 @@ export function RetentionTab({ tab, update }: TabKindProps<RetentionState>) {
   }
   const percent = state.percent !== false
   const period = state.period ?? "day"
+  // The result keeps its own period's labels while an answer for another period loads.
+  const answeredPeriod = retentionPeriodOf(analysis.answered)
   const options = useMemo(
     () => ({
       retentionValues: percent ? ("percent" as const) : ("count" as const),
-      retentionPeriod: period,
+      retentionPeriod: answeredPeriod,
       ariaDescription: "Hatched cells are not yet observable.",
       ...(state.curves ? { retentionCurves: state.curves } : {}),
       ...(state.trendOffset ? { retentionTrendOffset: state.trendOffset } : {}),
     }),
-    [percent, period, state.curves, state.trendOffset],
+    [percent, answeredPeriod, state.curves, state.trendOffset],
   )
   const unit = { day: "Day", week: "Week", month: "Month" }[period]
   const grouped = (state.groupBy?.length ?? 0) > 0
@@ -75,7 +81,7 @@ export function RetentionTab({ tab, update }: TabKindProps<RetentionState>) {
         caption={
           <div className="flex flex-col gap-3">
             {analysis.result && !analysis.error ? (
-              <RetentionSummaryCard result={analysis.result} period={period} />
+              <RetentionSummaryCard result={analysis.result} period={answeredPeriod} />
             ) : null}
 
             <div className="flex flex-wrap items-center gap-3">

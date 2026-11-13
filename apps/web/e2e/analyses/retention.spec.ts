@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test"
 
-import { chart, expect, openKind, panel, test } from "./fixtures"
+import { chart, expect, FAKE, openKind, panel, resetFake, test } from "./fixtures"
 
 async function openAdvanced(page: Page) {
   await page.getByTestId("retention-advanced").getByRole("button", { name: "Advanced" }).click()
@@ -201,6 +201,8 @@ test.describe("the cohort analysis panel", () => {
     await expect(page).toHaveURL(/days=%5B1%2C2%2C3%2C4%2C5%5D/)
     await expect(page).toHaveURL(/startEvent=user_registered/)
     await expect(page).toHaveURL(/returnEvent=feature_used/)
+    await expect(page.getByTestId("retention-start-event")).toHaveText("user_registered")
+    await expect(page.getByTestId("retention-return-event")).toHaveText("feature_used")
     await expect(page.getByTestId("offsets")).toHaveCount(0)
     await expect(chart(page)).toBeVisible()
     const summary = page.getByTestId("retention-summary")
@@ -221,10 +223,52 @@ test.describe("the cohort analysis panel", () => {
     ).toHaveAttribute("aria-pressed", "true")
   })
 
+  test("the last answer keeps its own period's labels while a weekly one loads", async ({
+    page,
+  }) => {
+    await expect(page.getByTestId("retention-sentence")).toContainText("daily cohorts")
+    let release = () => {}
+    const held = new Promise<void>((resolve) => (release = resolve))
+    await page.route("**/_serverFn/**", async (route) => {
+      await held
+      await route.continue()
+    })
+    await page.getByTestId("retention-period").getByRole("radio", { name: "Weeks" }).click()
+    await expect(page.getByRole("button", { name: "Running…" })).toBeVisible()
+    const sentence = page.getByTestId("retention-sentence")
+    await expect(sentence).toContainText("daily cohorts")
+    await expect(panel(page).getByTestId("retention-table")).not.toContainText("W1")
+    release()
+    await expect(sentence).toContainText("weekly cohorts")
+    await expect(panel(page).getByTestId("retention-table")).toContainText("W1")
+  })
+
   test("a weekly range starting midweek says where cohorts start", async ({ page }) => {
     await page.getByLabel("From").fill("2026-06-03")
     await page.getByTestId("retention-period").getByRole("radio", { name: "Weeks" }).click()
     await expect(page.getByTestId("retention-aligned")).toHaveText("Cohorts start Monday 1 Jun.")
+  })
+
+  test("a kansoku without weekly cohorts explains itself instead of a raw problem", async ({
+    page,
+  }) => {
+    const parameters = ["period", "startEvent", "returnEvent", "startFilter", "returnFilter"]
+    await page.request.post(`${FAKE}/__fake/unsupported`, { data: { parameters } })
+    try {
+      await page.reload()
+      await expect(chart(page)).toBeVisible()
+      await page.getByTestId("retention-period").getByRole("radio", { name: "Weeks" }).click()
+      const notice = page.getByTestId("retention-unsupported")
+      await expect(notice).toHaveText(
+        "This kansoku does not support weekly or monthly cohorts or separate events yet.",
+      )
+      await expect(panel(page)).not.toContainText("unsupported_query_parameter")
+      await page.getByTestId("retention-period").getByRole("radio", { name: "Days" }).click()
+      await expect(notice).toHaveCount(0)
+      await expect(chart(page)).toBeVisible()
+    } finally {
+      await resetFake(page)
+    }
   })
 
   test("saved cohorts filter both events, never one side", async ({ page }) => {

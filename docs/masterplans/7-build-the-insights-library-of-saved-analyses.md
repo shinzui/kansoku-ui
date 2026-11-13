@@ -26,6 +26,11 @@ provenance:
       at: 2026-11-13T06:20:55Z
       mode: "implement"
       note: "EP-36 M1-M3 and EP-33 M4 implemented; registry and progress updated"
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-13T14:39:39Z
+      mode: "implement"
+      note: "EP-36 M4 done against delivered IR-20; EP-36 complete"
 ---
 
 # Build the Insights library of saved analyses
@@ -134,7 +139,7 @@ service token selects the account) is why saved analyses are per connection.
 | 33 | Store saved analyses through the server boundary and open them as tabs | [docs/plans/33-store-saved-analyses-through-the-server-boundary-and-open-them-as-tabs.md](../plans/33-store-saved-analyses-through-the-server-boundary-and-open-them-as-tabs.md) | None (M4: external IR-19) | None | Complete |
 | 34 | Build the Insights library page | [docs/plans/34-build-the-insights-library-page.md](../plans/34-build-the-insights-library-page.md) | EP-33 M1–M3 | None | Complete |
 | 35 | Save and update analyses from the analysis tabs | [docs/plans/35-save-and-update-analyses-from-the-analysis-tabs.md](../plans/35-save-and-update-analyses-from-the-analysis-tabs.md) | EP-33 M1–M3 | EP-34 | Complete |
-| 36 | Analyse retention by daily, weekly or monthly cohorts with start and return events | [docs/plans/36-analyse-retention-by-daily-weekly-or-monthly-cohorts-with-start-and-return-events.md](../plans/36-analyse-retention-by-daily-weekly-or-monthly-cohorts-with-start-and-return-events.md) | None (M4: external IR-20) | EP-34, EP-35 | In Progress |
+| 36 | Analyse retention by daily, weekly or monthly cohorts with start and return events | [docs/plans/36-analyse-retention-by-daily-weekly-or-monthly-cohorts-with-start-and-return-events.md](../plans/36-analyse-retention-by-daily-weekly-or-monthly-cohorts-with-start-and-return-events.md) | None (M4: external IR-20) | EP-34, EP-35 | Complete |
 
 Status values: Not Started, In Progress, Complete, Cancelled.
 
@@ -221,6 +226,14 @@ kansoku delivered IR-19 and marked it completed (`c9b9815`). EP-33 M4 is done: t
 fixtures were recorded from a disposable real kansoku, and the real-session roundtrip passed
 against the production build. EP-33, EP-34 and EP-35 are Complete. IR-20 has not started
 (kansoku's plan 70 is unstarted), so EP-36 M4 and the release gate's cohort case wait for it.
+
+Later on 2026-11-13: kansoku delivered IR-20's route and contract (`ad1b6a0`, its plan 70 M1–M2;
+the request's status still read `proposed`). EP-36 M4 is done: the wire needed no change; the
+bounds, query keys and fake follow the delivered per-period defaults, problem codes and shared
+filter budget, and the real weekly cohort case passed against the production build, its
+screenshots read in both themes. EP-36 is Complete. The release gate is now unblocked; on a fresh
+account the full real session stops at the Health step without the fuller seed, which is not
+committed (`docs/friction-log/11-the-real-session-s-seed-is-not-committed-so-a-fresh-account-cannot-pass-the-full-spec.md`).
 
 - [ ] Release gate: against a disposable real kansoku that has IR-19, run `apps/web`'s real
   session (`bun run test:e2e:real`), including EP-33 M4's roundtrip and EP-36 M4's weekly cohort

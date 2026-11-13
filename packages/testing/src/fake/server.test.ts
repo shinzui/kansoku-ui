@@ -1060,7 +1060,7 @@ describe("saved analyses", () => {
   })
 })
 
-describe("retention periods and separate events (kansoku's IR-20 proposal)", () => {
+describe("retention periods and separate events (kansoku's IR-20)", () => {
   const answer = async (query: string) =>
     metricResult.parse(await (await call(`/metrics/retention?${query}`)).json())
   const cell = (result: z.infer<typeof metricResult>, cohort: string, offset: number) =>
@@ -1089,16 +1089,36 @@ describe("retention periods and separate events (kansoku's IR-20 proposal)", () 
     expect(await until("2026-08-01")).toBeDefined()
   })
 
-  it("refuses an unaligned period start and a cohort in a side filter", async () => {
+  it("refuses an unaligned period start and a person or visit term in a side filter", async () => {
     const unaligned = await call("/metrics/retention?from=2026-06-03&to=2026-07-31&period=week")
     expect(await codeOf(unaligned)).toBe("invalid_retention_period")
-    const filter = encodeURIComponent(JSON.stringify({ dimension: "cohort", op: "eq", value: "x" }))
-    const side = await call(`/metrics/retention?${WEEKLY}&startFilter=${filter}`)
-    expect(await codeOf(side)).toBe("invalid_filter")
+    for (const dimension of ["cohort", "user_id", "user:plan", "session:source"]) {
+      const filter = encodeURIComponent(JSON.stringify({ dimension, op: "eq", value: "x" }))
+      const side = await call(`/metrics/retention?${WEEKLY}&returnFilter=${filter}`)
+      expect(await codeOf(side)).toBe("invalid_retention_filter")
+    }
     const tooFar = await call(
       "/metrics/retention?from=2026-01-01&to=2026-07-31&period=month&days=13",
     )
     expect(await codeOf(tooFar)).toBe("invalid_retention_days")
+  })
+
+  it("refuses an invalid event name and a filter budget spent across both sides", async () => {
+    const named = await call(`/metrics/retention?${WEEKLY}&startEvent=Sign%20Up`)
+    expect(await codeOf(named)).toBe("invalid_retention_event")
+    const term = (value: string) =>
+      `=${encodeURIComponent(JSON.stringify({ dimension: "country_code", op: "eq", value }))}`
+    const five = (name: string) => ["a", "b", "c", "d", "e"].map((v) => name + term(v)).join("&")
+    const spent = await call(
+      `/metrics/retention?${WEEKLY}&${five("startFilter")}&${five("filter")}`,
+    )
+    expect(await codeOf(spent)).toBe("invalid_filter")
+  })
+
+  it("defaults offsets by period", async () => {
+    const result = await answer("from=2026-01-05&to=2026-07-27&period=week")
+    const offsets = new Set(result.points.map((point) => point.group.offset))
+    expect([...offsets].toSorted()).toEqual(["0", "1", "2", "4", "8"])
   })
 
   it("lowers returns for a return event and sizes for a start event", async () => {
@@ -1108,6 +1128,18 @@ describe("retention periods and separate events (kansoku's IR-20 proposal)", () 
     expect(cell(back, "2026-06-01", 0)).toBe(cell(plain, "2026-06-01", 0))
     expect(cell(back, "2026-06-01", 1) ?? 0).toBeLessThan(cell(plain, "2026-06-01", 1) ?? 0)
     expect(cell(started, "2026-06-01", 0) ?? 0).toBeLessThan(cell(plain, "2026-06-01", 0) ?? 0)
+  })
+
+  it("refuses IR-20's parameters in kansoku's words after /__fake/unsupported", async () => {
+    await send("/__fake/unsupported", "POST", { parameters: ["period", "startEvent"] })
+    const refused = await call(`/metrics/retention?${WEEKLY}`)
+    expect(refused.status).toBe(400)
+    const problem = problemDetails.parse(await refused.json())
+    expect(problem.code).toBe("unsupported_query_parameter")
+    expect(problem.detail).toBe("unsupported query parameter: period")
+    expect((await call(`/metrics/retention?${RANGE}`)).status).toBe(200)
+    await call("/__fake/reset", { method: "POST" })
+    expect((await call(`/metrics/retention?${WEEKLY}`)).status).toBe(200)
   })
 
   it("answers today's daily question exactly as recorded", async () => {

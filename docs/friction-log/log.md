@@ -2,6 +2,9 @@
 
 ## 2026-11-13
 
+* **Addition**: FRIC-11 records detour tooling friction with mori://shinzui/kansoku-ui: The real session's seed is not committed, so a fresh account cannot pass the full spec
+
+
 * **Update**: FRIC-10 accepted: Accepted at EP-33's completion: no recurrence once drafts were kept lint-clean
 
 

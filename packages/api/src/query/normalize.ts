@@ -1,5 +1,6 @@
 import type { MetricQuery, MetricRoute } from "./model"
 import { ROUTE_CAPABILITIES } from "./model"
+import { DEFAULT_RETENTION_OFFSETS, retentionPeriodOf } from "./retention-period"
 import { toSearch } from "./search"
 
 const AGGREGATE_DEFAULT = { aggregate: "users" }
@@ -13,8 +14,8 @@ const ROUTE_DEFAULTS: Partial<Record<MetricRoute, Record<string, unknown>>> = {
   "feature-adoption": AGGREGATE_DEFAULT,
   conversion: AGGREGATE_DEFAULT,
   organizations: { aggregate: "organizations" },
+  // `days` defaults by period: see `normalizeQuery`.
   retention: {
-    days: [1, 7, 14, 30],
     period: "day",
     mode: "on",
     cohort: "window",
@@ -39,6 +40,8 @@ export function normalizeQuery(query: MetricQuery): Record<string, unknown> {
     timeGrain: ROUTE_CAPABILITIES[query.route].defaultGrain,
     ...ROUTE_DEFAULTS[query.route],
   }
+  if (query.route === "retention")
+    defaults.days = DEFAULT_RETENTION_OFFSETS[retentionPeriodOf(query)]
   const search = toSearch(query) as unknown as Record<string, unknown>
   // Any-of names: their order asks nothing different.
   if (query.route === "sessions" && query.containsEvent) {

@@ -655,6 +655,44 @@ test.describe("the expanded chart library against kansoku", () => {
   })
 })
 
+test("weekly cohorts with a start and a return event read a real answer (IR-20)", async ({
+  page,
+}) => {
+  await go(page, "/explore")
+  await page.getByRole("button", { name: "New tab" }).click()
+  await page.getByRole("menuitem", { name: "Retention" }).click()
+  await expect(page.getByTestId("retention-builder")).toBeVisible()
+  for (const [side, event] of [
+    ["retention-start", "user_registered"],
+    ["retention-return", "feature_used"],
+  ] as const) {
+    await page.getByTestId(side).getByRole("button", { name: event, exact: true }).click()
+  }
+  await page.getByTestId("retention-period").getByRole("radio", { name: "Weeks" }).click()
+  await expect(page).toHaveURL(/period=week/)
+  await expect(page).toHaveURL(/returnEvent=feature_used/)
+  await expect(page.getByTestId("retention-start-event")).toHaveText("user_registered")
+  const summary = page.getByTestId("retention-summary")
+  await expect(summary).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByTestId("retention-unsupported")).toHaveCount(0)
+  await expect(page.getByTestId("chart-error")).toHaveCount(0)
+  const sentence = page.getByTestId("retention-sentence")
+  await expect(sentence).toHaveText(/^[\d,]+ people in \d+ weekly cohorts?\. /)
+  report("weekly retention", await sentence.innerText())
+  const table = page.getByTestId("result-panel").getByTestId("retention-table")
+  for (const label of ["People", "W0", "W1", "Average"]) await expect(table).toContainText(label)
+  if (process.env.SHOTS) {
+    for (const theme of ["light", "dark"] as const) {
+      await page.context().addCookies([{ name: "kansoku-ui.theme", value: theme, url: page.url() }])
+      await page.setViewportSize({ width: 1440, height: 1600 })
+      await page.reload()
+      await expect(page.getByTestId("retention-summary")).toBeVisible({ timeout: 20_000 })
+      await page.waitForLoadState("networkidle")
+      await page.screenshot({ path: `${process.env.SHOTS}/retention-weekly-${theme}.png` })
+    }
+  }
+})
+
 test("a saved analysis round-trips through kansoku's analyses resource", async ({
   page,
   request,
