@@ -120,3 +120,24 @@ export function isAnalysesUnavailable(error: unknown): boolean {
     (error.status === 404 || error.status === 405)
   )
 }
+
+/** The retention parameters kansoku's IR-20 adds; a kansoku without it rejects each by name. */
+const RETENTION_FEATURE_PARAMETERS = [
+  "period",
+  "startEvent",
+  "returnEvent",
+  "startFilter",
+  "returnFilter",
+] as const
+
+/**
+ * True when kansoku refused one of IR-20's retention parameters as unsupported: it predates
+ * weekly and monthly cohorts and separate start and return events. kansoku says
+ * "unsupported query parameter: <name>", the fake "<route> does not accept <name>".
+ */
+export function isRetentionFeatureUnsupported(error: unknown): boolean {
+  if (!(error instanceof KansokuError)) return false
+  if (error.status !== 400 || error.code !== "unsupported_query_parameter") return false
+  const named = error.parameter ?? error.detail.match(/(?:: |accept )([A-Za-z]+)\s*$/)?.[1]
+  return RETENTION_FEATURE_PARAMETERS.some((name) => name === named)
+}

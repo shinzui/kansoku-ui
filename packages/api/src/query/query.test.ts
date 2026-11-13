@@ -8,6 +8,7 @@ import { acceptsSessionDimensions, METRIC_ROUTES, type MetricQuery } from "./mod
 import { normalizeQuery } from "./normalize"
 import { isPercentileQuery, percentileLabel, QUANTILE_PRESETS } from "./percentile"
 import { rangePresets } from "./presets"
+import { alignRetentionQuery, MAX_RETENTION_PERIOD_OFFSET, periodStart } from "./retention-period"
 import { fromSearch, metricQuerySearchSchema, toSearch } from "./search"
 import { toWireParams } from "./wire"
 
@@ -516,5 +517,88 @@ describe("the user_id filter (kansoku IR-18)", () => {
 
   it("is never a grouping dimension", () => {
     expect(parseDimension("user_id").ok).toBe(false)
+  })
+})
+
+describe("retention periods (kansoku's IR-20 proposal)", () => {
+  const weekly: MetricQuery = {
+    route: "retention",
+    from: parseDate("2026-06-01"),
+    to: parseDate("2026-07-31"),
+    filters: [],
+    period: "week",
+    days: [1, 2],
+    startEvent: "signup_completed",
+    returnEvent: "document_created",
+    returnFilters: [{ terms: [{ dimension: "prop:plan", op: "eq", value: "pro" }] }],
+  }
+
+  it("finds a period's first day", () => {
+    const wednesday = parseDate("2026-06-03")
+    expect(periodStart(wednesday, "week").toString()).toBe("2026-06-01")
+    expect(periodStart(wednesday, "month").toString()).toBe("2026-06-01")
+    expect(periodStart(wednesday, "day").toString()).toBe("2026-06-03")
+    expect(periodStart(parseDate("2026-06-07"), "week").toString()).toBe("2026-06-01")
+  })
+
+  it("aligns only weekly and monthly retention queries", () => {
+    const unaligned = { ...weekly, from: parseDate("2026-06-03") }
+    expect(alignRetentionQuery(unaligned).from.toString()).toBe("2026-06-01")
+    const daily = { ...unaligned, period: "day" as const }
+    expect(alignRetentionQuery(daily)).toBe(daily)
+    const events: MetricQuery = { route: "events", ...july, filters: [] }
+    expect(alignRetentionQuery(events)).toBe(events)
+  })
+
+  it("sends the period, both events and each side's filters", () => {
+    const params = toWireParams(weekly)
+    expect(params.get("period")).toBe("week")
+    expect(params.get("days")).toBe("1,2")
+    expect(params.get("startEvent")).toBe("signup_completed")
+    expect(params.get("returnEvent")).toBe("document_created")
+    expect(params.getAll("returnFilter")).toEqual([
+      JSON.stringify({ dimension: "prop:plan", op: "eq", value: "pro" }),
+    ])
+    expect(params.getAll("startFilter")).toEqual([])
+  })
+
+  it("never sends a day period, so an older kansoku keeps answering", () => {
+    const daily: MetricQuery = { route: "retention", ...july, filters: [], days: [1, 7] }
+    const before = toWireParams(daily).toString()
+    expect(toWireParams({ ...daily, period: "day" }).toString()).toBe(before)
+    expect(before).not.toContain("period")
+    expect(normalizeQuery({ ...daily, period: "day" })).toEqual(normalizeQuery(daily))
+  })
+
+  it("bounds offsets per period, aligns the start, and keeps people out of side filters", () => {
+    const today = parseDate("2026-11-12")
+    const messages = (query: MetricQuery) => {
+      const result = validateBounds(query, today)
+      return result.ok ? [] : result.problems.map((problem) => problem.message)
+    }
+    expect(messages(weekly)).toEqual([])
+    expect(messages({ ...weekly, days: [53] })).toContain(
+      "Retention offsets are between 1 and 52 weeks.",
+    )
+    expect(messages({ ...weekly, from: parseDate("2026-06-03") })).toContain(
+      "Weekly cohorts start on a Monday.",
+    )
+    expect(
+      messages({
+        ...weekly,
+        startFilters: [{ terms: [{ dimension: "cohort", op: "eq", value: "c1" }] }],
+      }),
+    ).toContain("Choose cohorts and traits under Filters on both events.")
+    expect(MAX_RETENTION_PERIOD_OFFSET).toEqual({ day: 365, week: 52, month: 12 })
+  })
+
+  it("round-trips the new fields through the search form", () => {
+    const search = toSearch(weekly)
+    expect(metricQuerySearchSchema.parse(search)).toMatchObject({
+      period: "week",
+      startEvent: "signup_completed",
+      returnFilters: [{ terms: [{ dimension: "prop:plan" }] }],
+    })
+    expect(fromSearch(metricQuerySearchSchema.parse(search))).toMatchObject({ period: "week" })
   })
 })

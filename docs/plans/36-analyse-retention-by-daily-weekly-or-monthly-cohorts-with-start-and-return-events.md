@@ -11,6 +11,12 @@ provenance:
     model: "claude-opus-5-5"
     harness: "claude-code"
     at: 2026-11-13T05:05:41Z
+  revisions:
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-13T05:48:18Z
+      mode: "implement"
+      note: "Implemented M1 to M3 against the fake; M4 gated on IR-20"
 ---
 
 # Analyse retention by daily, weekly or monthly cohorts with start and return events
@@ -64,12 +70,15 @@ analysis with current data.
 
 ## Progress
 
-- [ ] M1: The query model, wire encoding, bounds and the fake accept `period`, `startEvent`,
+- [x] M1: The query model, wire encoding, bounds and the fake accept `period`, `startEvent`,
   `returnEvent`, `startFilters` and `returnFilters` on retention. Weekly and monthly answers from
   the fake carry period-start cohort labels and obey the period maturity rule. ADR-16 records
   that these answers come from kansoku. Accepted when the new cases in
   `packages/api/src/query/query.test.ts` and `packages/testing/src/fake/server.test.ts` pass and
-  `bun run check` and `bun run test` pass.
+  `bun run check` and `bun run test` pass. Done 2026-11-13: `bun run test` 865 passed,
+  `bun run check` clean; `retention.json` and `retention.grouped.json` regenerate unchanged and
+  `retention.weekly.json` and `retention.monthly.json` are new;
+  [ADR-16](../adr/0016-period-cohorts-and-separate-retention-events-are-kansokus-answers.md).
 - [ ] M2: The Retention tab's options panel has First did, Came back and did, Measured in with N
   periods, Filters on both events, and an Advanced section. A week or month range starts on the
   period boundary. Tabs and saved documents written before this plan open unchanged. Accepted when
@@ -90,7 +99,12 @@ analysis with current data.
 
 ## Surprises & Discoveries
 
-(None yet.)
+- Regenerating fixtures also rewrote `acquisition.json` and `schema-catalog.json` and created
+  `sessions.contains-event.json`: drift from earlier plans unrelated to retention. Those three were
+  discarded so this plan's commit carries only the two new retention fixtures.
+- The fake seeds each answer from its query, so adding `startEvent` alone would have reseeded the
+  whole answer and made "a start event lowers sizes" untestable. The fake seeds without IR-20's
+  side parameters (`seedWithout`) and applies the side factors on top, so the comparison is exact.
 
 
 ## Decision Log
@@ -133,6 +147,12 @@ analysis with current data.
   Rationale: one vocabulary for every period. EP-13 named them "Size", "All cohorts" and "+N".
   Their screenshot baselines change on purpose, and the weighting rule EP-13 decided stays as it is.
   Date: 2026-11-12
+
+- Decision: `isRetentionFeatureUnsupported` reads the parameter name from the problem's
+  `parameter` field when present, else from the end of the detail ("…: period" or "… accept
+  period"), and matches it exactly against IR-20's five names.
+  Rationale: substring matching would also match "periodic" or a dimension named `period`.
+  Date: 2026-11-13
 
 
 ## Outcomes & Retrospective

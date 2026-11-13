@@ -129,7 +129,7 @@ service token selects the account) is why saved analyses are per connection.
 | 33 | Store saved analyses through the server boundary and open them as tabs | [docs/plans/33-store-saved-analyses-through-the-server-boundary-and-open-them-as-tabs.md](../plans/33-store-saved-analyses-through-the-server-boundary-and-open-them-as-tabs.md) | None (M4: external IR-19) | None | In Progress |
 | 34 | Build the Insights library page | [docs/plans/34-build-the-insights-library-page.md](../plans/34-build-the-insights-library-page.md) | EP-33 M1–M3 | None | Complete |
 | 35 | Save and update analyses from the analysis tabs | [docs/plans/35-save-and-update-analyses-from-the-analysis-tabs.md](../plans/35-save-and-update-analyses-from-the-analysis-tabs.md) | EP-33 M1–M3 | EP-34 | Complete |
-| 36 | Analyse retention by daily, weekly or monthly cohorts with start and return events | [docs/plans/36-analyse-retention-by-daily-weekly-or-monthly-cohorts-with-start-and-return-events.md](../plans/36-analyse-retention-by-daily-weekly-or-monthly-cohorts-with-start-and-return-events.md) | None (M4: external IR-20) | EP-34, EP-35 | Not Started |
+| 36 | Analyse retention by daily, weekly or monthly cohorts with start and return events | [docs/plans/36-analyse-retention-by-daily-weekly-or-monthly-cohorts-with-start-and-return-events.md](../plans/36-analyse-retention-by-daily-weekly-or-monthly-cohorts-with-start-and-return-events.md) | None (M4: external IR-20) | EP-34, EP-35 | In Progress |
 
 Status values: Not Started, In Progress, Complete, Cancelled.
 

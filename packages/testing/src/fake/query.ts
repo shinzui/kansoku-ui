@@ -119,7 +119,21 @@ const ACCEPTED: Record<MetricRoute, readonly string[]> = {
   "feature-adoption": [...STANDARD, "aggregate", "attribution"],
   conversion: [...STANDARD, "aggregate", "attribution"],
   organizations: [...STANDARD, "aggregate", "attribution"],
-  retention: [...STANDARD, "days", "mode", "cohort", "includeBots", "aggregate", "attribution"],
+  retention: [
+    ...STANDARD,
+    "days",
+    "mode",
+    "cohort",
+    "includeBots",
+    "aggregate",
+    "attribution",
+    // kansoku's IR-20 proposal: period cohorts and separate start and return events.
+    "period",
+    "startEvent",
+    "returnEvent",
+    "startFilter",
+    "returnFilter",
+  ],
   funnel: [...FUNNEL, "aggregate"],
   paths: [...COMMON, "start", "end", "steps", "top", "window", "events", "exclude", "by", "filter"],
   experiments: [...COMMON, "experiment", "timeGrain", "measure", "groupBy", "filter"],
@@ -139,6 +153,7 @@ const ACCEPTED: Record<MetricRoute, readonly string[]> = {
 
 function repeatable(route: MetricRoute, name: string): boolean {
   if (name === "filter") return true
+  if (route === "retention" && (name === "startFilter" || name === "returnFilter")) return true
   return name === "exclude" && (route === "funnel" || route === "experiments/funnel")
 }
 
@@ -186,7 +201,7 @@ function parseGroupBy(text: string | null): string[] {
   return names
 }
 
-function parseFilters(raw: readonly string[]): FilterGroup[] {
+export function parseFilters(raw: readonly string[]): FilterGroup[] {
   let filters: FilterGroup[]
   try {
     filters = raw.map((text) => {

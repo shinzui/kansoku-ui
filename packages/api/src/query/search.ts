@@ -3,7 +3,7 @@ import { z } from "zod"
 
 import { aggregation, metricFilterTerm, queryGrain } from "../wire"
 import { type Dimension, isDimension } from "./dimensions"
-import { ACQUISITION_MEASURES, type GroupBy, type MetricQuery } from "./model"
+import { ACQUISITION_MEASURES, type GroupBy, type MetricQuery, RETENTION_PERIODS } from "./model"
 
 const calendarDateText = z
   .string()
@@ -21,6 +21,8 @@ const dimension = z.custom<Dimension>(
   (value) => typeof value === "string" && isDimension(value),
   "unknown dimension",
 )
+
+const filterGroups = z.array(z.object({ terms: z.array(metricFilterTerm).min(1) }))
 
 const common = z.object({
   from: calendarDateText,
@@ -83,6 +85,11 @@ export const metricQuerySearchSchema = z.discriminatedUnion("route", [
   common.extend({
     route: z.literal("retention"),
     days: z.array(z.number().int()).optional(),
+    period: z.enum(RETENTION_PERIODS).optional(),
+    startEvent: z.string().min(1).optional(),
+    returnEvent: z.string().min(1).optional(),
+    startFilters: filterGroups.optional(),
+    returnFilters: filterGroups.optional(),
     mode: z.enum(["on", "on_or_after"]).optional(),
     cohort: z.enum(["window", "lifetime"]).optional(),
     includeBots,

@@ -37,6 +37,15 @@ export const SUCCESS_REQUESTS: readonly FixtureRequest[] = [
   q("lifecycle", "/metrics/lifecycle"),
   q("retention", "/metrics/retention", "&days=1,7,14"),
   q("retention.grouped", "/metrics/retention", "&days=1,7,14&groupBy=source"),
+  // 2026-06-01 is a Monday; IR-20's weekly and monthly cohorts start on a period's first day.
+  {
+    name: "retention.weekly",
+    path: "/metrics/retention?from=2026-06-01&to=2026-07-31&period=week&days=1,2,3,4,5,6,7",
+  },
+  {
+    name: "retention.monthly",
+    path: "/metrics/retention?from=2026-01-01&to=2026-07-31&period=month&days=1,2,3,4,5",
+  },
   q("funnel", "/metrics/funnel", "&steps=signup_started,signup_completed,payment_completed"),
   q(
     "funnel.grouped",

@@ -12,6 +12,7 @@ import {
 import { beforeEach, describe, expect, it } from "vitest"
 import { z } from "zod"
 
+import retentionFixture from "../../fixtures/retention.json"
 import {
   FIXTURE_COHORTS,
   FIXTURE_DEFINITIONS,
@@ -1050,5 +1051,61 @@ describe("saved analyses", () => {
     expect((await call("/metric-definitions")).status).toBe(200)
     await call("/__fake/reset", { method: "POST" })
     expect((await call("/analyses")).status).toBe(200)
+  })
+})
+
+describe("retention periods and separate events (kansoku's IR-20 proposal)", () => {
+  const answer = async (query: string) =>
+    metricResult.parse(await (await call(`/metrics/retention?${query}`)).json())
+  const cell = (result: z.infer<typeof metricResult>, cohort: string, offset: number) =>
+    result.points.find(
+      (point) => point.group.cohort === cohort && point.group.offset === String(offset),
+    )?.value
+  const WEEKLY = "from=2026-06-01&to=2026-07-31&period=week&days=1,2,3,4,5,6,7"
+
+  it("labels weekly cohorts by their Monday and leaves out weeks not yet closed", async () => {
+    const result = await answer(WEEKLY)
+    const cohorts = [...new Set(result.points.map((point) => point.group.cohort))]
+    expect(cohorts[0]).toBe("2026-06-01")
+    expect(cohorts.at(-1)).toBe("2026-07-27")
+    expect(cohorts).toHaveLength(9)
+    // The week after 2026-07-20 ends on 2026-08-03, after `to`.
+    expect(cell(result, "2026-07-20", 1)).toBeUndefined()
+    expect(cell(result, "2026-07-13", 1)).toBeDefined()
+  })
+
+  it("matures a month only once it has wholly closed", async () => {
+    const until = (to: string) =>
+      answer(`from=2026-06-01&to=${to}&period=month&days=1`).then((result) =>
+        cell(result, "2026-06-01", 1),
+      )
+    expect(await until("2026-07-31")).toBeUndefined()
+    expect(await until("2026-08-01")).toBeDefined()
+  })
+
+  it("refuses an unaligned period start and a cohort in a side filter", async () => {
+    const unaligned = await call("/metrics/retention?from=2026-06-03&to=2026-07-31&period=week")
+    expect(await codeOf(unaligned)).toBe("invalid_retention_period")
+    const filter = encodeURIComponent(JSON.stringify({ dimension: "cohort", op: "eq", value: "x" }))
+    const side = await call(`/metrics/retention?${WEEKLY}&startFilter=${filter}`)
+    expect(await codeOf(side)).toBe("invalid_filter")
+    const tooFar = await call(
+      "/metrics/retention?from=2026-01-01&to=2026-07-31&period=month&days=13",
+    )
+    expect(await codeOf(tooFar)).toBe("invalid_retention_days")
+  })
+
+  it("lowers returns for a return event and sizes for a start event", async () => {
+    const plain = await answer(WEEKLY)
+    const back = await answer(`${WEEKLY}&returnEvent=document_created`)
+    const started = await answer(`${WEEKLY}&startEvent=signup_completed`)
+    expect(cell(back, "2026-06-01", 0)).toBe(cell(plain, "2026-06-01", 0))
+    expect(cell(back, "2026-06-01", 1) ?? 0).toBeLessThan(cell(plain, "2026-06-01", 1) ?? 0)
+    expect(cell(started, "2026-06-01", 0) ?? 0).toBeLessThan(cell(plain, "2026-06-01", 0) ?? 0)
+  })
+
+  it("answers today's daily question exactly as recorded", async () => {
+    const result = await answer(`${RANGE}&days=1,7,14`)
+    expect(result).toEqual(metricResult.parse(retentionFixture))
   })
 })

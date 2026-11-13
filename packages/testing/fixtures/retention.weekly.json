@@ -1,0 +1,301 @@
+{
+  "metric": "retention",
+  "points": [
+    {
+      "bucket": null,
+      "group": {
+        "cohort": "2026-06-01",
+        "offset": "0"
+      },
+      "value": 360
+    },
+    {
+      "bucket": null,
+      "group": {
+        "cohort": "2026-06-01",
+        "offset": "1"
+      },
+      "value": 152
+    },
+    {
+      "bucket": null,
+      "group": {
+        "cohort": "2026-06-01",
+        "offset": "2"
+      },
+      "value": 109
+    },
+    {
+      "bucket": null,
+      "group": {
+        "cohort": "2026-06-01",
+        "offset": "3"
+      },
+      "value": 97
+    },
+    {
+      "bucket": null,
+      "group": {
+        "cohort": "2026-06-01",
+        "offset": "4"
+      },
+      "value": 92
+    },
+    {
+      "bucket": null,
+      "group": {
+        "cohort": "2026-06-01",
+        "offset": "5"
+      },
+      "value": 79
+    },
+    {
+      "bucket": null,
+      "group": {
+        "cohort": "2026-06-01",
+        "offset": "6"
+      },
+      "value": 80
+    },
+    {
+      "bucket": null,
+      "group": {
+        "cohort": "2026-06-01",
+        "offset": "7"
+      },
+      "value": 78
+    },
+    {
+      "bucket": null,
+      "group": {
+        "cohort": "2026-06-08",
+        "offset": "0"
+      },
+      "value": 1522
+    },
+    {
+      "bucket": null,
+      "group": {
+        "cohort": "2026-06-08",
+        "offset": "1"
+      },
+      "value": 642
+    },
+    {
+      "bucket": null,
+      "group": {
+        "cohort": "2026-06-08",
+        "offset": "2"
+      },
+      "value": 456
+    },
+    {
+      "bucket": null,
+      "group": {
+        "cohort": "2026-06-08",
+        "offset": "3"
+      },
+      "value": 426
+    },
+    {
+      "bucket": null,
+      "group": {
+        "cohort": "2026-06-08",
+        "offset": "4"
+      },
+      "value": 410
+    },
+    {
+      "bucket": null,
+      "group": {
+        "cohort": "2026-06-08",
+        "offset": "5"
+      },
+      "value": 341
+    },
+    {
+      "bucket": null,
+      "group": {
+        "cohort": "2026-06-08",
+        "offset": "6"
+      },
+      "value": 317
+    },
+    {
+      "bucket": null,
+      "group": {
+        "cohort": "2026-06-15",
+        "offset": "0"
+      },
+      "value": 1459
+    },
+    {
+      "bucket": null,
+      "group": {
+        "cohort": "2026-06-15",
+        "offset": "1"
+      },
+      "value": 585
+    },
+    {
+      "bucket": null,
+      "group": {
+        "cohort": "2026-06-15",
+        "offset": "2"
+      },
+      "value": 449
+    },
+    {
+      "bucket": null,
+      "group": {
+        "cohort": "2026-06-15",
+        "offset": "3"
+      },
+      "value": 371
+    },
+    {
+      "bucket": null,
+      "group": {
+        "cohort": "2026-06-15",
+        "offset": "4"
+      },
+      "value": 334
+    },
+    {
+      "bucket": null,
+      "group": {
+        "cohort": "2026-06-15",
+        "offset": "5"
+      },
+      "value": 331
+    },
+    {
+      "bucket": null,
+      "group": {
+        "cohort": "2026-06-22",
+        "offset": "0"
+      },
+      "value": 401
+    },
+    {
+      "bucket": null,
+      "group": {
+        "cohort": "2026-06-22",
+        "offset": "1"
+      },
+      "value": 151
+    },
+    {
+      "bucket": null,
+      "group": {
+        "cohort": "2026-06-22",
+        "offset": "2"
+      },
+      "value": 130
+    },
+    {
+      "bucket": null,
+      "group": {
+        "cohort": "2026-06-22",
+        "offset": "3"
+      },
+      "value": 100
+    },
+    {
+      "bucket": null,
+      "group": {
+        "cohort": "2026-06-22",
+        "offset": "4"
+      },
+      "value": 93
+    },
+    {
+      "bucket": null,
+      "group": {
+        "cohort": "2026-06-29",
+        "offset": "0"
+      },
+      "value": 1130
+    },
+    {
+      "bucket": null,
+      "group": {
+        "cohort": "2026-06-29",
+        "offset": "1"
+      },
+      "value": 434
+    },
+    {
+      "bucket": null,
+      "group": {
+        "cohort": "2026-06-29",
+        "offset": "2"
+      },
+      "value": 337
+    },
+    {
+      "bucket": null,
+      "group": {
+        "cohort": "2026-06-29",
+        "offset": "3"
+      },
+      "value": 306
+    },
+    {
+      "bucket": null,
+      "group": {
+        "cohort": "2026-07-06",
+        "offset": "0"
+      },
+      "value": 647
+    },
+    {
+      "bucket": null,
+      "group": {
+        "cohort": "2026-07-06",
+        "offset": "1"
+      },
+      "value": 246
+    },
+    {
+      "bucket": null,
+      "group": {
+        "cohort": "2026-07-06",
+        "offset": "2"
+      },
+      "value": 186
+    },
+    {
+      "bucket": null,
+      "group": {
+        "cohort": "2026-07-13",
+        "offset": "0"
+      },
+      "value": 1348
+    },
+    {
+      "bucket": null,
+      "group": {
+        "cohort": "2026-07-13",
+        "offset": "1"
+      },
+      "value": 500
+    },
+    {
+      "bucket": null,
+      "group": {
+        "cohort": "2026-07-20",
+        "offset": "0"
+      },
+      "value": 970
+    },
+    {
+      "bucket": null,
+      "group": {
+        "cohort": "2026-07-27",
+        "offset": "0"
+      },
+      "value": 1300
+    }
+  ]
+}

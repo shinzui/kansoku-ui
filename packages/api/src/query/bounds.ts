@@ -30,8 +30,10 @@ import {
   isConversionMeasure,
   type MetricQuery,
   acceptsUserFilter,
+  type RetentionPeriod,
   ROUTE_CAPABILITIES,
 } from "./model"
+import { MAX_RETENTION_PERIOD_OFFSET, periodStart } from "./retention-period"
 
 export interface BoundsProblem {
   field: string
@@ -294,6 +296,65 @@ function checkStrictFilters(query: MetricQuery & FunnelOptions, problems: Bounds
   }
 }
 
+const PERIOD_UNITS: Record<RetentionPeriod, string> = {
+  day: "days",
+  week: "weeks",
+  month: "months",
+}
+
+/** Saved-cohort membership and traits select people, so they belong to the filters on both sides. */
+function isPersonTerm(term: FilterTerm): boolean {
+  return (
+    term.dimension === "cohort" ||
+    hasNamespace(term.dimension, "cohort") ||
+    hasNamespace(term.dimension, "user") ||
+    hasNamespace(term.dimension, "org")
+  )
+}
+
+function checkRetention(
+  query: Extract<MetricQuery, { route: "retention" }>,
+  problems: BoundsProblem[],
+) {
+  const period = query.period ?? "day"
+  const days = query.days ?? []
+  const largest = Math.min(MAX_RETENTION_DAY, MAX_RETENTION_PERIOD_OFFSET[period])
+  if (new Set(days).size > MAX_RETENTION_OFFSETS) {
+    problems.push({
+      field: "days",
+      message: `Retention takes at most ${MAX_RETENTION_OFFSETS} distinct offsets.`,
+    })
+  }
+  if (days.some((day) => !Number.isInteger(day) || day < 1 || day > largest)) {
+    problems.push({
+      field: "days",
+      message:
+        period === "day"
+          ? `Retention offsets are between 1 and ${largest}.`
+          : `Retention offsets are between 1 and ${largest} ${PERIOD_UNITS[period]}.`,
+    })
+  }
+  if (periodStart(query.from, period).compare(query.from) !== 0) {
+    problems.push({
+      field: "range",
+      message:
+        period === "week"
+          ? "Weekly cohorts start on a Monday."
+          : "Monthly cohorts start on the 1st.",
+    })
+  }
+  for (const [field, groups] of [
+    ["startFilters", query.startFilters],
+    ["returnFilters", query.returnFilters],
+  ] as const) {
+    if (!groups || groups.length === 0) continue
+    for (const problem of validateFilterGroups(groups)) problems.push({ ...problem, field })
+    if (groups.some((group) => group.terms.some(isPersonTerm))) {
+      problems.push({ field, message: "Choose cohorts and traits under Filters on both events." })
+    }
+  }
+}
+
 function checkRouteOptions(query: MetricQuery, problems: BoundsProblem[]) {
   switch (query.route) {
     case "funnel":
@@ -313,19 +374,7 @@ function checkRouteOptions(query: MetricQuery, problems: BoundsProblem[]) {
       if (!query.event) problems.push({ field: "event", message: "Choose a conversion event." })
       return
     case "retention": {
-      const days = query.days ?? []
-      if (new Set(days).size > MAX_RETENTION_OFFSETS) {
-        problems.push({
-          field: "days",
-          message: `Retention takes at most ${MAX_RETENTION_OFFSETS} distinct offsets.`,
-        })
-      }
-      if (days.some((day) => !Number.isInteger(day) || day < 1 || day > MAX_RETENTION_DAY)) {
-        problems.push({
-          field: "days",
-          message: `Retention offsets are between 1 and ${MAX_RETENTION_DAY}.`,
-        })
-      }
+      checkRetention(query, problems)
       return
     }
     case "paths":

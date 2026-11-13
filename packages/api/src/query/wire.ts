@@ -1,5 +1,5 @@
 import { isWholeRange } from "../wire/definition"
-import { filterGroupToJson } from "./filters"
+import { type FilterGroup, filterGroupToJson } from "./filters"
 import type { MetricQuery } from "./model"
 import { acceptsWholeRange, ROUTE_CAPABILITIES } from "./model"
 
@@ -13,6 +13,15 @@ function setNumber(params: URLSearchParams, key: string, value: number | undefin
 
 function setList(params: URLSearchParams, key: string, value: readonly (string | number)[] = []) {
   if (value.length > 0) params.set(key, value.join(","))
+}
+
+/** Each group is its own repeated parameter, ANDed by kansoku. */
+function appendFilters(
+  params: URLSearchParams,
+  key: string,
+  groups: readonly FilterGroup[] | undefined,
+) {
+  for (const group of groups ?? []) params.append(key, JSON.stringify(filterGroupToJson(group)))
 }
 
 function setTrue(params: URLSearchParams, key: string, value: boolean | undefined) {
@@ -67,6 +76,12 @@ function appendRouteOptions(params: URLSearchParams, query: MetricQuery) {
       return
     case "retention":
       setList(params, "days", query.days)
+      // `period=day` is never sent, so a kansoku without IR-20 answers every daily question.
+      if (query.period !== undefined && query.period !== "day") params.set("period", query.period)
+      setText(params, "startEvent", query.startEvent)
+      setText(params, "returnEvent", query.returnEvent)
+      appendFilters(params, "startFilter", query.startFilters)
+      appendFilters(params, "returnFilter", query.returnFilters)
       setText(params, "mode", query.mode)
       setText(params, "cohort", query.cohort)
       setTrue(params, "includeBots", query.includeBots)
@@ -124,9 +139,7 @@ export function toWireParams(query: MetricQuery): URLSearchParams {
     params.set("timeGrain", query.timeGrain)
   }
   if (capabilities.groupBy && query.groupBy) params.set("groupBy", query.groupBy.join(","))
-  for (const group of query.filters) {
-    params.append("filter", JSON.stringify(filterGroupToJson(group)))
-  }
+  appendFilters(params, "filter", query.filters)
   appendRouteOptions(params, query)
   return params
 }

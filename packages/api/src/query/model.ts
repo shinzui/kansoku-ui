@@ -30,6 +30,10 @@ export type MetricRoute = (typeof METRIC_ROUTES)[number]
 
 export type GroupBy = [Dimension] | [Dimension, Dimension]
 
+/** A retention cohort's length: a UTC day, an ISO week (Monday to Sunday) or a calendar month. */
+export const RETENTION_PERIODS = ["day", "week", "month"] as const
+export type RetentionPeriod = (typeof RETENTION_PERIODS)[number]
+
 /**
  * What `/metrics/acquisition` counts. `converted_users` and `conversion_rate` (kansoku's IR-5)
  * attribute each person who did one of `conversionEvents` to their first selected visit in the
@@ -108,7 +112,18 @@ export type MetricQuery = QueryCommon &
       }
     | {
         route: "retention"
+        /** Offsets in units of `period` (days, weeks or months); offset 0 is the cohort size. */
         days?: number[]
+        /** The cohort period (kansoku's IR-20); absent is a day. */
+        period?: RetentionPeriod
+        /** The event that puts a person in a cohort; absent is any matching activity. */
+        startEvent?: string
+        /** The event that counts as coming back; absent is any matching activity. */
+        returnEvent?: string
+        /** Filters on the start event only; `filters` applies to both sides. */
+        startFilters?: FilterGroup[]
+        /** Filters on the return event only. */
+        returnFilters?: FilterGroup[]
         mode?: "on" | "on_or_after"
         cohort?: "window" | "lifetime"
         includeBots?: boolean

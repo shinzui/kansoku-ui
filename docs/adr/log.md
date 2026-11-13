@@ -2,6 +2,8 @@
 
 ## 2026-11-13
 
+* **Create**: Record ADR-16: period cohorts and separate retention events are kansoku's answers (IR-20), never derived from daily answers
+
 * **Update**: ADR-14: record the rules implementation settled: unavailability read from the collection, JSON-typed documents, change detection by documents, and replaces that read the current analysis
 
 * **Update**: ADR-15: name IR-18's delivered user_id filter, its operators and routes, and that a rejecting route's figure is shown as unavailable
