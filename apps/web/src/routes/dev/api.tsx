@@ -6,7 +6,14 @@ import { createFileRoute, notFound } from "@tanstack/react-router"
 import { useMemo } from "react"
 
 import { useConnection } from "@/lib/connection"
-import { healthQuery, metricQuery } from "@/lib/queries"
+import {
+  healthQuery,
+  metricQuery,
+  userCountsQuery,
+  userEventsQuery,
+  userQuery,
+  usersQuery,
+} from "@/lib/queries"
 
 export const Route = createFileRoute("/dev/api")({
   beforeLoad: () => {
@@ -39,6 +46,18 @@ function DevApi() {
     }
   }, [])
   const events = useQuery(metricQuery(active.id, query))
+  const lastThirty = useMemo(() => {
+    const today = todayUtc()
+    return { from: today.subtract({ days: 30 }).toString(), to: today.toString() }
+  }, [])
+  const counts = useQuery(userCountsQuery(active.id, lastThirty))
+  const users = useQuery(usersQuery(active.id, { page: { first: 5 } }))
+  const firstUser = users.data?.edges[0]?.node.userId
+  const profile = useQuery({ ...userQuery(active.id, firstUser ?? ""), enabled: !!firstUser })
+  const history = useQuery({
+    ...userEventsQuery(active.id, firstUser ?? "", { page: { first: 5 } }),
+    enabled: !!firstUser,
+  })
 
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-4 p-8">
@@ -90,6 +109,47 @@ function DevApi() {
                 {JSON.stringify(events.data.points.slice(0, 5), null, 2)}
               </pre>
             </>
+          ) : null}
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>Users</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-2">
+          {Object.entries({ counts, users, profile, history }).map(([name, result]) =>
+            result.error ? <ErrorLine key={name} error={result.error} /> : null,
+          )}
+          {counts.data ? (
+            <p data-testid="dev-users-counts">
+              last 30 days: {counts.data.identified} identified, {counts.data.anonymous} anonymous
+            </p>
+          ) : null}
+          {users.data ? (
+            <ul data-testid="dev-users-list" className="text-sm">
+              {users.data.edges.map(({ node }) => (
+                <li key={node.userId}>
+                  {node.userId} — last seen {node.lastSeenAt ?? "never"}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {profile.data ? (
+            <p data-testid="dev-user-profile">
+              {profile.data.userId}: {profile.data.eventCount} events,{" "}
+              {profile.data.stitchedAnonymousSubjects} stitched,{" "}
+              {Object.keys(profile.data.traits).length} traits
+            </p>
+          ) : null}
+          {history.data ? (
+            <ul data-testid="dev-user-events" className="text-sm">
+              {history.data.edges.map(({ node }) => (
+                <li key={node.eventId}>
+                  {node.occurredAt} {node.eventName}
+                  {node.path ? ` ${node.path}` : ""}
+                </li>
+              ))}
+            </ul>
           ) : null}
         </CardContent>
       </Card>

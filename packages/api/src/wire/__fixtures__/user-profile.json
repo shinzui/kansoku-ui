@@ -1,0 +1,53 @@
+{
+  "firstActivityAt": "2026-11-02T09:00:00.000Z",
+  "identityEvidence": {
+    "cookie": 1,
+    "device": 1,
+    "email_hmac": 1,
+    "email_sha256": 0,
+    "fingerprint": 0
+  },
+  "lastActivityAt": "2026-11-05T12:00:00.000Z",
+  "organization": {
+    "organizationId": "org_acme",
+    "traits": {
+      "plan": "team",
+      "seats": 12
+    }
+  },
+  "resolvedAnonymousCount": 1,
+  "retainedEventCount": 8,
+  "traits": {
+    "company_size": {
+      "observedAt": "2026-11-02T09:02:00.000Z",
+      "operation": "set",
+      "value": 48
+    },
+    "country": {
+      "observedAt": "2026-11-02T09:02:00.000Z",
+      "operation": "set",
+      "value": "US"
+    },
+    "initial_plan": {
+      "observedAt": "2026-11-02T09:02:00.000Z",
+      "operation": "set",
+      "value": "trial"
+    },
+    "plan": {
+      "observedAt": "2026-11-02T09:02:00.000Z",
+      "operation": "set",
+      "value": "pro"
+    },
+    "role": {
+      "observedAt": "2026-11-02T09:02:00.000Z",
+      "operation": "set",
+      "value": "admin"
+    },
+    "signup_source": {
+      "observedAt": "2026-11-02T09:02:00.000Z",
+      "operation": "set",
+      "value": "organic"
+    }
+  },
+  "userId": "user-001"
+}

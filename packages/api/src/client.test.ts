@@ -6,6 +6,10 @@ import { KansokuError } from "./errors"
 import metricResult from "./wire/__fixtures__/metric-result.json"
 import problem from "./wire/__fixtures__/problem.json"
 import relayPage from "./wire/__fixtures__/relay-page.json"
+import userCounts from "./wire/__fixtures__/user-counts.json"
+import userEvents from "./wire/__fixtures__/user-events-page.json"
+import userProfile from "./wire/__fixtures__/user-profile.json"
+import usersPage from "./wire/__fixtures__/users-page.json"
 
 interface Recorded {
   url: string
@@ -144,6 +148,94 @@ describe("createKansokuClient", () => {
     expect(requests[0]?.url).toBe(
       "http://k.test/cohorts/id/members?from=2026-07-01&to=2026-08-01&first=5",
     )
+  })
+
+  it("lists users with search, order, trait terms and a cohort, each its own filter", async () => {
+    const { client, requests } = stubbed(200, "application/json", JSON.stringify(usersPage))
+    const page = await client.users.list({
+      from: "2026-11-01",
+      to: "2026-11-12",
+      search: "acme",
+      order: "first_seen",
+      traits: [
+        { dimension: "user:plan", op: "eq", value: "pro" },
+        { dimension: "user:company_size", op: "gt", value: 10 },
+      ],
+      cohort: { id: "c-1", op: "neq" },
+      first: 50,
+    })
+    expect(page.edges[0]?.node.userId).toBe("user-003/eu")
+    const url = new URL(requests[0]?.url ?? "")
+    expect(url.pathname).toBe("/users")
+    expect(url.searchParams.get("order")).toBe("firstActivity")
+    expect(url.searchParams.get("search")).toBe("acme")
+    expect(url.searchParams.getAll("filter").map((text) => JSON.parse(text))).toEqual([
+      { dimension: "user:plan", op: "eq", value: "pro" },
+      { dimension: "user:company_size", op: "gt", value: 10 },
+      { dimension: "cohort", op: "neq", value: "c-1" },
+    ])
+    expect(url.searchParams.get("first")).toBe("50")
+  })
+
+  it("sends a bare directory request with no parameters", async () => {
+    const { client, requests } = stubbed(200, "application/json", JSON.stringify(usersPage))
+    await client.users.list()
+    expect(requests[0]?.url).toBe("http://k.test/users")
+  })
+
+  it("encodes a user ID holding a slash as one path segment", async () => {
+    const { client, requests } = stubbed(200, "application/json", JSON.stringify(userProfile))
+    const profile = await client.users.get("user-003/eu")
+    expect(profile.userId).toBe("user-001")
+    expect(requests[0]?.url).toBe("http://k.test/users/user-003%2Feu")
+  })
+
+  it("selects history by one name with eq and several with in", async () => {
+    const { client, requests } = stubbed(200, "application/json", JSON.stringify(userEvents))
+    await client.users.events("a@b:c", { eventNames: ["page_view"], first: 4 })
+    await client.users.events("a@b:c", {
+      from: "2026-11-01",
+      to: "2026-11-08",
+      eventNames: ["page_view", "feature_used"],
+      after: "cur",
+    })
+    const [one, several] = requests.map((request) => new URL(request.url))
+    expect(one?.pathname).toBe("/users/a%40b%3Ac/events")
+    expect(JSON.parse(one?.searchParams.get("filter") ?? "")).toEqual({
+      dimension: "event_name",
+      op: "eq",
+      value: "page_view",
+    })
+    expect(JSON.parse(several?.searchParams.get("filter") ?? "")).toEqual({
+      dimension: "event_name",
+      op: "in",
+      value: ["page_view", "feature_used"],
+    })
+    expect(several?.searchParams.get("from")).toBe("2026-11-01")
+    expect(several?.searchParams.get("after")).toBe("cur")
+  })
+
+  it("reads activity counts for a range", async () => {
+    const { client, requests } = stubbed(200, "application/json", JSON.stringify(userCounts))
+    expect(await client.users.counts(july)).toEqual({ identified: 3, anonymous: 3 })
+    expect(requests[0]?.url).toBe(
+      "http://k.test/users/activity-counts?from=2026-07-01&to=2026-08-01",
+    )
+  })
+
+  it("answers user_not_found as a KansokuError", async () => {
+    const body = {
+      code: "user_not_found",
+      detail: "user does not exist in this account",
+      retryable: false,
+      status: 404,
+      title: "Not Found",
+      type: "about:blank",
+    }
+    const { client } = stubbed(404, "application/problem+json", JSON.stringify(body))
+    const error = await failure(() => client.users.get("nobody"))
+    expect(error.status).toBe(404)
+    expect(error.code).toBe("user_not_found")
   })
 
   it("answers a failed readiness probe instead of throwing", async () => {

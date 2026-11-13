@@ -64,7 +64,7 @@ ADRs consulted. [ADR-1](../adr/0001-the-start-server-is-the-only-kansoku-caller.
 
 | # | Title | Path | Hard Deps | Soft Deps | Status |
 |---|-------|------|-----------|-----------|--------|
-| 29 | Integrate kansoku's users resource through the server boundary | [docs/plans/29-integrate-kansoku-s-users-resource-through-the-server-boundary.md](../plans/29-integrate-kansoku-s-users-resource-through-the-server-boundary.md) | External: kansoku IR-17 delivered | None | Not Started |
+| 29 | Integrate kansoku's users resource through the server boundary | [docs/plans/29-integrate-kansoku-s-users-resource-through-the-server-boundary.md](../plans/29-integrate-kansoku-s-users-resource-through-the-server-boundary.md) | External: kansoku IR-17 delivered | None | Complete |
 | 30 | Build the Users directory page | [docs/plans/30-build-the-users-directory-page.md](../plans/30-build-the-users-directory-page.md) | M1: none. M2 onward: EP-29 | None | In Progress |
 | 31 | Build the user profile page with identity and event history | [docs/plans/31-build-the-user-profile-page-with-identity-and-event-history.md](../plans/31-build-the-user-profile-page-with-identity-and-event-history.md) | EP-29 | EP-30 M2 (directory rows link here) | Not Started |
 | 32 | Enrich the user profile with per-user activity charts | [docs/plans/32-enrich-the-user-profile-with-per-user-activity-charts.md](../plans/32-enrich-the-user-profile-with-per-user-activity-charts.md) | EP-31 M1; external: kansoku IR-18 delivered | None | Not Started |
@@ -116,7 +116,7 @@ ADR candidates, to be written by the plan that settles them: who owns a person v
 ## Progress
 
 
-2026-11-12: EP-30 M1 is complete (the Users section, period, trait filters, Active users tile and six trait breakdowns, over shipped `/metrics/users`); EP-30 stays In Progress for M2 and M3, which need EP-29. Every other child is blocked upstream. Kansoku has accepted both requests (IR-17 and IR-18 `status: accepted`) and committed plans `mori://shinzui/kansoku/plans/67-read-identified-users-profiles-and-event-history` and `mori://shinzui/kansoku/plans/68-select-identified-users-in-metric-queries`; plan 67 has implementation work in progress in kansoku's working tree but no milestone checked, and plan 68 has not started. Neither gate is delivered, so EP-29, EP-31 and EP-32 cannot start.
+2026-11-12: IR-17 is delivered (kansoku plan 67 complete with acceptance at be4d38b, although the request still reads `accepted`), and EP-29 is complete with its real check passed. EP-30 M2–M3 and EP-31 are now unblocked and proceed. IR-18 is still not delivered (kansoku plan 68 has no milestone checked), so EP-32 stays blocked.
 
 - [ ] Release gate: a real-kansoku session in both themes covers the directory, a profile with stitched events, and the per-user charts, and its screenshots are read.
 
@@ -130,6 +130,10 @@ EP-30 M1 gave the fake realistic values for the six governed `user:` traits (it 
 
 Kansoku's governed traits are exactly plan, signup_source, initial_plan, country, role and numeric company_size (`../kansoku/docs/guides/query-metrics.md`, "Current person traits"). There is no email or name trait, so the user's label is their ID; Dataflare's "email, then id" labelling does not apply.
 
+
+Kansoku's delivered users resource differs from the first draft of EP-29's types: activity times are nullable (identity-only users), organisation is one nullable membership rather than a list, and history rows' `source`, `sourceService` and `sessionId` are non-null. EP-29 absorbed this in `packages/api/src/wire/users.ts` and updated the Context of EP-30 and EP-31; see EP-29's Surprises & Discoveries.
+
+The fake's identified and anonymous counts are derived so they add up to its `/metrics/users` answer, but its trait breakdowns stay synthetic and do not sum to its 240-user population; screen tests must not assert that breakdowns agree with the table.
 
 ## Decision Log
 

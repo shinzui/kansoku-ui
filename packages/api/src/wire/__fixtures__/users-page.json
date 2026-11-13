@@ -1,0 +1,61 @@
+{
+  "edges": [
+    {
+      "node": {
+        "firstActivityAt": "2026-11-08T07:00:00.000Z",
+        "lastActivityAt": "2026-11-08T07:00:00.000Z",
+        "traits": {},
+        "userId": "user-003/eu"
+      },
+      "cursor": "eyJ2IjoxLCJmIjoxNDk1MjY5NzYsImsiOlt7InQiOiJzIiwidiI6IjAifSx7InQiOiJzIiwidiI6IjIwMjYtMTEtMDhUMDc6MDA6MDAuMDAwWiJ9LHsidCI6InMiLCJ2IjoidXNlci0wMDMvZXUifV19"
+    },
+    {
+      "node": {
+        "firstActivityAt": "2026-11-01T08:01:00.000Z",
+        "lastActivityAt": "2026-11-07T08:00:00.000Z",
+        "traits": {
+          "country": "JP",
+          "initial_plan": "free",
+          "plan": "free",
+          "signup_source": "referral"
+        },
+        "userId": "user-002"
+      },
+      "cursor": "eyJ2IjoxLCJmIjoxNDk1MjY5NzYsImsiOlt7InQiOiJzIiwidiI6IjAifSx7InQiOiJzIiwidiI6IjIwMjYtMTEtMDdUMDg6MDA6MDAuMDAwWiJ9LHsidCI6InMiLCJ2IjoidXNlci0wMDIifV19"
+    },
+    {
+      "node": {
+        "firstActivityAt": "2026-11-02T09:00:00.000Z",
+        "lastActivityAt": "2026-11-05T12:00:00.000Z",
+        "traits": {
+          "company_size": 48,
+          "country": "US",
+          "initial_plan": "trial",
+          "plan": "pro",
+          "role": "admin",
+          "signup_source": "organic"
+        },
+        "userId": "user-001"
+      },
+      "cursor": "eyJ2IjoxLCJmIjoxNDk1MjY5NzYsImsiOlt7InQiOiJzIiwidiI6IjAifSx7InQiOiJzIiwidiI6IjIwMjYtMTEtMDVUMTI6MDA6MDAuMDAwWiJ9LHsidCI6InMiLCJ2IjoidXNlci0wMDEifV19"
+    },
+    {
+      "node": {
+        "firstActivityAt": null,
+        "lastActivityAt": null,
+        "traits": {
+          "plan": "free",
+          "role": "viewer"
+        },
+        "userId": "user-004"
+      },
+      "cursor": "eyJ2IjoxLCJmIjoxNDk1MjY5NzYsImsiOlt7InQiOiJzIiwidiI6IjEifSx7InQiOiJzIiwidiI6IiJ9LHsidCI6InMiLCJ2IjoidXNlci0wMDQifV19"
+    }
+  ],
+  "pageInfo": {
+    "hasNextPage": false,
+    "hasPreviousPage": false,
+    "startCursor": "eyJ2IjoxLCJmIjoxNDk1MjY5NzYsImsiOlt7InQiOiJzIiwidiI6IjAifSx7InQiOiJzIiwidiI6IjIwMjYtMTEtMDhUMDc6MDA6MDAuMDAwWiJ9LHsidCI6InMiLCJ2IjoidXNlci0wMDMvZXUifV19",
+    "endCursor": "eyJ2IjoxLCJmIjoxNDk1MjY5NzYsImsiOlt7InQiOiJzIiwidiI6IjEifSx7InQiOiJzIiwidiI6IiJ9LHsidCI6InMiLCJ2IjoidXNlci0wMDQifV19"
+  }
+}

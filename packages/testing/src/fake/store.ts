@@ -13,6 +13,7 @@ import {
 } from "@kansoku-ui/api"
 
 import { badRequest, Problem, RelayFault } from "./problems"
+import { POPULATION_SIZE, userIdAt } from "./users"
 
 export interface Page<Node> {
   edges: { node: Node; cursor: string }[]
@@ -293,14 +294,15 @@ export class Store {
     return { size: unique.length }
   }
 
-  /** Static members as uploaded; a behavioural cohort's list comes from the seed. */
+  /**
+   * Static members as uploaded; a behavioural cohort's are the first `seedSize` users of the fake's
+   * population (`users.ts`), so every member is a user the fake can profile.
+   */
   membersOf(id: string, seedSize: number): string[] {
     const cohort = this.getCohort(id)
     if (cohort.definition.kind === "static") return this.members.get(id) ?? []
-    const width = String(seedSize).length
-    return Array.from(
-      { length: seedSize },
-      (_, index) => `user-${String(index + 1).padStart(width, "0")}`,
+    return Array.from({ length: Math.min(seedSize, POPULATION_SIZE) }, (_, index) =>
+      userIdAt(index),
     )
   }
 

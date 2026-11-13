@@ -24,6 +24,13 @@ test("the application reaches the fake, and no token crosses to the browser", as
   await expect(page.getByText("Default — 127.0.0.1:8090 (active)")).toBeVisible()
   await expect(page.getByTestId("health")).toHaveText("live: ok, ready: ok")
   await expect(page.getByTestId("points")).toHaveText(/\d+ points/)
+  // The users resource (EP-29): counts, five directory rows, the first user's profile and history.
+  await expect(page.getByTestId("dev-users-counts")).toHaveText(
+    /last 30 days: \d+ identified, \d+ anonymous/,
+  )
+  await expect(page.getByTestId("dev-users-list").getByRole("listitem")).toHaveCount(5)
+  await expect(page.getByTestId("dev-user-profile")).toHaveText(/^user-\d{3}: \d+ events/)
+  await expect(page.getByTestId("dev-user-events").getByRole("listitem")).toHaveCount(5)
 
   // The credential boundary: the browser only ever talks to the application's own origin,
   // and nothing it sends or receives carries the token.

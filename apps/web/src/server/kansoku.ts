@@ -1,12 +1,17 @@
 import { parseDate } from "@internationalized/date"
 import {
+  CONVERSION_EVENT_NAME,
   customDefinition,
   fromSearch,
   type HealthProbe,
   type KansokuClient,
   KansokuError,
+  MAX_USER_SEARCH_LENGTH,
+  MAX_USER_TRAIT_FILTERS,
+  metricFilterTerm,
   metricQuerySearchSchema,
   cohortDefinition,
+  type UserDirectoryInput,
 } from "@kansoku-ui/api"
 import {
   type ConnectionSummary,
@@ -94,6 +99,62 @@ export const getCohortSize = createServerFn({ method: "GET" })
   .handler(({ data }) =>
     attempt(() => clientFor(data.connectionId).cohorts.size(data.id, range(data))),
   )
+
+/** What selects directory rows (kansoku's `/users`); `/users`' search schema maps onto it. */
+export const userDirectoryInput = z.object({
+  from: calendarDate.optional(),
+  to: calendarDate.optional(),
+  search: z.string().min(1).max(MAX_USER_SEARCH_LENGTH).optional(),
+  order: z.enum(["last_seen", "first_seen"]).optional(),
+  traits: z
+    .array(metricFilterTerm.refine((term) => term.dimension.startsWith("user:")))
+    .max(MAX_USER_TRAIT_FILTERS)
+    .optional(),
+  cohort: z.object({ id: z.string().min(1), op: z.enum(["eq", "neq"]) }).optional(),
+}) satisfies z.ZodType<UserDirectoryInput>
+
+/** The history panel selects up to 20 event names; kansoku itself accepts 100. */
+export const MAX_HISTORY_EVENT_NAMES = 20
+
+const withUser = withConnection.extend({ userId: z.string().min(1) })
+
+export const listUsers = createServerFn({ method: "GET" })
+  .validator(withConnection.extend({ input: userDirectoryInput, page: pageSchema.default({}) }))
+  .handler(({ data }) =>
+    attempt(() => clientFor(data.connectionId).users.list({ ...data.input, ...data.page })),
+  )
+
+export const getUser = createServerFn({ method: "GET" })
+  .validator(withUser)
+  .handler(({ data }) => attempt(() => clientFor(data.connectionId).users.get(data.userId)))
+
+export const listUserEvents = createServerFn({ method: "GET" })
+  .validator(
+    withUser.extend({
+      from: calendarDate.optional(),
+      to: calendarDate.optional(),
+      eventNames: z
+        .array(z.string().regex(CONVERSION_EVENT_NAME))
+        .min(1)
+        .max(MAX_HISTORY_EVENT_NAMES)
+        .optional(),
+      page: pageSchema.default({}),
+    }),
+  )
+  .handler(({ data }) =>
+    attempt(() =>
+      clientFor(data.connectionId).users.events(data.userId, {
+        ...(data.from === undefined ? {} : { from: data.from }),
+        ...(data.to === undefined ? {} : { to: data.to }),
+        ...(data.eventNames === undefined ? {} : { eventNames: data.eventNames }),
+        ...data.page,
+      }),
+    ),
+  )
+
+export const getUserCounts = createServerFn({ method: "GET" })
+  .validator(withConnection.extend(dateRange))
+  .handler(({ data }) => attempt(() => clientFor(data.connectionId).users.counts(range(data))))
 
 export const listDefinitions = createServerFn({ method: "GET" })
   .validator(withPage)

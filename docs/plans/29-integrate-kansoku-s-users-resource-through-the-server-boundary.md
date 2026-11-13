@@ -11,6 +11,12 @@ provenance:
     model: "claude-opus-5-5"
     harness: "claude-code"
     at: 2026-11-12T23:39:30Z
+  revisions:
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-13T02:08:26Z
+      mode: "implement"
+      note: "M1-M3 implemented; real check passed against kansoku be4d38b; ADR-15 written"
 ---
 
 # Integrate kansoku's users resource through the server boundary
@@ -32,19 +38,35 @@ After this plan, a developer running the fake kansoku (`bun run fake`, port 8090
 ## Progress
 
 
-- [ ] M1: Wire schemas, client operations and fixtures for IR-17's routes, with unit tests over recorded real responses.
-- [ ] M2: Fake kansoku serves a deterministic user population through the same routes, validated by the M1 schemas.
-- [ ] M3: Server functions, query options and the `/dev/api` Users card; a real-kansoku check reads every operation.
+- [x] M1 (2026-11-12): Wire schemas (`packages/api/src/wire/users.ts`), the client's `users` namespace, four fixtures recorded from a real kansoku at be4d38b, and tests (`packages/api/src/wire/users.test.ts`, seven new cases in `packages/api/src/client.test.ts`).
+- [x] M2 (2026-11-12): `packages/testing/src/fake/users.ts` serves `user-001`..`user-240` at kansoku's four routes with its validation codes; behavioural cohort members come from it; `packages/testing/src/fake/users.test.ts` (20 cases) parses every answer with the M1 schemas.
+- [x] M3 (2026-11-12): `listUsers`, `getUser`, `listUserEvents`, `getUserCounts`, the four query options, the `/dev/api` Users card (asserted in `apps/web/e2e/fake/smoke.spec.ts`), `packages/api/src/users.real.test.ts` passing against a real kansoku, and ADR-15.
 
 
 ## Surprises & Discoveries
 
 
-(None yet.)
+IR-17 was delivered with `status: accepted` still in the request; its target plan (`mori://shinzui/kansoku/plans/67-read-identified-users-profiles-and-event-history`) had every milestone checked and its aggregate acceptance passed at kansoku HEAD be4d38b, which is what the gate accepts.
+
+Kansoku's shape differs from this plan's draft types in four ways, absorbed in the schemas and recorded for the screen plans: activity times are nullable (a user with identity events only has `firstActivityAt: null`, sorted last); organisation is one nullable current membership, not a list, so `UserProfile.organization` replaces the drafted `organizations[]`; `source`, `sourceService` and `sessionId` are non-null strings on history rows; and traits come back alphabetically keyed, so screens must order them themselves (`GOVERNED_TRAITS` gives the order).
+
+The real check (2026-11-12, account `ep29` on a disposable kansoku at be4d38b, port 18080, seeded with 17 events: three identified users with activity including one whose ID holds `/`, one identity-only user, three anonymous visitors, stitched pre-login page views, an organisation): `bun run test -- packages/api/src/users.real.test.ts` gave "Test Files 1 passed, Tests 4 passed". Counts were `{identified: 3, anonymous: 3}` and `/metrics/users?timeGrain=none` answered 6 for the same range. `/users/user-003%2Feu` resolved the slash ID. Ingestion takes a few seconds after the 202; the first read returned an empty directory.
+
+Kansoku's validation codes, probed on the real service and copied by the fake: `invalid_users_query` for the resource's own rules (order, search length, paired dates, filter shape, history's single `event_name` term, counts without a range), `unsupported_query_parameter`, `invalid_query_parameter` for a repeated scalar, `cohort_not_found` (404), `user_not_found` (404), and Relay `invalid_cursor` ("cursor does not match user order") and `page_size_too_large` as plain JSON.
+
+The fake's `/metrics/users` reports more active users than its 240-user population, so its counts route answers `anonymous = total - identified`; the two add up to `/metrics/users`, as kansoku guarantees. The fake's trait breakdowns remain synthetic and do not sum to the population.
 
 
 ## Decision Log
 
+
+- Decision: Kansoku's delivered routes are `GET /users`, `GET /users/activity-counts`, `GET /users/{userId}` and `GET /users/{userId}/events`. Parameters: `from`/`to` (paired, 1..366 days), `search` (1..256 code points), `order=lastActivity|firstActivity`, `includeBots`, repeated `filter` (at most eight `user:` terms plus one `cohort` eq/neq term, no OR), Relay `first`/`after`/`last`/`before` (1..100, default 20); history takes one `event_name` eq/in `filter`; counts require `from`/`to`.
+  Rationale: Read from `../kansoku/docs/api/openapi.json` and the query guide's "Identified users, profiles and history" at be4d38b before writing code.
+  Date: 2026-11-12
+
+- Decision: Make `firstSeenAt`/`lastSeenAt` nullable and `organization` a single nullable value, departing from the drafted types; keep every other UI name.
+  Rationale: Kansoku returns null activity for identity-only users and one current membership; a list or an invented timestamp would misstate what it says. The screen plans had not started, so their Context sections were updated instead.
+  Date: 2026-11-12
 
 - Decision: Fix the UI-side names (`UserSummary`, `UserProfile`, `UserEvent`, `UserCounts`, `UserDirectoryInput`, the client's `users` namespace and the four server functions) in this plan, and adapt only the wire field names to what kansoku ships.
   Rationale: Two screen plans consume these names in parallel; kansoku owns the wire, so the wire schemas translate rather than the screens.
@@ -54,7 +76,9 @@ After this plan, a developer running the fake kansoku (`bun run fake`, port 8090
 ## Outcomes & Retrospective
 
 
-(To be filled during and after implementation.)
+Complete on 2026-11-12. The screens can now read kansoku's users resource through `@kansoku-ui/api`'s `users` namespace, the server functions `listUsers`, `getUser`, `listUserEvents`, `getUserCounts` and the query options `usersQuery`, `userQuery`, `userEventsQuery`, `userCountsQuery`; the fake serves a deterministic 240-user population at the same routes, and the production schemas were proven against a real kansoku before any screen depends on them. `bun run check` and `bun run test` pass (781 passed, 4 real tests skipped without credentials); the fake smoke and users e2e specs and the 32 saved-cohort specs pass with the new member IDs. [ADR-15](../adr/0015-a-person-view-reads-only-kansokus-users-resource.md) records what a person view may show.
+
+Recording real fixtures first, before writing the fake, paid off: the nullable activity times and the single organisation would otherwise have been modelled wrongly in both. No friction met the friction-log threshold.
 
 
 ## Context and Orientation

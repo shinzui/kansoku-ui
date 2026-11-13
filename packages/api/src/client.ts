@@ -1,6 +1,7 @@
 import { z } from "zod"
 
 import { KansokuError } from "./errors"
+import { filterGroupToJson } from "./query/filters"
 import type { MetricQuery, MetricQueryOf, MetricRoute } from "./query/model"
 import { METRIC_ROUTES, routePath } from "./query/model"
 import type { DateRange } from "./query/presets"
@@ -23,6 +24,18 @@ import { type Health, health as healthSchema } from "./wire/health"
 import { type MetricResult, metricResult as metricResultSchema } from "./wire/metric-result"
 import { problemDetails, relayPageError } from "./wire/problem"
 import { connectionOf, type RelayConnection } from "./wire/relay"
+import {
+  type UserCounts,
+  type UserDirectoryInput,
+  type UserEvent,
+  type UserEventsInput,
+  type UserProfile,
+  type UserSummary,
+  userCounts as userCountsSchema,
+  userEventPage,
+  userProfile as userProfileSchema,
+  userSummaryPage,
+} from "./wire/users"
 
 export interface PageArgs {
   first?: number
@@ -104,6 +117,49 @@ function pageParams(page?: PageArgs): URLSearchParams {
 function rangeParams({ from, to }: DateRange): URLSearchParams {
   return new URLSearchParams({ from: from.toString(), to: to.toString() })
 }
+
+function setOptional(params: URLSearchParams, name: string, value: string | undefined) {
+  if (value !== undefined) params.set(name, value)
+}
+
+const ORDER_PARAM = { last_seen: "lastActivity", first_seen: "firstActivity" } as const
+
+/** `/users`' parameters: each trait term and the cohort term is its own ANDed `filter`. */
+export function userDirectoryParams(input: UserDirectoryInput & PageArgs): URLSearchParams {
+  const params = new URLSearchParams()
+  setOptional(params, "from", input.from)
+  setOptional(params, "to", input.to)
+  setOptional(params, "search", input.search)
+  if (input.order !== undefined) params.set("order", ORDER_PARAM[input.order])
+  for (const term of input.traits ?? []) {
+    params.append("filter", JSON.stringify(filterGroupToJson({ terms: [term] })))
+  }
+  if (input.cohort) {
+    const term = { dimension: "cohort", op: input.cohort.op, value: input.cohort.id }
+    params.append("filter", JSON.stringify(term))
+  }
+  return appendPage(params, input)
+}
+
+/** `/users/{id}/events`' parameters: one `event_name` term, `eq` for one name and `in` for more. */
+export function userEventsParams(input: UserEventsInput & PageArgs): URLSearchParams {
+  const params = new URLSearchParams()
+  setOptional(params, "from", input.from)
+  setOptional(params, "to", input.to)
+  const names = input.eventNames ?? []
+  if (names.length > 0) {
+    const [only] = names
+    const term =
+      names.length === 1
+        ? { dimension: "event_name", op: "eq", value: only }
+        : { dimension: "event_name", op: "in", value: names }
+    params.append("filter", JSON.stringify(term))
+  }
+  return appendPage(params, input)
+}
+
+/** A user ID is literal text that may hold `/`, `@` or `:`; it is one path segment. */
+const userPath = (userId: string) => `/users/${encodeURIComponent(userId)}`
 
 /**
  * The typed kansoku client. It holds a service token, so it is only ever constructed on the
@@ -215,6 +271,21 @@ export function createKansokuClient({
       update: (id: string, definition: CustomDefinition): Promise<SavedMetric> =>
         request(savedMetricSchema, "PUT", `/metric-definitions/${id}`, undefined, definition),
       delete: (id: string): Promise<void> => deleteResource(`/metric-definitions/${id}`),
+    },
+    users: {
+      list: (input: UserDirectoryInput & PageArgs = {}): Promise<RelayConnection<UserSummary>> =>
+        request(userSummaryPage, "GET", "/users", userDirectoryParams(input)),
+      /** An unknown, another account's or an erased user is the same `user_not_found` 404. */
+      get: (userId: string): Promise<UserProfile> =>
+        request(userProfileSchema, "GET", userPath(userId)),
+      events: (
+        userId: string,
+        input: UserEventsInput & PageArgs = {},
+      ): Promise<RelayConnection<UserEvent>> =>
+        request(userEventPage, "GET", `${userPath(userId)}/events`, userEventsParams(input)),
+      /** Exact distinct identified and anonymous-only subjects active in the range. */
+      counts: (range: DateRange): Promise<UserCounts> =>
+        request(userCountsSchema, "GET", "/users/activity-counts", rangeParams(range)),
     },
     schemas: {
       catalog: (): Promise<SchemaCatalog> => request(schemaCatalogSchema, "GET", "/v1/schemas"),

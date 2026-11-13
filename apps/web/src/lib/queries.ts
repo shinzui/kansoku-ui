@@ -6,6 +6,8 @@ import {
   normalizeQuery,
   type SavedMetric,
   toSearch,
+  type UserDirectoryInput,
+  type UserEventsInput,
 } from "@kansoku-ui/api"
 import { type QueryClient, queryOptions, useMutation, useQueryClient } from "@tanstack/react-query"
 
@@ -19,10 +21,14 @@ import {
   getDefinition,
   getHealth,
   getSchemaCatalog,
+  getUser,
+  getUserCounts,
   listCohortMembers,
   listCohorts,
   listConnections,
   listDefinitions,
+  listUserEvents,
+  listUsers,
   type PageInput,
   replaceCohortMembers,
   runMetric,
@@ -127,6 +133,43 @@ export const definitionQuery = (connectionId: string, id: string) =>
   queryOptions({
     queryKey: [...connectionKey(connectionId), "definitions", "detail", id],
     queryFn: async () => unwrap(await getDefinition({ data: { connectionId, id } })),
+  })
+
+/** One directory page; the input is kansoku's `/users` selection (EP-29). */
+export const usersQuery = (
+  connectionId: string,
+  { page = {}, ...input }: UserDirectoryInput & { page?: PageInput },
+) =>
+  queryOptions({
+    queryKey: [...connectionKey(connectionId), "users", "list", input, page],
+    queryFn: async () => unwrap(await listUsers({ data: { connectionId, input, page } })),
+    staleTime: 60_000,
+  })
+
+export const userQuery = (connectionId: string, userId: string) =>
+  queryOptions({
+    queryKey: [...connectionKey(connectionId), "users", "profile", userId],
+    queryFn: async () => unwrap(await getUser({ data: { connectionId, userId } })),
+    staleTime: 60_000,
+  })
+
+export const userEventsQuery = (
+  connectionId: string,
+  userId: string,
+  { page = {}, ...args }: UserEventsInput & { page?: PageInput },
+) =>
+  queryOptions({
+    queryKey: [...connectionKey(connectionId), "users", "events", userId, args, page],
+    queryFn: async () =>
+      unwrap(await listUserEvents({ data: { connectionId, userId, ...args, page } })),
+    staleTime: 60_000,
+  })
+
+export const userCountsQuery = (connectionId: string, range: { from: string; to: string }) =>
+  queryOptions({
+    queryKey: [...connectionKey(connectionId), "users", "counts", range],
+    queryFn: async () => unwrap(await getUserCounts({ data: { connectionId, ...range } })),
+    staleTime: 60_000,
   })
 
 export const schemaCatalogQuery = (connectionId: string) =>

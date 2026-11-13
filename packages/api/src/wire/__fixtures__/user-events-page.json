@@ -1,0 +1,79 @@
+{
+  "edges": [
+    {
+      "node": {
+        "eventId": "ep29-0008",
+        "eventName": "payment_completed",
+        "host": null,
+        "isPageView": false,
+        "occurredAt": "2026-11-05T12:00:00.000Z",
+        "path": null,
+        "properties": {
+          "amount": 49,
+          "plan": "pro"
+        },
+        "sessionId": "s-001",
+        "source": "web",
+        "sourceService": "storefront"
+      },
+      "cursor": "eyJ2IjoxLCJmIjozNjY5OTI5MTQzLCJrIjpbeyJ0IjoicyIsInYiOiIyMDI2LTExLTA1VDEyOjAwOjAwLjAwMFoifSx7InQiOiJzIiwidiI6IjIwMjYtMTEtMTNUMDE6NTc6NDYuMzcwWiJ9LHsidCI6InMiLCJ2IjoiZXAyOS0wMDA4In1dfQ"
+    },
+    {
+      "node": {
+        "eventId": "ep29-0007",
+        "eventName": "page_view",
+        "host": "www.example.test",
+        "isPageView": true,
+        "occurredAt": "2026-11-04T11:00:00.000Z",
+        "path": "/docs",
+        "properties": {
+          "url": "https://www.example.test/docs"
+        },
+        "sessionId": "s-001",
+        "source": "web",
+        "sourceService": "storefront"
+      },
+      "cursor": "eyJ2IjoxLCJmIjozNjY5OTI5MTQzLCJrIjpbeyJ0IjoicyIsInYiOiIyMDI2LTExLTA0VDExOjAwOjAwLjAwMFoifSx7InQiOiJzIiwidiI6IjIwMjYtMTEtMTNUMDE6NTc6NDYuMzcwWiJ9LHsidCI6InMiLCJ2IjoiZXAyOS0wMDA3In1dfQ"
+    },
+    {
+      "node": {
+        "eventId": "ep29-0006",
+        "eventName": "feature_used",
+        "host": null,
+        "isPageView": false,
+        "occurredAt": "2026-11-03T10:00:00.000Z",
+        "path": null,
+        "properties": {
+          "feature": "share"
+        },
+        "sessionId": "s-001",
+        "source": "web",
+        "sourceService": "storefront"
+      },
+      "cursor": "eyJ2IjoxLCJmIjozNjY5OTI5MTQzLCJrIjpbeyJ0IjoicyIsInYiOiIyMDI2LTExLTAzVDEwOjAwOjAwLjAwMFoifSx7InQiOiJzIiwidiI6IjIwMjYtMTEtMTNUMDE6NTc6NDYuMzcwWiJ9LHsidCI6InMiLCJ2IjoiZXAyOS0wMDA2In1dfQ"
+    },
+    {
+      "node": {
+        "eventId": "ep29-0005",
+        "eventName": "feature_used",
+        "host": null,
+        "isPageView": false,
+        "occurredAt": "2026-11-03T10:00:00.000Z",
+        "path": null,
+        "properties": {
+          "feature": "export"
+        },
+        "sessionId": "s-001",
+        "source": "web",
+        "sourceService": "storefront"
+      },
+      "cursor": "eyJ2IjoxLCJmIjozNjY5OTI5MTQzLCJrIjpbeyJ0IjoicyIsInYiOiIyMDI2LTExLTAzVDEwOjAwOjAwLjAwMFoifSx7InQiOiJzIiwidiI6IjIwMjYtMTEtMTNUMDE6NTc6NDYuMzcwWiJ9LHsidCI6InMiLCJ2IjoiZXAyOS0wMDA1In1dfQ"
+    }
+  ],
+  "pageInfo": {
+    "hasNextPage": true,
+    "hasPreviousPage": false,
+    "startCursor": "eyJ2IjoxLCJmIjozNjY5OTI5MTQzLCJrIjpbeyJ0IjoicyIsInYiOiIyMDI2LTExLTA1VDEyOjAwOjAwLjAwMFoifSx7InQiOiJzIiwidiI6IjIwMjYtMTEtMTNUMDE6NTc6NDYuMzcwWiJ9LHsidCI6InMiLCJ2IjoiZXAyOS0wMDA4In1dfQ",
+    "endCursor": "eyJ2IjoxLCJmIjozNjY5OTI5MTQzLCJrIjpbeyJ0IjoicyIsInYiOiIyMDI2LTExLTAzVDEwOjAwOjAwLjAwMFoifSx7InQiOiJzIiwidiI6IjIwMjYtMTEtMTNUMDE6NTc6NDYuMzcwWiJ9LHsidCI6InMiLCJ2IjoiZXAyOS0wMDA1In1dfQ"
+  }
+}

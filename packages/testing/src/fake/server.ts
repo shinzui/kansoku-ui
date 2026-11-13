@@ -8,6 +8,14 @@ import { parseQuery, referencedCohorts } from "./query"
 import { catalogResponse } from "./schemas"
 import { canonicalQuery, fnv1a64, rng } from "./seed"
 import { paginate, Store } from "./store"
+import {
+  directoryPage,
+  historyPage,
+  identifiedActive,
+  parseCounts,
+  parseDirectory,
+  profileOf,
+} from "./users"
 
 export interface LoggedRequest {
   at: string
@@ -86,6 +94,27 @@ function rangeOnly(params: URLSearchParams): URLSearchParams {
   return range
 }
 
+const DAY_MS = 86_400_000
+const day = (at: number) => new Date(at).toISOString().slice(0, 10)
+
+/** `/users`, `/users/activity-counts`, `/users/{id}` or `/users/{id}/events`, ID decoded. */
+function usersRoute(
+  pathname: string,
+): { kind: "directory" | "counts" } | { kind: "profile" | "events"; userId: string } | null {
+  if (pathname === "/users") return { kind: "directory" }
+  if (pathname === "/users/activity-counts") return { kind: "counts" }
+  const [empty, users, raw, tail, ...rest] = pathname.split("/")
+  if (empty !== "" || users !== "users" || !raw || rest.length > 0) return null
+  if (tail !== undefined && tail !== "events") return null
+  let userId: string
+  try {
+    userId = decodeURIComponent(raw)
+  } catch {
+    return null
+  }
+  return { kind: tail === "events" ? "events" : "profile", userId }
+}
+
 /**
  * The fake as a pure request handler, independent of any HTTP server: `bun run fake` wraps it in
  * `Bun.serve`, and the vitest suite (which executes on Node) calls it directly.
@@ -98,6 +127,7 @@ export function createFakeHandler(
   } = {},
 ): FakeHandler {
   const store = new Store({ now: options.now })
+  const clock = options.now ?? (() => new Date())
   const log: LoggedRequest[] = []
   let ready = !options.unready
   /** Metric routes that answer `query_resource_limit`, to test one failing tile among many. */
@@ -115,6 +145,48 @@ export function createFakeHandler(
           },
           503,
         )
+  }
+
+  /** The users resource (kansoku's IR-17), over the deterministic population in `users.ts`. */
+  function dispatchUsers(route: NonNullable<ReturnType<typeof usersRoute>>, url: URL): Response {
+    const params = url.searchParams
+    const now = clock()
+    switch (route.kind) {
+      case "directory": {
+        const selection = parseDirectory(params)
+        let members: Set<string> | null = null
+        if (selection.cohort) {
+          const { id } = selection.cohort
+          store.getCohort(id)
+          // Behavioural windows anchor to `to`, or to the next UTC midnight without a range.
+          const to = selection.range?.to ?? (Math.floor(now.getTime() / DAY_MS) + 1) * DAY_MS
+          const from = selection.range?.from ?? to - 30 * DAY_MS
+          const range = new URLSearchParams({ from: day(from), to: day(to) })
+          members = new Set(store.membersOf(id, behaviouralSize(id, range)))
+        }
+        return json(directoryPage(now, params, selection, members))
+      }
+      case "counts": {
+        const range = parseCounts(params)
+        const total = new URLSearchParams({
+          from: day(range.from),
+          to: day(range.to),
+          timeGrain: "none",
+        })
+        if (params.get("includeBots") === "true") total.set("includeBots", "true")
+        const answer = answerMetric(parseQuery("users", total), (name) =>
+          store.findDefinitionByName(name),
+        )
+        const everyone = answer.points[0]?.value ?? 0
+        const identified = identifiedActive(now, range)
+        // The rest of `/metrics/users`' answer is anonymous, so the two always add up to it.
+        return json({ identified, anonymous: Math.max(0, Math.round(everyone) - identified) })
+      }
+      case "profile":
+        return json(profileOf(now, route.userId, params))
+      case "events":
+        return json(historyPage(now, route.userId, params))
+    }
   }
 
   function dispatchResource(request: Request, url: URL): Promise<Response> | Response | null {
@@ -228,6 +300,13 @@ export function createFakeHandler(
       const query = parseQuery(route, url.searchParams)
       for (const id of referencedCohorts(query)) store.getCohort(id)
       return json(answerMetric(query, (name) => store.findDefinitionByName(name)))
+    }
+
+    const users = usersRoute(pathname)
+    if (users) {
+      if (method !== "GET") throw new Problem(405, "method_not_allowed", `${method} ${pathname}`)
+      assertServiceToken(request)
+      return dispatchUsers(users, url)
     }
 
     const known =

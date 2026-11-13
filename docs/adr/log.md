@@ -1,5 +1,8 @@
 # Bundle Update Log
 
+## 2026-11-13
+* **Create**: Record ADR-15: a person view reads only kansoku's users resource (IR-17) and IR-18's user filter, shows evidence as counts and declared properties only, and never builds a user from aggregates or writes
+
 ## 2026-11-12
 
 * **Create**: Record ADR-14: saved analyses are a kansoku resource (IR-19) holding a versioned kansoku-ui document, opened as linked analysis tabs
