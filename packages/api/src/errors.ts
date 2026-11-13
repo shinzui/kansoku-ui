@@ -11,6 +11,7 @@ export const serializedKansokuError = z.object({
   detail: z.string(),
   retryable: z.boolean(),
   parameter: z.string().optional(),
+  resource: z.string().optional(),
 })
 export type SerializedKansokuError = z.infer<typeof serializedKansokuError>
 
@@ -22,6 +23,11 @@ export class KansokuError extends Error {
   readonly detail: string
   readonly retryable: boolean
   readonly parameter?: string
+  /**
+   * Set by a client call on a resource's collection route (for example `"analyses"` on
+   * `GET /analyses`), so a 404 there can be told apart from a 404 for one missing item.
+   */
+  readonly resource?: string
 
   constructor(fields: {
     status: number
@@ -30,6 +36,7 @@ export class KansokuError extends Error {
     detail: string
     retryable: boolean
     parameter?: string | null
+    resource?: string | null
   }) {
     super(`${fields.code}: ${fields.detail}`)
     this.name = "KansokuError"
@@ -39,6 +46,12 @@ export class KansokuError extends Error {
     this.detail = fields.detail
     this.retryable = fields.retryable
     if (fields.parameter != null) this.parameter = fields.parameter
+    if (fields.resource != null) this.resource = fields.resource
+  }
+
+  /** The same failure, marked as answered by `resource`'s collection route. */
+  onCollection(resource: string): KansokuError {
+    return new KansokuError({ ...this.toJSON(), resource })
   }
 
   static fromProblem(problem: ProblemDetails): KansokuError {
@@ -86,10 +99,24 @@ export class KansokuError extends Error {
       detail: this.detail,
       retryable: this.retryable,
       ...(this.parameter === undefined ? {} : { parameter: this.parameter }),
+      ...(this.resource === undefined ? {} : { resource: this.resource }),
     }
   }
 
   static fromJSON(json: SerializedKansokuError): KansokuError {
     return new KansokuError(json)
   }
+}
+
+/**
+ * True when the connection's kansoku has no saved-analysis resource (kansoku's IR-19 is not
+ * deployed there): its collection route answered 404 or 405. A supported collection never answers
+ * 404, so this is distinct from one analysis having been deleted.
+ */
+export function isAnalysesUnavailable(error: unknown): boolean {
+  return (
+    error instanceof KansokuError &&
+    error.resource === "analyses" &&
+    (error.status === 404 || error.status === 405)
+  )
 }

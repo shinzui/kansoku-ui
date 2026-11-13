@@ -5,6 +5,7 @@ import {
   metricResult,
   problemDetails,
   relayPageError,
+  savedAnalysis,
   savedMetric,
   schemaCatalog,
 } from "@kansoku-ui/api"
@@ -928,5 +929,126 @@ describe("a cohort's coherent story", () => {
       expect(fractionOf(id)).toBeGreaterThanOrEqual(0.15)
       expect(fractionOf(id)).toBeLessThan(0.6)
     }
+  })
+})
+
+describe("saved analyses", () => {
+  const analysisPage = connectionOf(savedAnalysis)
+  const funnel = {
+    name: "  Visit to signup  ",
+    description: "From any page view to a signup",
+    kind: "funnel",
+    documentVersion: 1,
+    document: { tab: "funnel", range: { preset: "last-30-days" }, state: { steps: ["a", "b"] } },
+  }
+  const create = async (body: unknown) =>
+    savedAnalysis.parse(await (await send("/analyses", "POST", body)).json())
+  const list = async (query = "") =>
+    analysisPage.parse(await (await call(`/analyses${query}`)).json())
+  const names = (page: z.infer<typeof analysisPage>) => page.edges.map((edge) => edge.node.name)
+
+  it("creates, reads, replaces and deletes with revisions", async () => {
+    const response = await send("/analyses", "POST", funnel)
+    expect(response.status).toBe(201)
+    const created = savedAnalysis.parse(await response.json())
+    expect(created).toMatchObject({ name: "Visit to signup", kind: "funnel", revision: "1" })
+    expect(created.document).toEqual(funnel.document)
+    const read = savedAnalysis.parse(await (await call(`/analyses/${created.id}`)).json())
+    expect(read).toEqual(created)
+
+    const replaced = savedAnalysis.parse(
+      await (
+        await send(`/analyses/${created.id}`, "PUT", { ...funnel, name: "Renamed", revision: "1" })
+      ).json(),
+    )
+    expect(replaced).toMatchObject({ name: "Renamed", revision: "2", createdAt: created.createdAt })
+
+    const stale = await send(`/analyses/${created.id}`, "PUT", { ...funnel, revision: "1" })
+    expect(await codeOf(stale, 409)).toBe("revision_conflict")
+    expect(
+      await codeOf(await call(`/analyses/${created.id}?revision=1`, { method: "DELETE" }), 409),
+    ).toBe("revision_conflict")
+    const kept = savedAnalysis.parse(await (await call(`/analyses/${created.id}`)).json())
+    expect(kept.name).toBe("Renamed")
+
+    const deleted = await call(`/analyses/${created.id}?revision=2`, { method: "DELETE" })
+    expect(deleted.status).toBe(204)
+    expect(await codeOf(await call(`/analyses/${created.id}`), 404)).toBe("analysis_not_found")
+    expect(
+      await codeOf(await call(`/analyses/${created.id}?revision=2`, { method: "DELETE" }), 404),
+    ).toBe("analysis_not_found")
+  })
+
+  it("lists the most recently updated first, and a replace moves an analysis to the front", async () => {
+    const first = await create({ ...funnel, name: "first" })
+    await create({ ...funnel, name: "second" })
+    await create({ ...funnel, name: "third" })
+    expect(names(await list())).toEqual(["third", "second", "first"])
+    await send(`/analyses/${first.id}`, "PUT", { ...funnel, name: "first", revision: "1" })
+    expect(names(await list())).toEqual(["first", "third", "second"])
+  })
+
+  it("filters by kind across pages with stable cursors", async () => {
+    for (const [index, kind] of ["funnel", "trends", "funnel", "retention", "funnel"].entries()) {
+      // oxlint-disable-next-line eslint/no-await-in-loop -- creation order is the list order
+      await create({ ...funnel, kind, name: `${kind} ${index}` })
+    }
+    const one = await list("?kind=funnel&first=2")
+    expect(names(one)).toEqual(["funnel 4", "funnel 2"])
+    expect(one.pageInfo.hasNextPage).toBe(true)
+    const two = await list(`?kind=funnel&first=2&after=${one.pageInfo.endCursor}`)
+    expect(names(two)).toEqual(["funnel 0"])
+    expect(two.pageInfo.hasNextPage).toBe(false)
+    expect(await codeOf(await call("/analyses?kind=paths"))).toBe("invalid_query_parameter")
+  })
+
+  it("validates the envelope and names the field", async () => {
+    const rejected = async (body: unknown) => {
+      const response = await send("/analyses", "POST", body)
+      expect(await codeOf(response)).toBe("invalid_analysis")
+      return problemDetails.parse(await (await send("/analyses", "POST", body)).json()).detail
+    }
+    expect(await rejected({ ...funnel, name: "   " })).toContain("name")
+    expect(await rejected({ ...funnel, name: "x".repeat(121) })).toContain("name")
+    expect(await rejected({ ...funnel, description: "x".repeat(501) })).toContain("description")
+    expect(await rejected({ ...funnel, kind: "paths" })).toContain("kind")
+    expect(await rejected({ ...funnel, documentVersion: 0 })).toContain("documentVersion")
+    expect(await rejected({ ...funnel, documentVersion: 1.5 })).toContain("documentVersion")
+    for (const document of [[], "text", null]) {
+      // oxlint-disable-next-line eslint/no-await-in-loop -- one rejection at a time
+      expect(await rejected({ ...funnel, document })).toContain("document")
+    }
+    expect(await rejected({ ...funnel, document: { blob: "x".repeat(32_768) } })).toContain(
+      "document",
+    )
+    const saved = await create(funnel)
+    const missing = await send(`/analyses/${saved.id}`, "PUT", funnel)
+    expect(await codeOf(missing)).toBe("invalid_analysis")
+    expect(await codeOf(await call(`/analyses/${saved.id}`, { method: "DELETE" }))).toBe(
+      "invalid_analysis",
+    )
+  })
+
+  it("refuses an analysis beyond the account's limit", async () => {
+    fake = createFakeHandler({ analysisLimit: 2 })
+    await create(funnel)
+    await create(funnel)
+    expect(await codeOf(await send("/analyses", "POST", funnel), 409)).toBe("analysis_limit")
+  })
+
+  it("requires a service token", async () => {
+    expect(await codeOf(await call("/analyses", { token: null }), 401)).toBe("unauthorized")
+    expect(await codeOf(await call("/analyses", { token: "ksk_w_key" }), 403)).toBe("forbidden")
+  })
+
+  it("answers 404 for the whole resource after /__fake/absent, until a reset", async () => {
+    const saved = await create(funnel)
+    await send("/__fake/absent", "POST", { routes: ["/analyses"] })
+    expect(await codeOf(await call("/analyses"), 404)).toBe("not_found")
+    expect(await codeOf(await call(`/analyses/${saved.id}`), 404)).toBe("not_found")
+    expect(await codeOf(await send("/analyses", "POST", funnel), 404)).toBe("not_found")
+    expect((await call("/metric-definitions")).status).toBe(200)
+    await call("/__fake/reset", { method: "POST" })
+    expect((await call("/analyses")).status).toBe(200)
   })
 })

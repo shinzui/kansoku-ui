@@ -10,6 +10,12 @@ provenance:
     model: "claude-opus-5-5"
     harness: "claude-code"
     at: 2026-11-12T23:41:10Z
+  revisions:
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-13T04:57:10Z
+      mode: "implement"
+      note: "Registry and progress kept current while implementing EP-33, EP-34 and EP-35"
 ---
 
 # Build the Insights library of saved analyses
@@ -96,7 +102,7 @@ service token selects the account) is why saved analyses are per connection.
 
 | # | Title | Path | Hard Deps | Soft Deps | Status |
 |---|-------|------|-----------|-----------|--------|
-| 33 | Store saved analyses through the server boundary and open them as tabs | [docs/plans/33-store-saved-analyses-through-the-server-boundary-and-open-them-as-tabs.md](../plans/33-store-saved-analyses-through-the-server-boundary-and-open-them-as-tabs.md) | None (M4: external IR-19) | None | Not Started |
+| 33 | Store saved analyses through the server boundary and open them as tabs | [docs/plans/33-store-saved-analyses-through-the-server-boundary-and-open-them-as-tabs.md](../plans/33-store-saved-analyses-through-the-server-boundary-and-open-them-as-tabs.md) | None (M4: external IR-19) | None | In Progress |
 | 34 | Build the Insights library page | [docs/plans/34-build-the-insights-library-page.md](../plans/34-build-the-insights-library-page.md) | EP-33 M1–M3 | None | Not Started |
 | 35 | Save and update analyses from the analysis tabs | [docs/plans/35-save-and-update-analyses-from-the-analysis-tabs.md](../plans/35-save-and-update-analyses-from-the-analysis-tabs.md) | EP-33 M1–M3 | EP-34 | Not Started |
 

@@ -11,6 +11,12 @@ provenance:
     model: "claude-opus-5-5"
     harness: "claude-code"
     at: 2026-11-12T23:42:46Z
+  revisions:
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-13T04:57:10Z
+      mode: "implement"
+      note: "Implemented M1 to M3 against the fake; M4 gated on IR-19"
 ---
 
 # Store saved analyses through the server boundary and open them as tabs
@@ -47,9 +53,11 @@ provides.
 
 ## Progress
 
-- [ ] M1: The `analyses` resource exists in `@kansoku-ui/api` (wire schemas and client methods) and
+- [x] M1: The `analyses` resource exists in `@kansoku-ui/api` (wire schemas and client methods) and
   in the fake kansoku (validation, revisions, ordering, kind filter, limit, an "absent" control),
-  with unit and fake-server tests passing.
+  with unit and fake-server tests passing. Done 2026-11-12: `packages/api/src/wire/analysis.ts`,
+  `client.analyses`, `isAnalysesUnavailable`; the fake's `packages/testing/src/fake/analyses.ts`.
+  `bun run test` 816 passed; the client and fake suites cover every case listed under M1.
 - [ ] M2: The saved-analysis document codec encodes and decodes metric, funnel and retention tabs,
   with relative and fixed ranges, and rejects what it cannot read; unit tests pass.
 - [ ] M3: Server functions, query and mutation helpers, linked tabs and the `/insights/$id` route
@@ -61,7 +69,9 @@ provides.
 
 ## Surprises & Discoveries
 
-(None yet.)
+- A 204 response cannot be built with an empty-string body (`new Response("", { status: 204 })`
+  throws), so the client test stub passes `null` for 204. The fake answers a delete with 204 and
+  no body, as IR-19 proposes; the client's `deleteResource` accepts any 2xx.
 
 
 ## Decision Log
@@ -72,6 +82,16 @@ provides.
   `packages/api/src/client.ts` and the fake. M4 reconciles them with what kansoku delivers.
   Rationale: the library can be built and tested now without waiting for kansoku, and a shape
   change later touches three files.
+  Date: 2026-11-12
+
+- Decision: The collection marker is a `resource` field on `KansokuError`, set by the client's
+  `analyses.list` and `analyses.create` (both on `/analyses`) and carried through `toJSON` and
+  `fromJSON`, so `isAnalysesUnavailable` works in the browser after the server-function boundary.
+  The fake keeps analyses in their own `AnalysisLibrary` with its own ID range
+  (`00000000-0000-4000-a000-…`) and orders pages by a write sequence, so two writes in the same
+  second still list newest first.
+  Rationale: a failed save must be able to say "unavailable" as well as a failed list; the fake's
+  timestamps have one-second resolution.
   Date: 2026-11-12
 
 - Decision: `/insights/$id` belongs to this plan, not to the library page plan.

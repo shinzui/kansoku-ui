@@ -6,6 +6,12 @@ import type { MetricQuery, MetricQueryOf, MetricRoute } from "./query/model"
 import { METRIC_ROUTES, routePath } from "./query/model"
 import type { DateRange } from "./query/presets"
 import { toWireParams } from "./query/wire"
+import {
+  type AnalysisInput,
+  type AnalysisKind,
+  type SavedAnalysis,
+  savedAnalysis as savedAnalysisSchema,
+} from "./wire/analysis"
 import { schemaCatalog as schemaCatalogSchema } from "./wire/catalog"
 import type { SchemaCatalog } from "./wire/catalog"
 import {
@@ -56,6 +62,7 @@ export interface HealthProbe {
   health: Health
 }
 
+const analysisPage = connectionOf(savedAnalysisSchema)
 const cohortPage = connectionOf(cohortSchema)
 const savedMetricPage = connectionOf(savedMetricSchema)
 const memberPage = connectionOf(z.string())
@@ -158,6 +165,25 @@ export function userEventsParams(input: UserEventsInput & PageArgs): URLSearchPa
   return appendPage(params, input)
 }
 
+/** `/analyses`' parameters: the page, and an optional kind filter. */
+export function analysisListParams(page?: PageArgs, filter: { kind?: AnalysisKind } = {}) {
+  const params = pageParams(page)
+  setOptional(params, "kind", filter.kind)
+  return params
+}
+
+/** An analysis ID is server-assigned, but is still one path segment. */
+const analysisPath = (id: string) => `/analyses/${encodeURIComponent(id)}`
+
+/** Marks a failure of the collection route, so `isAnalysesUnavailable` can recognise it. */
+async function onAnalysesCollection<Data>(run: () => Promise<Data>): Promise<Data> {
+  try {
+    return await run()
+  } catch (error) {
+    throw error instanceof KansokuError ? error.onCollection("analyses") : error
+  }
+}
+
 /** A user ID is literal text that may hold `/`, `@` or `:`; it is one path segment. */
 const userPath = (userId: string) => `/users/${encodeURIComponent(userId)}`
 
@@ -217,9 +243,9 @@ export function createKansokuClient({
     return parsed.data
   }
 
-  /** A delete answers 200 with a boolean; only the status matters. */
-  async function deleteResource(path: string): Promise<void> {
-    const { status, contentType, text } = await send("DELETE", path)
+  /** A delete answers 200 with a boolean (or 204); only the status matters. */
+  async function deleteResource(path: string, params?: URLSearchParams): Promise<void> {
+    const { status, contentType, text } = await send("DELETE", path, params)
     if (status < 200 || status >= 300) throw failureFrom(status, contentType, text)
   }
 
@@ -271,6 +297,30 @@ export function createKansokuClient({
       update: (id: string, definition: CustomDefinition): Promise<SavedMetric> =>
         request(savedMetricSchema, "PUT", `/metric-definitions/${id}`, undefined, definition),
       delete: (id: string): Promise<void> => deleteResource(`/metric-definitions/${id}`),
+    },
+    /**
+     * Saved analyses (kansoku's IR-19). The collection calls mark their failures with
+     * `resource: "analyses"`; replace and delete send the revision last read and fail with 409
+     * `revision_conflict` when it is stale.
+     */
+    analyses: {
+      list: (
+        page?: PageArgs,
+        filter: { kind?: AnalysisKind } = {},
+      ): Promise<RelayConnection<SavedAnalysis>> =>
+        onAnalysesCollection(() =>
+          request(analysisPage, "GET", "/analyses", analysisListParams(page, filter)),
+        ),
+      get: (id: string): Promise<SavedAnalysis> =>
+        request(savedAnalysisSchema, "GET", analysisPath(id)),
+      create: (input: AnalysisInput): Promise<SavedAnalysis> =>
+        onAnalysesCollection(() =>
+          request(savedAnalysisSchema, "POST", "/analyses", undefined, input),
+        ),
+      replace: (id: string, input: AnalysisInput, revision: string): Promise<SavedAnalysis> =>
+        request(savedAnalysisSchema, "PUT", analysisPath(id), undefined, { ...input, revision }),
+      delete: (id: string, revision: string): Promise<void> =>
+        deleteResource(analysisPath(id), new URLSearchParams({ revision })),
     },
     users: {
       list: (input: UserDirectoryInput & PageArgs = {}): Promise<RelayConnection<UserSummary>> =>

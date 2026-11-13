@@ -2,7 +2,7 @@ import { parseDate } from "@internationalized/date"
 import { describe, expect, it } from "vitest"
 
 import { createKansokuClient } from "./client"
-import { KansokuError } from "./errors"
+import { isAnalysesUnavailable, KansokuError } from "./errors"
 import metricResult from "./wire/__fixtures__/metric-result.json"
 import problem from "./wire/__fixtures__/problem.json"
 import relayPage from "./wire/__fixtures__/relay-page.json"
@@ -27,7 +27,8 @@ function stubbed(status: number, contentType: string, body: string) {
       headers: init?.headers as Record<string, string>,
       ...(typeof init?.body === "string" ? { body: init.body } : {}),
     })
-    return new Response(body, { status, headers: { "content-type": contentType } })
+    const payload = status === 204 ? null : body
+    return new Response(payload, { status, headers: { "content-type": contentType } })
   }) as typeof globalThis.fetch
   const client = createKansokuClient({ baseUrl: "http://k.test/", token: "ksk_s_t", fetch })
   return { client, requests }
@@ -254,6 +255,84 @@ describe("createKansokuClient", () => {
     const { client, requests } = stubbed(200, "application/json", "true")
     await expect(client.definitions.delete("id")).resolves.toBeUndefined()
     expect(requests[0]?.method).toBe("DELETE")
+  })
+})
+
+describe("saved analyses", () => {
+  const saved = {
+    id: "a1",
+    name: "Visit to signup",
+    description: null,
+    kind: "funnel",
+    documentVersion: 1,
+    document: { tab: "funnel" },
+    revision: "3",
+    createdAt: "2026-11-12T00:00:00Z",
+    updatedAt: "2026-11-12T00:00:00Z",
+  }
+  const input = {
+    name: "Visit to signup",
+    kind: "funnel" as const,
+    documentVersion: 1,
+    document: { tab: "funnel" },
+  }
+  const notFound = JSON.stringify({
+    type: "about:blank",
+    title: "Not Found",
+    status: 404,
+    detail: "no route /analyses",
+    code: "not_found",
+    retryable: false,
+  })
+
+  it("lists with the page and the kind filter", async () => {
+    const page = { edges: [{ node: saved, cursor: "c1" }], pageInfo: relayPage.pageInfo }
+    const { client, requests } = stubbed(200, "application/json", JSON.stringify(page))
+    const result = await client.analyses.list({ first: 100, after: "c0" }, { kind: "funnel" })
+    expect(result.edges[0]?.node.revision).toBe("3")
+    expect(requests[0]?.url).toBe("http://k.test/analyses?first=100&after=c0&kind=funnel")
+  })
+
+  it("creates, replaces with the revision in the body, and deletes with it as a parameter", async () => {
+    const { client, requests } = stubbed(200, "application/json", JSON.stringify(saved))
+    await client.analyses.create(input)
+    await client.analyses.replace("a/1", input, "3")
+    await client.analyses.get("a1")
+    expect(requests.map((request) => `${request.method} ${request.url}`)).toEqual([
+      "POST http://k.test/analyses",
+      "PUT http://k.test/analyses/a%2F1",
+      "GET http://k.test/analyses/a1",
+    ])
+    expect(JSON.parse(requests[0]?.body ?? "")).toEqual(input)
+    expect(JSON.parse(requests[1]?.body ?? "")).toEqual({ ...input, revision: "3" })
+
+    const deleting = stubbed(204, "", "")
+    await expect(deleting.client.analyses.delete("a1", "3")).resolves.toBeUndefined()
+    expect(deleting.requests[0]?.method).toBe("DELETE")
+    expect(deleting.requests[0]?.url).toBe("http://k.test/analyses/a1?revision=3")
+  })
+
+  it("tells a kansoku without the resource from a deleted analysis", async () => {
+    const { client } = stubbed(404, "application/problem+json", notFound)
+    const listed = await failure(() => client.analyses.list())
+    expect(listed.resource).toBe("analyses")
+    expect(isAnalysesUnavailable(listed)).toBe(true)
+    expect(isAnalysesUnavailable(await failure(() => client.analyses.create(input)))).toBe(true)
+    expect(isAnalysesUnavailable(await failure(() => client.analyses.get("a1")))).toBe(false)
+
+    const unsupported = stubbed(405, "text/plain", "Method Not Allowed")
+    expect(isAnalysesUnavailable(await failure(() => unsupported.client.analyses.list()))).toBe(
+      true,
+    )
+    const conflict = stubbed(409, "application/problem+json", notFound.replace("404", "409"))
+    expect(isAnalysesUnavailable(await failure(() => conflict.client.analyses.list()))).toBe(false)
+  })
+
+  it("keeps the collection marker across the server-function boundary", async () => {
+    const { client } = stubbed(404, "application/problem+json", notFound)
+    const error = await failure(() => client.analyses.list())
+    const copy = KansokuError.fromJSON(JSON.parse(JSON.stringify(error)))
+    expect(isAnalysesUnavailable(copy)).toBe(true)
   })
 })
 

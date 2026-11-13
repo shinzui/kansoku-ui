@@ -2,6 +2,7 @@ import { createServer } from "node:http"
 
 import { METRIC_ROUTES, type MetricRoute } from "@kansoku-ui/api"
 
+import { AnalysisLibrary } from "./analyses"
 import { answerMetric } from "./metrics"
 import { badRequest, json, Problem, RelayFault } from "./problems"
 import { parseQuery, referencedCohorts } from "./query"
@@ -70,6 +71,7 @@ async function bodyOf(request: Request): Promise<unknown> {
 }
 
 const ALLOWED_METHODS: readonly [string, readonly string[]][] = [
+  ["/analyses/{id}", ["GET", "PUT", "DELETE"]],
   ["/cohorts/{id}/members", ["GET", "PUT"]],
   ["/cohorts/{id}/size", ["GET"]],
   ["/cohorts/{id}", ["GET", "PUT", "DELETE"]],
@@ -124,9 +126,19 @@ export function createFakeHandler(
     unready?: boolean
     now?: () => Date
     failing?: readonly string[]
+    /** How many saved analyses the account holds (kansoku's IR-19 allows 1,000). */
+    analysisLimit?: number
   } = {},
 ): FakeHandler {
   const store = new Store({ now: options.now })
+  const analyses = new AnalysisLibrary({ now: options.now, limit: options.analysisLimit })
+  /**
+   * Path prefixes that answer 404 as a kansoku without the resource does, set by
+   * `POST /__fake/absent` (for example `{"routes":["/analyses"]}`).
+   */
+  const absent = new Set<string>()
+  const isAbsent = (pathname: string) =>
+    [...absent].some((route) => pathname === route || pathname.startsWith(`${route}/`))
   const clock = options.now ?? (() => new Date())
   const log: LoggedRequest[] = []
   let ready = !options.unready
@@ -197,6 +209,13 @@ export function createFakeHandler(
       if (method === "POST") return bodyOf(request).then((body) => json(store.createCohort(body)))
       throw new Problem(405, "method_not_allowed", `${method} ${pathname}`)
     }
+    if (pathname === "/analyses") {
+      if (method === "GET") return json(analyses.list(searchParams))
+      if (method === "POST") {
+        return bodyOf(request).then((body) => json(analyses.create(body), 201))
+      }
+      throw new Problem(405, "method_not_allowed", `${method} ${pathname}`)
+    }
     if (pathname === "/metric-definitions") {
       if (method === "GET") return json(store.listDefinitions(searchParams))
       if (method === "POST") {
@@ -223,6 +242,13 @@ export function createFakeHandler(
   ): Promise<Response> | Response {
     const { method } = request
     switch (pattern) {
+      case "/analyses/{id}":
+        if (method === "GET") return json(analyses.get(id))
+        if (method === "PUT") {
+          return bodyOf(request).then((body) => json(analyses.replace(id, body)))
+        }
+        analyses.delete(id, params)
+        return new Response(null, { status: 204 })
       case "/cohorts/{id}/members": {
         if (method === "PUT") {
           return bodyOf(request).then((body) => json(store.replaceMembers(id, body)))
@@ -262,10 +288,21 @@ export function createFakeHandler(
     if (pathname === "/__fake/reset" && method === "POST") {
       log.length = 0
       store.reset()
+      analyses.clear()
       failing.clear()
+      absent.clear()
       ready = !options.unready
       return json({ reset: true })
     }
+    if (pathname === "/__fake/absent" && method === "POST") {
+      const body = (await bodyOf(request)) as { routes?: unknown }
+      absent.clear()
+      if (Array.isArray(body.routes)) {
+        for (const route of body.routes) absent.add(String(route))
+      }
+      return json({ absent: [...absent] })
+    }
+    if (isAbsent(pathname)) throw new Problem(404, "not_found", `no route ${pathname}`)
     if (pathname === "/__fake/fail" && method === "POST") {
       const body = (await bodyOf(request)) as { routes?: unknown }
       failing.clear()
@@ -317,6 +354,7 @@ export function createFakeHandler(
     }
 
     const known =
+      pathname === "/analyses" ||
       pathname === "/cohorts" ||
       pathname === "/metric-definitions" ||
       ALLOWED_METHODS.some(([pattern]) => matchId(pattern, pathname) !== null)
@@ -333,6 +371,8 @@ export function createFakeHandler(
     reset: () => {
       log.length = 0
       store.reset()
+      analyses.clear()
+      absent.clear()
       ready = !options.unready
     },
     fetch: async (request) => {
