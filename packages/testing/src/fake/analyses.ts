@@ -3,6 +3,7 @@ import {
   ANALYSIS_PROBLEMS,
   type AnalysisInput,
   analysisKind,
+  type JsonObject,
   type SavedAnalysis,
 } from "@kansoku-ui/api"
 
@@ -52,7 +53,8 @@ export function validateAnalysisInput(body: unknown): AnalysisInput {
     description: description == null || description === "" ? null : description,
     kind: parsedKind.data,
     documentVersion,
-    document,
+    // It arrived as JSON, so it is JSON.
+    document: document as JsonObject,
   }
 }
 

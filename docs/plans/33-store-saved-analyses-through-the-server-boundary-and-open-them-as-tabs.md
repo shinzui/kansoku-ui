@@ -63,8 +63,11 @@ provides.
   2026-11-12: `apps/web/src/features/insights/document.ts`; `document.test.ts` 12 passed.
   `presetIdOf` moved to `packages/api/src/query/presets.ts` (with `rangePreset`); the Explorer's
   date-range control delegates to it.
-- [ ] M3: Server functions, query and mutation helpers, linked tabs and the `/insights/$id` route
+- [x] M3: Server functions, query and mutation helpers, linked tabs and the `/insights/$id` route
   work end to end against the fake: a Playwright test seeds an analysis and lands on its tab.
+  Done 2026-11-12: `apps/web/e2e/insights/open.spec.ts` 4 passed (lands on the linked funnel tab,
+  a second visit focuses it, not found, unavailable, newer document); store link tests in
+  `apps/web/src/shell/tabs/store.test.ts`. A placeholder `/insights` route stands until plan 34.
 - [ ] M4 (gated on kansoku's IR-19 being delivered): the wire schemas and client match the
   delivered kansoku resource, fixtures are recorded from a real kansoku, and the real-session
   test creates, reopens, replaces and deletes an analysis.
@@ -102,6 +105,31 @@ provides.
   (`{ ok: true, kind, documentVersion, document }` or `{ ok: false, reason }`).
   Rationale: real dates satisfy any date refinement a schema has, and callers (save dialog,
   starters, previews) all need the reason text rather than an exception.
+  Date: 2026-11-12
+
+- Decision: The document is typed as a JSON object (`JsonValue`/`JsonObject`, with a recursive
+  `jsonValue` schema in `packages/api/src/wire/analysis.ts`) rather than
+  `Record<string, unknown>`.
+  Rationale: TanStack Start's server functions reject `unknown` as possibly unserializable, so the
+  server functions would not typecheck with it.
+  Date: 2026-11-12
+
+- Decision: A linked tab's baseline is the document re-encoded from the decoded state with the
+  saved range (`baselineOf` in `apps/web/src/features/insights/open.ts`), not the stored document
+  verbatim.
+  Rationale: a document written by another client, or one with defaults omitted (for example no
+  `filters`), would otherwise read as changed the moment it opens.
+  Date: 2026-11-12
+
+- Decision: On a 404 from `get`, `/insights/$id` asks the collection for one row, and shows
+  "not available" when that says the resource is missing; otherwise "no longer exists".
+  Rationale: `GET /analyses/{id}` answers 404 both for a deleted analysis and on a kansoku without
+  the resource; only the collection can tell them apart.
+  Date: 2026-11-12
+
+- Decision: A minimal `/insights` index route ships with this plan so `links.insights()`
+  typechecks; plan 34 replaces its body with the library page.
+  Rationale: TanStack Router's typed links refuse a route that does not exist.
   Date: 2026-11-12
 
 - Decision: `/insights/$id` belongs to this plan, not to the library page plan.

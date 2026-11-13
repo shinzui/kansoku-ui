@@ -3,6 +3,7 @@ import {
   ANALYSIS_LIMITS,
   type AnalysisKind,
   isClosedDayRoute,
+  type JsonObject,
   type MetricRoute,
   presetIdOf,
   rangePreset,
@@ -59,7 +60,7 @@ const documentV1 = z.object({
 export type AnalysisDocumentV1 = {
   tab: SaveableTabKind
   range: AnalysisRange
-  state: Record<string, unknown>
+  state: JsonObject
 }
 
 /** What kansoku stores beside the name: the kind, the format version and the document. */
@@ -135,7 +136,8 @@ export function encodeAnalysis({
   const document: AnalysisDocumentV1 = {
     tab: tabKind as SaveableTabKind,
     range: "preset" in range ? { preset: range.preset } : { from: range.from, to: range.to },
-    state: withoutDates(parsed.data),
+    // Tab states are built from JSON-safe values (they round-trip through the URL and storage).
+    state: withoutDates(parsed.data) as JsonObject,
   }
   const bytes = documentBytes(document)
   if (bytes > ANALYSIS_LIMITS.document) {

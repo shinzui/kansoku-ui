@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react"
 
-import { getTabKind, type Tab } from "./registry"
+import { getTabKind, type Tab, type TabLink } from "./registry"
 
 export const TABS_STORAGE_KEY = "kansoku-ui.tabs.v1"
 
@@ -54,13 +54,32 @@ function isTab(value: unknown): value is Tab {
   )
 }
 
+function isLink(value: unknown): value is TabLink {
+  const link = value as Partial<TabLink> | null
+  return (
+    link?.type === "saved-analysis" &&
+    typeof link.connectionId === "string" &&
+    typeof link.analysisId === "string" &&
+    typeof link.revision === "string" &&
+    typeof link.name === "string" &&
+    typeof link.baseline === "string"
+  )
+}
+
+/** A stored tab with a malformed link keeps its analysis and loses the link. */
+function withValidLink(tab: Tab): Tab {
+  if (tab.link === undefined || isLink(tab.link)) return tab
+  const { link: _link, ...rest } = tab
+  return rest
+}
+
 /** Anything malformed is absent: the store never throws on what the browser kept. */
 function readStorage(): Pick<TabsSnapshot, "tabs" | "activeId" | "splitId"> {
   try {
     const raw = window.localStorage.getItem(TABS_STORAGE_KEY)
     if (raw) {
       const stored = JSON.parse(raw) as { tabs?: unknown; activeId?: unknown; splitId?: unknown }
-      const tabs = Array.isArray(stored.tabs) ? stored.tabs.filter(isTab) : []
+      const tabs = Array.isArray(stored.tabs) ? stored.tabs.filter(isTab).map(withValidLink) : []
       const known = (id: unknown) =>
         typeof id === "string" && tabs.some((tab) => tab.id === id) ? id : null
       return { tabs, activeId: known(stored.activeId), splitId: known(stored.splitId) }
@@ -171,8 +190,9 @@ export function duplicateTab(id: string): string | null {
   const index = snapshot.tabs.findIndex((tab) => tab.id === id)
   const original = snapshot.tabs[index]
   if (!original) return null
+  const { link: _link, ...unlinked } = original
   const copy: Tab = {
-    ...original,
+    ...unlinked,
     id: crypto.randomUUID(),
     title: `${original.title} copy`,
     state: structuredClone(original.state),
@@ -200,4 +220,34 @@ export function updateState(id: string, state: unknown): void {
     ...snapshot,
     tabs: snapshot.tabs.map((tab) => (tab.id === id ? { ...tab, state } : tab)),
   })
+}
+
+/** Links a tab to a saved analysis, replacing any earlier link. */
+export function linkTab(id: string, link: TabLink): void {
+  commit({
+    ...snapshot,
+    tabs: snapshot.tabs.map((tab) => (tab.id === id ? { ...tab, link } : tab)),
+  })
+}
+
+/** Makes a tab an ordinary unsaved tab again, keeping its state. */
+export function unlinkTab(id: string | null | undefined): void {
+  if (!id || !snapshot.tabs.some((tab) => tab.id === id && tab.link)) return
+  commit({
+    ...snapshot,
+    tabs: snapshot.tabs.map((tab) => {
+      if (tab.id !== id) return tab
+      const { link: _link, ...rest } = tab
+      return rest
+    }),
+  })
+}
+
+/** The open tab linked to this analysis on this connection, if any. */
+export function findLinkedTab(connectionId: string, analysisId: string): string | null {
+  const tab = snapshot.tabs.find(
+    (candidate) =>
+      candidate.link?.connectionId === connectionId && candidate.link.analysisId === analysisId,
+  )
+  return tab?.id ?? null
 }

@@ -22,6 +22,8 @@ import { Route as ShellEventsIndexRouteImport } from './routes/_shell/events/ind
 import { Route as ShellEventsNameRouteImport } from './routes/_shell/events/$name'
 import { Route as ShellExploreIndexRouteImport } from './routes/_shell/explore/index'
 import { Route as ShellExploreTabIdRouteImport } from './routes/_shell/explore/$tabId'
+import { Route as ShellInsightsIndexRouteImport } from './routes/_shell/insights/index'
+import { Route as ShellInsightsIdRouteImport } from './routes/_shell/insights/$id'
 import { Route as ShellReportsIndexRouteImport } from './routes/_shell/reports/index'
 import { Route as ShellReportsHealthRouteImport } from './routes/_shell/reports/health'
 import { Route as ShellReportsMarketingRouteImport } from './routes/_shell/reports/marketing'
@@ -96,6 +98,16 @@ const ShellExploreTabIdRoute = ShellExploreTabIdRouteImport.update({
   path: '/explore/$tabId',
   getParentRoute: () => ShellRoute,
 } as any)
+const ShellInsightsIndexRoute = ShellInsightsIndexRouteImport.update({
+  id: '/insights/',
+  path: '/insights/',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellInsightsIdRoute = ShellInsightsIdRouteImport.update({
+  id: '/insights/$id',
+  path: '/insights/$id',
+  getParentRoute: () => ShellRoute,
+} as any)
 const ShellReportsIndexRoute = ShellReportsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -152,6 +164,7 @@ export interface FileRoutesByFullPath {
   '/cohorts/$id': typeof ShellCohortsIdRoute
   '/events/$name': typeof ShellEventsNameRoute
   '/explore/$tabId': typeof ShellExploreTabIdRoute
+  '/insights/$id': typeof ShellInsightsIdRoute
   '/reports/health': typeof ShellReportsHealthRoute
   '/reports/marketing': typeof ShellReportsMarketingRoute
   '/reports/segment': typeof ShellReportsSegmentRoute
@@ -161,6 +174,7 @@ export interface FileRoutesByFullPath {
   '/cohorts/': typeof ShellCohortsIndexRoute
   '/events/': typeof ShellEventsIndexRoute
   '/explore/': typeof ShellExploreIndexRoute
+  '/insights/': typeof ShellInsightsIndexRoute
   '/reports/': typeof ShellReportsIndexRoute
   '/saved-metrics/': typeof ShellSavedMetricsIndexRoute
   '/users/': typeof ShellUsersIndexRoute
@@ -174,6 +188,7 @@ export interface FileRoutesByTo {
   '/cohorts/$id': typeof ShellCohortsIdRoute
   '/events/$name': typeof ShellEventsNameRoute
   '/explore/$tabId': typeof ShellExploreTabIdRoute
+  '/insights/$id': typeof ShellInsightsIdRoute
   '/reports/health': typeof ShellReportsHealthRoute
   '/reports/marketing': typeof ShellReportsMarketingRoute
   '/reports/segment': typeof ShellReportsSegmentRoute
@@ -183,6 +198,7 @@ export interface FileRoutesByTo {
   '/cohorts': typeof ShellCohortsIndexRoute
   '/events': typeof ShellEventsIndexRoute
   '/explore': typeof ShellExploreIndexRoute
+  '/insights': typeof ShellInsightsIndexRoute
   '/reports': typeof ShellReportsIndexRoute
   '/saved-metrics': typeof ShellSavedMetricsIndexRoute
   '/users': typeof ShellUsersIndexRoute
@@ -199,6 +215,7 @@ export interface FileRoutesById {
   '/_shell/cohorts/$id': typeof ShellCohortsIdRoute
   '/_shell/events/$name': typeof ShellEventsNameRoute
   '/_shell/explore/$tabId': typeof ShellExploreTabIdRoute
+  '/_shell/insights/$id': typeof ShellInsightsIdRoute
   '/_shell/reports/health': typeof ShellReportsHealthRoute
   '/_shell/reports/marketing': typeof ShellReportsMarketingRoute
   '/_shell/reports/segment': typeof ShellReportsSegmentRoute
@@ -208,6 +225,7 @@ export interface FileRoutesById {
   '/_shell/cohorts/': typeof ShellCohortsIndexRoute
   '/_shell/events/': typeof ShellEventsIndexRoute
   '/_shell/explore/': typeof ShellExploreIndexRoute
+  '/_shell/insights/': typeof ShellInsightsIndexRoute
   '/_shell/reports/': typeof ShellReportsIndexRoute
   '/_shell/saved-metrics/': typeof ShellSavedMetricsIndexRoute
   '/_shell/users/': typeof ShellUsersIndexRoute
@@ -224,6 +242,7 @@ export interface FileRouteTypes {
     | '/cohorts/$id'
     | '/events/$name'
     | '/explore/$tabId'
+    | '/insights/$id'
     | '/reports/health'
     | '/reports/marketing'
     | '/reports/segment'
@@ -233,6 +252,7 @@ export interface FileRouteTypes {
     | '/cohorts/'
     | '/events/'
     | '/explore/'
+    | '/insights/'
     | '/reports/'
     | '/saved-metrics/'
     | '/users/'
@@ -246,6 +266,7 @@ export interface FileRouteTypes {
     | '/cohorts/$id'
     | '/events/$name'
     | '/explore/$tabId'
+    | '/insights/$id'
     | '/reports/health'
     | '/reports/marketing'
     | '/reports/segment'
@@ -255,6 +276,7 @@ export interface FileRouteTypes {
     | '/cohorts'
     | '/events'
     | '/explore'
+    | '/insights'
     | '/reports'
     | '/saved-metrics'
     | '/users'
@@ -270,6 +292,7 @@ export interface FileRouteTypes {
     | '/_shell/cohorts/$id'
     | '/_shell/events/$name'
     | '/_shell/explore/$tabId'
+    | '/_shell/insights/$id'
     | '/_shell/reports/health'
     | '/_shell/reports/marketing'
     | '/_shell/reports/segment'
@@ -279,6 +302,7 @@ export interface FileRouteTypes {
     | '/_shell/cohorts/'
     | '/_shell/events/'
     | '/_shell/explore/'
+    | '/_shell/insights/'
     | '/_shell/reports/'
     | '/_shell/saved-metrics/'
     | '/_shell/users/'
@@ -384,6 +408,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShellExploreTabIdRouteImport
       parentRoute: typeof ShellRoute
     }
+    '/_shell/insights/': {
+      id: '/_shell/insights/'
+      path: '/insights'
+      fullPath: '/insights/'
+      preLoaderRoute: typeof ShellInsightsIndexRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/insights/$id': {
+      id: '/_shell/insights/$id'
+      path: '/insights/$id'
+      fullPath: '/insights/$id'
+      preLoaderRoute: typeof ShellInsightsIdRouteImport
+      parentRoute: typeof ShellRoute
+    }
     '/_shell/reports/': {
       id: '/_shell/reports/'
       path: '/'
@@ -475,12 +513,14 @@ interface ShellRouteChildren {
   ShellCohortsIdRoute: typeof ShellCohortsIdRoute
   ShellEventsNameRoute: typeof ShellEventsNameRoute
   ShellExploreTabIdRoute: typeof ShellExploreTabIdRoute
+  ShellInsightsIdRoute: typeof ShellInsightsIdRoute
   ShellSavedMetricsIdRoute: typeof ShellSavedMetricsIdRoute
   ShellSavedMetricsNewRoute: typeof ShellSavedMetricsNewRoute
   ShellUsersUserIdRoute: typeof ShellUsersUserIdRoute
   ShellCohortsIndexRoute: typeof ShellCohortsIndexRoute
   ShellEventsIndexRoute: typeof ShellEventsIndexRoute
   ShellExploreIndexRoute: typeof ShellExploreIndexRoute
+  ShellInsightsIndexRoute: typeof ShellInsightsIndexRoute
   ShellSavedMetricsIndexRoute: typeof ShellSavedMetricsIndexRoute
   ShellUsersIndexRoute: typeof ShellUsersIndexRoute
 }
@@ -492,12 +532,14 @@ const ShellRouteChildren: ShellRouteChildren = {
   ShellCohortsIdRoute: ShellCohortsIdRoute,
   ShellEventsNameRoute: ShellEventsNameRoute,
   ShellExploreTabIdRoute: ShellExploreTabIdRoute,
+  ShellInsightsIdRoute: ShellInsightsIdRoute,
   ShellSavedMetricsIdRoute: ShellSavedMetricsIdRoute,
   ShellSavedMetricsNewRoute: ShellSavedMetricsNewRoute,
   ShellUsersUserIdRoute: ShellUsersUserIdRoute,
   ShellCohortsIndexRoute: ShellCohortsIndexRoute,
   ShellEventsIndexRoute: ShellEventsIndexRoute,
   ShellExploreIndexRoute: ShellExploreIndexRoute,
+  ShellInsightsIndexRoute: ShellInsightsIndexRoute,
   ShellSavedMetricsIndexRoute: ShellSavedMetricsIndexRoute,
   ShellUsersIndexRoute: ShellUsersIndexRoute,
 }

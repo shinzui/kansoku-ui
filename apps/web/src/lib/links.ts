@@ -33,6 +33,10 @@ export const links = {
     tabId === undefined
       ? ({ to: "/explore" } as const)
       : ({ to: "/explore/$tabId", params: { tabId } } as const),
+  /** The Insights library of saved analyses. */
+  insights: () => ({ to: "/insights" }) as const,
+  /** One saved analysis: opening it makes a linked Explorer tab. The link people share. */
+  insight: (id: string) => ({ to: "/insights/$id", params: { id } }) as const,
   /** The Users directory; `search` carries the period, trait filters and table state. */
   users: (search?: UsersSearch) => ({ to: "/users", search: search ?? {} }) as const,
   /** One identified user's profile; `search` carries the history's filters and page. */

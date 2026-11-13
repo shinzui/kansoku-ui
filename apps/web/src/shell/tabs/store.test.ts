@@ -9,7 +9,9 @@ import {
   closeOthers,
   closeTab,
   duplicateTab,
+  findLinkedTab,
   hydrateTabs,
+  linkTab,
   moveTab,
   openTab,
   readTabs,
@@ -18,6 +20,7 @@ import {
   setActive,
   setSplit,
   TABS_STORAGE_KEY,
+  unlinkTab,
   updateState,
 } from "./store"
 
@@ -147,5 +150,61 @@ describe("tab store", () => {
     closeOthers(first)
     expect(readTabs().tabs.map((tab) => tab.id)).toEqual([first])
     expect(readTabs().activeId).toBe(first)
+  })
+})
+
+describe("saved-analysis links", () => {
+  const link = {
+    type: "saved-analysis" as const,
+    connectionId: "default",
+    analysisId: "a1",
+    revision: "1",
+    name: "Signups",
+    baseline: "{}",
+  }
+
+  it("links, finds, keeps across a reload, and unlinks without losing state", () => {
+    const id = openTab("note", { note: "kept" }, "Signups")
+    linkTab(id, link)
+    expect(findLinkedTab("default", "a1")).toBe(id)
+    expect(findLinkedTab("other", "a1")).toBeNull()
+    resetTabsForTests()
+    hydrateTabs()
+    expect(readTabs().tabs[0]?.link).toEqual(link)
+    unlinkTab(id)
+    expect(readTabs().tabs[0]?.link).toBeUndefined()
+    expect(readTabs().tabs[0]?.state).toEqual({ note: "kept" })
+    expect(findLinkedTab("default", "a1")).toBeNull()
+  })
+
+  it("never copies a link into a duplicate", () => {
+    const id = openTab("note", { note: "kept" }, "Signups")
+    linkTab(id, link)
+    const copy = duplicateTab(id)
+    expect(readTabs().tabs.find((tab) => tab.id === copy)?.link).toBeUndefined()
+    expect(findLinkedTab("default", "a1")).toBe(id)
+  })
+
+  it("keeps a stored tab whose link is malformed, dropping the link", () => {
+    window.localStorage.setItem(
+      TABS_STORAGE_KEY,
+      JSON.stringify({
+        tabs: [
+          {
+            id: "t1",
+            kind: "note",
+            title: "Old",
+            state: { note: "" },
+            createdAt: "2026-11-12T00:00:00Z",
+            link: { type: "saved-analysis", analysisId: 7 },
+          },
+        ],
+        activeId: "t1",
+      }),
+    )
+    resetTabsForTests()
+    hydrateTabs()
+    expect(readTabs().tabs).toHaveLength(1)
+    expect(readTabs().tabs[0]).not.toHaveProperty("link")
   })
 })

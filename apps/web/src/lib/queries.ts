@@ -1,9 +1,12 @@
 import {
+  type AnalysisInput,
+  type AnalysisKind,
   type CohortDefinition,
   type CustomDefinition,
   KansokuError,
   type MetricQuery,
   normalizeQuery,
+  type SavedAnalysis,
   type SavedMetric,
   toSearch,
   type UserDirectoryInput,
@@ -12,10 +15,13 @@ import {
 import { type QueryClient, queryOptions, useMutation, useQueryClient } from "@tanstack/react-query"
 
 import {
+  createAnalysis,
   createCohort,
   createDefinition,
+  deleteAnalysis,
   deleteCohort,
   deleteDefinition,
+  getAnalysis,
   getCohort,
   getCohortSize,
   getDefinition,
@@ -23,6 +29,7 @@ import {
   getSchemaCatalog,
   getUser,
   getUserCounts,
+  listAnalyses,
   listCohortMembers,
   listCohorts,
   listConnections,
@@ -30,6 +37,7 @@ import {
   listUserEvents,
   listUsers,
   type PageInput,
+  replaceAnalysis,
   replaceCohortMembers,
   runMetric,
   updateCohort,
@@ -44,6 +52,8 @@ export const connectionKey = (connectionId: string) => ["kansoku", connectionId]
 /** Permanent problems are guidance, not something to retry (kansoku ADR-9). */
 export function shouldRetry(failureCount: number, error: unknown): boolean {
   if (error instanceof KansokuError && !error.retryable) return false
+  // A missing resource, a missing route and a stale revision answer the same way every time.
+  if (error instanceof KansokuError && [404, 405, 409].includes(error.status)) return false
   return failureCount < 2
 }
 
@@ -133,6 +143,52 @@ export const definitionQuery = (connectionId: string, id: string) =>
   queryOptions({
     queryKey: [...connectionKey(connectionId), "definitions", "detail", id],
     queryFn: async () => unwrap(await getDefinition({ data: { connectionId, id } })),
+  })
+
+/** Every analyses key of a connection starts here; each analyses mutation invalidates it. */
+export const analysesKey = (connectionId: string) =>
+  [...connectionKey(connectionId), "analyses"] as const
+
+export const analysesQuery = (connectionId: string, page: PageInput = {}, kind?: AnalysisKind) =>
+  queryOptions({
+    queryKey: [...analysesKey(connectionId), "list", page, kind ?? null],
+    queryFn: async () =>
+      unwrap(
+        await listAnalyses({
+          data: { connectionId, page, ...(kind === undefined ? {} : { kind }) },
+        }),
+      ),
+  })
+
+/** kansoku's largest page, and how many pages `allAnalysesQuery` follows (IR-19's 1,000 limit). */
+export const ANALYSES_PAGE_SIZE = 100
+export const MAX_ANALYSIS_PAGES = 10
+
+/** The whole library, most recently updated first. */
+export const allAnalysesQuery = (connectionId: string) =>
+  queryOptions({
+    queryKey: [...analysesKey(connectionId), "all"],
+    queryFn: async (): Promise<SavedAnalysis[]> => {
+      const all: SavedAnalysis[] = []
+      let after: string | undefined
+      for (let index = 0; index < MAX_ANALYSIS_PAGES; index += 1) {
+        const page: PageInput =
+          after === undefined ? { first: ANALYSES_PAGE_SIZE } : { first: ANALYSES_PAGE_SIZE, after }
+        // oxlint-disable-next-line eslint/no-await-in-loop -- each page needs the previous cursor
+        const result = unwrap(await listAnalyses({ data: { connectionId, page } }))
+        all.push(...result.edges.map((edge) => edge.node))
+        if (!result.pageInfo.hasNextPage || !result.pageInfo.endCursor) break
+        after = result.pageInfo.endCursor
+      }
+      return all
+    },
+    staleTime: 30_000,
+  })
+
+export const analysisQuery = (connectionId: string, id: string) =>
+  queryOptions({
+    queryKey: [...analysesKey(connectionId), "detail", id],
+    queryFn: async () => unwrap(await getAnalysis({ data: { connectionId, id } })),
   })
 
 /** One directory page; the input is kansoku's `/users` selection (EP-29). */
@@ -260,4 +316,34 @@ export const useUpdateDefinition = (connectionId: string) =>
 export const useDeleteDefinition = (connectionId: string) =>
   useDefinitionMutation(connectionId, async (id: string) =>
     unwrap(await deleteDefinition({ data: { connectionId, id } })),
+  )
+
+function useAnalysisMutation<Variables, Result>(
+  connectionId: string,
+  mutationFn: (variables: Variables) => Promise<Result>,
+) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn,
+    // A conflict or a deletion also means the cached list is stale.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: analysesKey(connectionId) }),
+  })
+}
+
+export const useCreateAnalysis = (connectionId: string) =>
+  useAnalysisMutation(connectionId, async (input: AnalysisInput) =>
+    unwrap(await createAnalysis({ data: { connectionId, input } })),
+  )
+
+/** Replaces an analysis; `revision` is the one last read, and a stale one fails with 409. */
+export const useReplaceAnalysis = (connectionId: string) =>
+  useAnalysisMutation(
+    connectionId,
+    async ({ id, input, revision }: { id: string; input: AnalysisInput; revision: string }) =>
+      unwrap(await replaceAnalysis({ data: { connectionId, id, input, revision } })),
+  )
+
+export const useDeleteAnalysis = (connectionId: string) =>
+  useAnalysisMutation(connectionId, async ({ id, revision }: { id: string; revision: string }) =>
+    unwrap(await deleteAnalysis({ data: { connectionId, id, revision } })),
   )

@@ -16,6 +16,28 @@ export const ANALYSIS_LIMITS = {
   count: 1000,
 } as const
 
+/** Any JSON value; a document is stored and returned as an equal JSON value. */
+export type JsonValue =
+  | string
+  | number
+  | boolean
+  | null
+  | JsonValue[]
+  | { [key: string]: JsonValue }
+export type JsonObject = { [key: string]: JsonValue }
+
+export const jsonValue: z.ZodType<JsonValue> = z.lazy(() =>
+  z.union([
+    z.string(),
+    z.number(),
+    z.boolean(),
+    z.null(),
+    z.array(jsonValue),
+    z.record(z.string(), jsonValue),
+  ]),
+)
+export const jsonObject: z.ZodType<JsonObject> = z.record(z.string(), jsonValue)
+
 /** The closed set of kinds; trends open as the Explorer's metric tabs. */
 export const analysisKind = z.enum(["trends", "funnel", "retention"])
 export type AnalysisKind = z.infer<typeof analysisKind>
@@ -26,7 +48,7 @@ export const analysisInput = z.object({
   description: z.string().nullish(),
   kind: analysisKind,
   documentVersion: z.number().int().positive(),
-  document: z.record(z.string(), z.unknown()),
+  document: jsonObject,
 })
 export type AnalysisInput = z.infer<typeof analysisInput>
 

@@ -2,12 +2,31 @@ import type { LucideIcon } from "lucide-react"
 import type { ComponentType } from "react"
 import type { z } from "zod"
 
+/**
+ * A tab opened from, or saved to, a saved analysis on one connection (ADR-14). The shell only
+ * stores it; the insights feature decides what it means.
+ */
+export interface SavedAnalysisLink {
+  type: "saved-analysis"
+  connectionId: string
+  analysisId: string
+  /** The revision last read or written; a save of changes sends it. */
+  revision: string
+  name: string
+  /** `canonicalDocument` of the analysis as last opened or saved: the baseline for "changed". */
+  baseline: string
+}
+
+export type TabLink = SavedAnalysisLink
+
 export interface Tab<State = unknown> {
   id: string
   kind: string
   title: string
   state: State
   createdAt: string
+  /** Absent for an ordinary tab; copies of a tab never carry one. */
+  link?: TabLink
 }
 
 export interface TabKindProps<State> {

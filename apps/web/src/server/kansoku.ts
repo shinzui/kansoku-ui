@@ -1,5 +1,7 @@
 import { parseDate } from "@internationalized/date"
 import {
+  analysisInput,
+  analysisKind,
   CONVERSION_EVENT_NAME,
   customDefinition,
   fromSearch,
@@ -179,6 +181,40 @@ export const updateDefinition = createServerFn({ method: "POST" })
 export const deleteDefinition = createServerFn({ method: "POST" })
   .validator(withId)
   .handler(({ data }) => attempt(() => clientFor(data.connectionId).definitions.delete(data.id)))
+
+/** Saved analyses (kansoku's IR-19, ADR-14): the library behind `/insights`. */
+export const listAnalyses = createServerFn({ method: "GET" })
+  .validator(withPage.extend({ kind: analysisKind.optional() }))
+  .handler(({ data }) =>
+    attempt(() =>
+      clientFor(data.connectionId).analyses.list(
+        data.page,
+        data.kind === undefined ? {} : { kind: data.kind },
+      ),
+    ),
+  )
+
+export const getAnalysis = createServerFn({ method: "GET" })
+  .validator(withId)
+  .handler(({ data }) => attempt(() => clientFor(data.connectionId).analyses.get(data.id)))
+
+export const createAnalysis = createServerFn({ method: "POST" })
+  .validator(withConnection.extend({ input: analysisInput }))
+  .handler(({ data }) => attempt(() => clientFor(data.connectionId).analyses.create(data.input)))
+
+export const replaceAnalysis = createServerFn({ method: "POST" })
+  .validator(withId.extend({ input: analysisInput, revision: z.string().min(1) }))
+  .handler(({ data }) =>
+    attempt(() =>
+      clientFor(data.connectionId).analyses.replace(data.id, data.input, data.revision),
+    ),
+  )
+
+export const deleteAnalysis = createServerFn({ method: "POST" })
+  .validator(withId.extend({ revision: z.string().min(1) }))
+  .handler(({ data }) =>
+    attempt(() => clientFor(data.connectionId).analyses.delete(data.id, data.revision)),
+  )
 
 export const getSchemaCatalog = createServerFn({ method: "GET" })
   .validator(withConnection)

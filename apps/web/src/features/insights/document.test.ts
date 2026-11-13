@@ -1,4 +1,5 @@
 import { parseDate } from "@internationalized/date"
+import type { JsonObject } from "@kansoku-ui/api"
 import { describe, expect, it } from "vitest"
 
 import {
@@ -43,7 +44,7 @@ function envelope(result: EncodeResult) {
 
 function saved(result: EncodeResult, name = "Saved") {
   const { kind, documentVersion, document } = envelope(result)
-  return { name, kind, documentVersion, document: document as unknown as Record<string, unknown> }
+  return { name, kind, documentVersion, document: document as JsonObject }
 }
 
 describe("analysisKindOfTab", () => {
