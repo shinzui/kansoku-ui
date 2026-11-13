@@ -123,7 +123,7 @@ ADR candidates, to be written by the plan that settles them: who owns a person v
 
 2026-11-12: All four children are complete. IR-17 was delivered by kansoku plan 67 (be4d38b) and IR-18 by plan 68 (2278725, `status: completed`; kansoku stopped its broad packaged acceptance early at its user's request, focused acceptance passed). Each gated plan's real check passed against a disposable kansoku, and the directory, profile and Activity section were walked against it. Only the release gate remains.
 
-- [ ] Release gate: a real-kansoku session in both themes covers the directory, a profile with stitched events, and the per-user charts, and its screenshots are read.
+- [x] Release gate (2026-11-12): `apps/web/e2e/real/session.spec.ts`'s two Users steps (`-g "Users"`) passed against the production build (`node .output/server/index.mjs` on port 3100) and a disposable kansoku at 2278725 holding the `ep29` seed (three identified users with traits, one with a `/` in its ID, one identity-only user, stitched pre-login page views, an organisation, three anonymous visitors). The directory showed 3 identified + 3 anonymous = 6 active users; `user-001`'s profile showed its stitched visitor, and its Activity total (8) equalled its history. Light and dark screenshots of the directory and of `user-001` were read with no defect.
 
 
 ## Surprises & Discoveries
@@ -139,6 +139,8 @@ Kansoku's governed traits are exactly plan, signup_source, initial_plan, country
 Kansoku's delivered users resource differs from the first draft of EP-29's types: activity times are nullable (identity-only users), organisation is one nullable membership rather than a list, and history rows' `source`, `sourceService` and `sessionId` are non-null. EP-29 absorbed this in `packages/api/src/wire/users.ts` and updated the Context of EP-30 and EP-31; see EP-29's Surprises & Discoveries.
 
 EP-31's screenshots exposed that the fake gave every history event its own session; EP-31 regrouped the fake's histories into visits without changing user IDs, traits or activity extrema, which EP-32 must also preserve. Kansoku's `/users` rejects OR filters, so the directory sends one `in` term per trait (EP-30's Decision Log).
+
+Kansoku's `/metrics/users` trait breakdowns count anonymous visitors under "Not set" (they have no traits), so on the real gate seed the plan breakdown read "Not set 4" for one traitless identified user plus three anonymous visitors. The breakdowns are captioned as active users, so this is honest; a reader comparing them with the identified-only table should expect it.
 
 The fake's identified and anonymous counts are derived so they add up to its `/metrics/users` answer, but its trait breakdowns stay synthetic and do not sum to its 240-user population; screen tests must not assert that breakdowns agree with the table.
 
@@ -161,4 +163,10 @@ The fake's identified and anonymous counts are derived so they add up to its `/m
 ## Outcomes & Retrospective
 
 
-(To be filled during and after implementation.)
+Complete on 2026-11-12. kansoku-ui has a Users section: `/users` lists identified users with their traits and activity, counts identified and anonymous visitors, and breaks active users down by trait; `/users/<id>` shows a user's traits with their provenance, how kansoku linked them (counts only), stitched visitors, organisation, an Activity section of per-user charts and a session-grouped event history. Cohort member lists link to profiles, and the explorer can filter any accepting metric to chosen users. Every figure comes from kansoku's published API: the users resource (IR-17) and the `user_id` filter (IR-18), both filed by this initiative and delivered by kansoku plans 67 and 68 the same day. [ADR-15](../adr/0015-a-person-view-reads-only-kansokus-users-resource.md) records what a person view may show.
+
+What worked: gating each integration plan on a real-service check before screens built on it. Recording real responses first caught three shape differences (nullable activity, one organisation, no OR filters) before the fake or the screens encoded the drafted shapes. The per-user fake answering from the same histories as the event list made "charts agree with the list" a testable property, and the real check confirmed it.
+
+What reading screenshots caught that assertions did not, across EP-30, EP-31 and EP-32: identical "US" monograms, a session divider on every history row, overflowing property text, and a calendar stretched to one bar per weekday. The last required a small change in `packages/charts` (the calendar spans the query range and keeps at least 13 week columns), which kept the existing visual baselines unchanged.
+
+No friction entries were recorded under this initiative.

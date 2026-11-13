@@ -682,3 +682,94 @@ test("no request or response carries the real token", async ({ page }) => {
     expect(entry.includes("ksk_s_"), "a service token crossed to the browser").toBe(false)
   }
 })
+
+// MasterPlan 6's release gate: the Users directory and a profile against a real kansoku that has
+// IR-17 and IR-18, seeded with identified users, stitched pre-login events and anonymous visitors.
+test("the Users directory reads the real service", async ({ page }) => {
+  await go(page, "/users")
+  await expect(page.getByTestId("users-row").first()).toBeVisible()
+  report("users rows", await page.getByTestId("users-row-link").allInnerTexts())
+  for (const id of [
+    "tile-active-users",
+    "tile-identified",
+    "tile-anonymous",
+    "tile-identified-share",
+  ]) {
+    report(`users ${id}`, await textOf(page, id))
+  }
+  const identified = Number(
+    await page.getByTestId("tile-identified").getByTestId("count-value").innerText(),
+  )
+  const anonymous = Number(
+    await page.getByTestId("tile-anonymous").getByTestId("count-value").innerText(),
+  )
+  const active = Number(
+    (await page.getByTestId("tile-active-users").getByTestId("stat-value").innerText()).replace(
+      /,/g,
+      "",
+    ),
+  )
+  // kansoku's counts add up to its whole-range /metrics/users answer.
+  expect(identified + anonymous).toBe(active)
+  for (const theme of ["light", "dark"] as const) {
+    await shotInTheme(page, "users-directory", theme, "/users")
+  }
+})
+
+test("a Users profile reads the real service, its Activity agreeing with its history", async ({
+  page,
+}) => {
+  await go(page, "/users")
+  await expect(page.getByTestId("users-row-link").first()).toBeVisible()
+  // The gate wants a profile with stitched pre-login events: the first listed user who has them.
+  const hrefs = await page
+    .getByTestId("users-row-link")
+    .evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""))
+  let href = ""
+  for (const candidate of hrefs) {
+    await go(page, candidate)
+    await expect(page.getByTestId("identity-stitched")).toBeVisible()
+    if (!(await page.getByTestId("identity-stitched").innerText()).startsWith("No anonymous")) {
+      href = candidate
+      break
+    }
+  }
+  expect(href, "a listed user with stitched anonymous visitors").not.toBe("")
+  await expect(page.getByTestId("profile-header")).toBeVisible()
+  await expect(page.getByTestId("history-row").first()).toBeVisible()
+  for (const id of [
+    "profile-activity",
+    "identity-evidence",
+    "identity-stitched",
+    "history-summary",
+  ]) {
+    report(`profile ${id}`, await textOf(page, id))
+  }
+  const insights = page.getByTestId("profile-insights")
+  await expect(insights.getByTestId("insight-events-total").getByTestId("stat-value")).toHaveText(
+    /\d/,
+  )
+  await expect(insights.getByTestId("insight-unavailable")).toHaveCount(0)
+  for (const id of ["insights-range", "insight-tiles", "arrival-text", "insight-cohorts"]) {
+    if ((await page.getByTestId(id).count()) > 0) report(`profile ${id}`, await textOf(page, id))
+  }
+  // Within the section's complete days, its event total is the history's row count.
+  const range = await insights.getByTestId("insights-range").innerText()
+  const today = new Date().toISOString().slice(0, 10)
+  const times = await page
+    .getByTestId("history-row")
+    .evaluateAll((rows) => rows.map((row) => row.getAttribute("data-occurred") ?? ""))
+  const wholeHistory =
+    range.includes("from their first active day") &&
+    !(await page.getByTestId("card-history").getByRole("button", { name: "Next" }).isEnabled())
+  if (wholeHistory) {
+    const total = Number(
+      await insights.getByTestId("insight-events-total").getByTestId("stat-value").innerText(),
+    )
+    report("profile range", range)
+    expect(total).toBe(times.filter((at) => at.slice(0, 10) < today).length)
+  }
+  for (const theme of ["light", "dark"] as const) {
+    await shotInTheme(page, "users-profile", theme, href)
+  }
+})

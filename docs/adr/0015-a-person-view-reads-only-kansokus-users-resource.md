@@ -5,7 +5,7 @@ description: The Users directory and profile show kansoku's identified users onl
 docId: ADR-15
 status: Accepted
 date: 2026-11-13
-timestamp: "2026-11-13T02:07:00Z"
+timestamp: "2026-11-13T02:45:00Z"
 generated:
   by: claude-code/claude-opus-5-5
   at: "2026-11-13T02:07:00Z"
@@ -34,7 +34,10 @@ is the most sensitive thing the UI shows.
   `/users/{id}` (profile), `/users/{id}/events` (history) and `/users/activity-counts`, read
   through the Start server ([ADR-1](0001-the-start-server-is-the-only-kansoku-caller.md)) with the
   operations `users.list`, `users.get`, `users.events` and `users.counts` of `@kansoku-ui/api`.
-  Per-user charts use IR-18's filter on the metric routes once it is delivered, and nothing else.
+  Per-user charts use IR-18's filter, delivered as the filter-only dimension `user_id` (`eq`, `neq`,
+  `in` with at most 20 IDs) on the events, page-views, users, sessions, acquisition, revenue,
+  feature-adoption and custom routes, and nothing else. A route that rejects it shows "Not available
+  for a single user"; the UI never approximates such a figure.
 - **The UI shows what kansoku returns and no more.** Identity evidence is shown as counts by kind
   (cookie, device, fingerprint, email_hmac, email_sha256); identifier values, hashes, `context`,
   raw payloads and undeclared properties are never requested or shown. History rows show only the

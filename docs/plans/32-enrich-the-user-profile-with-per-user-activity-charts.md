@@ -94,7 +94,7 @@ The explorer also gains the user filter, so an analyst can chart any metric for 
 ## Outcomes & Retrospective
 
 
-Complete on 2026-11-12. A user's profile now answers how engaged they are, what they use, how they arrived, which key events they reached and which cohorts they are in, through the aggregate routes narrowed by kansoku's `user_id`; the explorer can chart any accepting metric for chosen users. The figures agree with the event history on the same page, against the fake and against a real kansoku. Reading screenshots again caught what assertions did not: the stretched calendar. No friction met the friction-log threshold.
+Complete on 2026-11-12. A user's profile now answers how engaged they are, what they use, how they arrived, which key events they reached and which cohorts they are in, through the aggregate routes narrowed by kansoku's `user_id`; the explorer can chart any accepting metric for chosen users. The figures agree with the event history on the same page, against the fake and against a real kansoku. Reading screenshots again caught what assertions did not: the stretched calendar. No friction met the friction-log threshold. The MasterPlan's release gate then passed with two Users steps added to `apps/web/e2e/real/session.spec.ts`.
 
 
 ## Context and Orientation
