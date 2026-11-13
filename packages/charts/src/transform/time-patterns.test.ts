@@ -55,6 +55,15 @@ describe("toCalendar", () => {
     expect(rows).toHaveLength(2)
   })
 
+  it("spans the query's range when given one, empty weeks included", () => {
+    const { rows, weeks } = toCalendar(
+      { metric: "x", points: [{ bucket: "2026-07-08", group: {}, value: 2 }] },
+      { from: "2026-07-01", to: "2026-07-20" },
+    )
+    expect(weeks).toEqual(["2026-06-29", "2026-07-06", "2026-07-13"])
+    expect(rows).toHaveLength(1)
+  })
+
   it("shades by the share of the darkest day", () => {
     const { rows, maximum } = toCalendar({
       metric: "x",

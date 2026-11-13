@@ -171,7 +171,12 @@ function rowsOf(events: readonly UserEvent[]): HistoryRow[] {
 
 function EventRow({ event, showHost }: { event: UserEvent; showHost: boolean }) {
   return (
-    <TableRow id={event.eventId} data-testid="history-row" data-event={event.eventName}>
+    <TableRow
+      id={event.eventId}
+      data-testid="history-row"
+      data-event={event.eventName}
+      data-occurred={event.occurredAt}
+    >
       <TableCell>
         <span title={formatRelativeTime(new Date(event.occurredAt))}>
           {formatInstant(event.occurredAt)}

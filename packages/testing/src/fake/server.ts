@@ -299,7 +299,14 @@ export function createFakeHandler(
       }
       const query = parseQuery(route, url.searchParams)
       for (const id of referencedCohorts(query)) store.getCohort(id)
-      return json(answerMetric(query, (name) => store.findDefinitionByName(name)))
+      const members = (id: string) =>
+        new Set(store.membersOf(id, behaviouralSize(id, rangeOnly(url.searchParams))))
+      return json(
+        answerMetric(query, (name) => store.findDefinitionByName(name), {
+          now: clock(),
+          cohortMembers: members,
+        }),
+      )
     }
 
     const users = usersRoute(pathname)

@@ -6,6 +6,7 @@ import {
   MAX_FILTER_JSON_BYTES,
   MAX_IN_VALUES,
   MAX_OR_TERMS,
+  USER_ID_DIMENSION,
   validateFilterGroups,
 } from "@kansoku-ui/api"
 import { filterGroupToJson } from "@kansoku-ui/api/query"
@@ -28,6 +29,7 @@ const COHORT_DIMENSION = "cohort"
 /** The operators a dimension's type allows; the operand follows from the operator. */
 export function operatorsFor(dimension: string, type: DimensionType): readonly FilterOp[] {
   if (dimension === COHORT_DIMENSION) return ["eq", "neq"]
+  if (dimension === USER_ID_DIMENSION) return ["eq", "neq", "in"]
   if (type === "boolean") return ["eq", "neq", "set", "unset"]
   if (type === "number") return ["eq", "neq", "in", "gt", "lt", "set", "unset"]
   return ["eq", "neq", "in", "contains", "set", "unset"]
@@ -236,12 +238,15 @@ export function FilterEditor({
   onChange,
   selectedEvents,
   allowedNamespaces = EVERY_NAMESPACE,
+  allowUserId = false,
 }: {
   value: readonly FilterGroup[]
   onChange: (groups: FilterGroup[]) => void
   selectedEvents: readonly string[]
   /** Restricts the namespaces offered: strict funnels and cohort traits take only `user`. */
   allowedNamespaces?: readonly Namespace[]
+  /** Offers kansoku's `user_id` (IR-18), on the routes that accept it. */
+  allowUserId?: boolean
 }) {
   const { properties, cohorts } = useDimensionSources(selectedEvents)
   const dimensionItems = useMemo(() => {
@@ -254,11 +259,19 @@ export function FilterEditor({
       label: option.label,
       group: namespaceLabel(option.namespace),
     }))
+    const userId = allowUserId
+      ? [{ id: USER_ID_DIMENSION, label: "user ID", group: namespaceLabel("user") }]
+      : []
     return allowedNamespaces.includes("cohort")
-      ? [...options, { id: COHORT_DIMENSION, label: "cohort", group: namespaceLabel("cohort") }]
-      : options
-  }, [allowedNamespaces, properties])
-  const types = (dimension: string) => dimensionTypeOf(dimension, properties)
+      ? [
+          ...options,
+          ...userId,
+          { id: COHORT_DIMENSION, label: "cohort", group: namespaceLabel("cohort") },
+        ]
+      : [...options, ...userId]
+  }, [allowedNamespaces, properties, allowUserId])
+  const types = (dimension: string): DimensionType =>
+    dimension === USER_ID_DIMENSION ? "string" : dimensionTypeOf(dimension, properties)
   const firstDimension = dimensionItems[0]?.id ?? EMPTY_TERM.dimension
   const newTerm: FilterTerm = { dimension: firstDimension, op: "eq", value: "" }
 

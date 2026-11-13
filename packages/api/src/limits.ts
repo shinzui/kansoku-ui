@@ -24,3 +24,6 @@ export const MAX_CONTAINS_EVENTS = 20
 export const MAX_STATIC_MEMBERS = 50_000
 export const MAX_RELAY_PAGE = 100
 export const DEFAULT_RELAY_PAGE = 20
+
+/** `user_id`'s `in` list (kansoku's IR-18): 1 to 20 nonempty IDs, counted before deduplication. */
+export const MAX_USER_ID_VALUES = 20

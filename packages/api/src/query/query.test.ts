@@ -2,7 +2,7 @@ import { CalendarDate, parseDate } from "@internationalized/date"
 import { describe, expect, it } from "vitest"
 
 import { validateBounds } from "./bounds"
-import { formatDimension, isSessionDimension, parseDimension } from "./dimensions"
+import { formatDimension, isSessionDimension, parseDimension, userFilterGroup } from "./dimensions"
 import { filterGroupToGrammar, filterGroupToJson, parseFilterGrammar } from "./filters"
 import { acceptsSessionDimensions, METRIC_ROUTES, type MetricQuery } from "./model"
 import { normalizeQuery } from "./normalize"
@@ -478,5 +478,43 @@ describe("percentiles", () => {
     expect(isPercentileQuery(p75)).toBe(true)
     expect(isPercentileQuery({ ...p75, aggregation: "average", quantile: undefined })).toBe(false)
     expect(isPercentileQuery({ ...july, route: "custom", filters: [], metric: "x" })).toBe(false)
+  })
+})
+
+describe("the user_id filter (kansoku IR-18)", () => {
+  const events = (filters: MetricQuery["filters"], route: MetricQuery["route"] = "events") =>
+    ({ ...july, route, timeGrain: "day", filters }) as MetricQuery
+
+  it("accepts eq, neq and in on the routes kansoku documents", () => {
+    for (const route of ["events", "page-views", "users", "sessions", "acquisition"] as const) {
+      expect(problemsOf(events([userFilterGroup("user-001")], route))).toEqual([])
+    }
+    const list = { dimension: "user_id", op: "in" as const, value: ["a", "b"] }
+    expect(problemsOf(events([{ terms: [list] }]))).toEqual([])
+  })
+
+  it("refuses other operators, non-text or empty IDs, and lists over twenty", () => {
+    const term = (op: "contains" | "eq" | "in", value: unknown) =>
+      events([{ terms: [{ dimension: "user_id", op, value } as never] }])
+    expect(problemsOf(term("contains", "a"))).toEqual(["filters"])
+    expect(problemsOf(term("eq", 123))).toEqual(["filters"])
+    expect(problemsOf(term("eq", ""))).toEqual(["filters"])
+    const many = Array.from({ length: 21 }, (_, index) => `u${index}`)
+    expect(problemsOf(term("in", many))).toEqual(["filters"])
+  })
+
+  it("is a problem on routes that reject it", () => {
+    expect(problemsOf(events([userFilterGroup("user-001")], "retention"))).toContain("filters")
+  })
+
+  it("round-trips IDs with colons, bars and digits through the grammar", () => {
+    for (const id of ["user-1:a", "a@b.c", "a|b", "123"]) {
+      const group = userFilterGroup(id)
+      expect(parseFilterGrammar(filterGroupToGrammar(group))).toEqual(group)
+    }
+  })
+
+  it("is never a grouping dimension", () => {
+    expect(parseDimension("user_id").ok).toBe(false)
   })
 })

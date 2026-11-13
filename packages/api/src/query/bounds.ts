@@ -19,15 +19,17 @@ import {
   MAX_RANGE_DAYS,
   MAX_RETENTION_DAY,
   MAX_RETENTION_OFFSETS,
+  MAX_USER_ID_VALUES,
 } from "../limits"
 import { isWholeRange } from "../wire/definition"
-import { isDimension } from "./dimensions"
+import { isDimension, USER_ID_DIMENSION } from "./dimensions"
 import { type FilterGroup, type FilterTerm, filterGroupToJson } from "./filters"
 import {
   acceptsWholeRange,
   type FunnelOptions,
   isConversionMeasure,
   type MetricQuery,
+  acceptsUserFilter,
   ROUTE_CAPABILITIES,
 } from "./model"
 
@@ -52,7 +54,32 @@ function checkDimension(term: FilterTerm, problems: BoundsProblem[]) {
   }
 }
 
+/** `user_id` takes `eq`/`neq` with one nonempty ID, or `in` with 1 to 20; IDs are always text. */
+function checkUserIdOperand(term: FilterTerm, problems: BoundsProblem[]) {
+  const { op, value } = term
+  const values = Array.isArray(value) ? value : value === undefined ? [] : [value]
+  if (op !== "eq" && op !== "neq" && op !== "in") {
+    problems.push({
+      field: "filters",
+      message: "A user ID filter is “is”, “is not” or “is any of”.",
+    })
+  } else if (values.some((id) => typeof id !== "string" || id.length === 0)) {
+    problems.push({ field: "filters", message: "A user ID filter needs nonempty IDs." })
+  } else if (op === "in" && (values.length === 0 || values.length > MAX_USER_ID_VALUES)) {
+    problems.push({
+      field: "filters",
+      message: `A user ID filter takes 1 to ${MAX_USER_ID_VALUES} IDs.`,
+    })
+  } else if (op !== "in" && (Array.isArray(value) || values.length !== 1)) {
+    problems.push({ field: "filters", message: "A user ID filter needs one ID." })
+  }
+}
+
 function checkOperand(term: FilterTerm, problems: BoundsProblem[]) {
+  if (term.dimension === USER_ID_DIMENSION) {
+    checkUserIdOperand(term, problems)
+    return
+  }
   const label = `Filter on ${term.dimension}`
   const { op, value } = term
   if (op === "set" || op === "unset") return
@@ -460,8 +487,22 @@ function checkCustom(query: Extract<MetricQuery, { route: "custom" }>, problems:
  * Pre-flight checks of every public bound, so the UI can explain a limit before kansoku rejects
  * the request. kansoku stays the authority: its problem document is still rendered verbatim.
  */
+function checkUserFilter(query: MetricQuery, problems: BoundsProblem[]) {
+  const named = query.filters.some((group) =>
+    group.terms.some((term) => term.dimension === USER_ID_DIMENSION),
+  )
+  if (named && !acceptsUserFilter(query.route)) {
+    problems.push({
+      field: "filters",
+      message:
+        "This metric cannot be narrowed to particular users; kansoku accepts a user ID filter on events, page views, users, sessions, acquisition, revenue, feature adoption and custom metrics.",
+    })
+  }
+}
+
 export function validateBounds(query: MetricQuery, today: CalendarDate): BoundsResult {
   const problems: BoundsProblem[] = [...validateFilterGroups(query.filters)]
+  checkUserFilter(query, problems)
   checkRange(query, today, problems)
   checkGrain(query, problems)
   checkGroupBy(query, problems)

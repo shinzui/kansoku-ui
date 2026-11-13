@@ -7,6 +7,17 @@ export const BUILTIN_DIMENSIONS = [
   "organization",
 ] as const
 
+/**
+ * kansoku's filter-only dimension selecting identified users by their original, case-sensitive ID
+ * after identity resolution (its IR-18). It cannot be grouped by, and it is not `user:<trait>`.
+ */
+export const USER_ID_DIMENSION = "user_id"
+
+/** The selected user's own filter: one `eq` term in its own AND group. */
+export function userFilterGroup(userId: string) {
+  return { terms: [{ dimension: USER_ID_DIMENSION, op: "eq" as const, value: userId }] }
+}
+
 export const ENRICHMENT_DIMENSIONS = [
   "channel",
   "browser_family",

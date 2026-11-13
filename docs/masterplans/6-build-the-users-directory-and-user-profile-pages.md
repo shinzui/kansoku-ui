@@ -72,7 +72,7 @@ ADRs consulted. [ADR-1](../adr/0001-the-start-server-is-the-only-kansoku-caller.
 | 29 | Integrate kansoku's users resource through the server boundary | [docs/plans/29-integrate-kansoku-s-users-resource-through-the-server-boundary.md](../plans/29-integrate-kansoku-s-users-resource-through-the-server-boundary.md) | External: kansoku IR-17 delivered | None | Complete |
 | 30 | Build the Users directory page | [docs/plans/30-build-the-users-directory-page.md](../plans/30-build-the-users-directory-page.md) | M1: none. M2 onward: EP-29 | None | Complete |
 | 31 | Build the user profile page with identity and event history | [docs/plans/31-build-the-user-profile-page-with-identity-and-event-history.md](../plans/31-build-the-user-profile-page-with-identity-and-event-history.md) | EP-29 | EP-30 M2 (directory rows link here) | Complete |
-| 32 | Enrich the user profile with per-user activity charts | [docs/plans/32-enrich-the-user-profile-with-per-user-activity-charts.md](../plans/32-enrich-the-user-profile-with-per-user-activity-charts.md) | EP-31 M1; external: kansoku IR-18 delivered | None | Not Started |
+| 32 | Enrich the user profile with per-user activity charts | [docs/plans/32-enrich-the-user-profile-with-per-user-activity-charts.md](../plans/32-enrich-the-user-profile-with-per-user-activity-charts.md) | EP-31 M1; external: kansoku IR-18 delivered | None | Complete |
 
 Status values: Not Started, In Progress, Complete, Cancelled.
 
@@ -121,7 +121,7 @@ ADR candidates, to be written by the plan that settles them: who owns a person v
 ## Progress
 
 
-2026-11-12: EP-29, EP-30 and EP-31 are complete. IR-17 was delivered (kansoku plan 67 complete with acceptance at be4d38b, although the request still reads `accepted`); the users resource was proven against a real kansoku, and the directory and profile were also walked against it (account `ep29` on a disposable stack). EP-32 is the only remaining child and is blocked: IR-18 is not delivered (kansoku plan 68 has no milestone checked; its file has uncommitted edits in `../kansoku`). The release gate waits on EP-32.
+2026-11-12: All four children are complete. IR-17 was delivered by kansoku plan 67 (be4d38b) and IR-18 by plan 68 (2278725, `status: completed`; kansoku stopped its broad packaged acceptance early at its user's request, focused acceptance passed). Each gated plan's real check passed against a disposable kansoku, and the directory, profile and Activity section were walked against it. Only the release gate remains.
 
 - [ ] Release gate: a real-kansoku session in both themes covers the directory, a profile with stitched events, and the per-user charts, and its screenshots are read.
 

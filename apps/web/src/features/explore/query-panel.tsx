@@ -1,5 +1,6 @@
 import {
   acceptsSessionDimensions,
+  acceptsUserFilter,
   acceptsWholeRange,
   type FilterGroup,
   isConversionMeasure,
@@ -396,6 +397,7 @@ export function QueryPanel({
           value={state.filters}
           selectedEvents={selectedEvents}
           allowedNamespaces={capability.namespaces}
+          allowUserId={acceptsUserFilter(state.route)}
           onChange={(filters: FilterGroup[]) => onChange({ ...state, filters } as MetricTabState)}
         />
       </div>

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 
 import { hueOf, monogramOf } from "../avatar"
 import { describeEvidence, describeProperties, describeStitching } from "./describe"
+import { firstDayRange, insightPeriod } from "./insights-period"
 import { historyRange, parseEventNames, profileSearchSchema } from "./search"
 
 describe("profile search", () => {
@@ -48,5 +49,43 @@ describe("profile wording", () => {
     expect(monogramOf("@@")).toBe("?")
     expect(hueOf("user-042")).toBe(hueOf("user-042"))
     expect(hueOf("user-042")).not.toBe(hueOf("user-043"))
+  })
+})
+
+describe("the Activity section's period", () => {
+  const today = parseDate("2026-11-12")
+
+  it("keeps the preset for a long-standing user and clamps a newer one to their first day", () => {
+    const old = insightPeriod("last-90-days", today, "2026-01-05T10:00:00.000Z")
+    expect(old).toEqual({
+      kind: "period",
+      range: { from: parseDate("2026-08-14"), to: today },
+      clamped: false,
+    })
+    const recent = insightPeriod("last-90-days", today, "2026-11-02T09:00:00.000Z")
+    expect(recent).toEqual({
+      kind: "period",
+      range: { from: parseDate("2026-11-02"), to: today },
+      clamped: true,
+    })
+  })
+
+  it("waits for a user first active today, and keeps the preset for one never active", () => {
+    expect(insightPeriod("last-30-days", today, "2026-11-12T01:00:00.000Z")).toEqual({
+      kind: "too-new",
+    })
+    expect(insightPeriod("last-30-days", today, null)).toMatchObject({
+      kind: "period",
+      clamped: false,
+    })
+  })
+
+  it("reads arrival on the first day only once it is complete", () => {
+    expect(firstDayRange("2026-11-02T09:00:00.000Z", today)).toEqual({
+      from: parseDate("2026-11-02"),
+      to: parseDate("2026-11-03"),
+    })
+    expect(firstDayRange("2026-11-12T09:00:00.000Z", today)).toBeNull()
+    expect(firstDayRange(null, today)).toBeNull()
   })
 })

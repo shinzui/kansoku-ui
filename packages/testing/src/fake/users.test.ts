@@ -300,3 +300,79 @@ describe("the fake histories", () => {
     expect(multiEventSessions).toBeGreaterThan(POPULATION_SIZE)
   })
 })
+
+const userFilter = (id: string) => filter({ dimension: "user_id", op: "eq", value: id })
+const points = async (path: string) =>
+  (
+    (await json(path)) as {
+      points: { bucket: string | null; group: Record<string, string | null>; value: number }[]
+    }
+  ).points
+
+describe("the fake user_id filter", () => {
+  it("counts a user's history events by day, matching the history in the range", async () => {
+    const range = "from=2026-05-01&to=2026-11-12"
+    const series = await points(`/metrics/events?${range}&timeGrain=day&${userFilter("user-001")}`)
+    const history = userEventPage.parse(await json(`/users/user-001/events?first=100&${range}`))
+    const total = series.reduce((sum, point) => sum + point.value, 0)
+    expect(total).toBe(history.edges.length)
+    expect(total).toBeGreaterThan(0)
+    const days = new Set(history.edges.map((edge) => edge.node.occurredAt.slice(0, 10)))
+    expect(new Set(series.map((point) => point.bucket))).toEqual(days)
+  })
+
+  it("ranks a user's events and pages, and counts sessions and revenue from the history", async () => {
+    const range = "from=2026-05-01&to=2026-11-12&timeGrain=none"
+    const byName = await points(
+      `/metrics/events?${range}&groupBy=event_name&${userFilter("user-001")}`,
+    )
+    expect(byName.map((point) => point.group.event_name)).toContain("identify")
+    const pages = await points(
+      `/metrics/page-views?${range}&groupBy=route&${userFilter("user-001")}`,
+    )
+    for (const point of pages) expect(point.group.route).toMatch(/^\//)
+    const sessions = await points(
+      `/metrics/sessions?${range}&groupBy=device_class&${userFilter("user-001")}`,
+    )
+    expect(sessions.reduce((sum, point) => sum + point.value, 0)).toBeGreaterThan(0)
+    const users = await points(`/metrics/users?${range}&${userFilter("user-001")}`)
+    expect(users).toEqual([{ bucket: null, group: {}, value: 1 }])
+  })
+
+  it("selects several users with in, and nobody for an unknown ID", async () => {
+    const range = "from=2026-05-01&to=2026-11-12&timeGrain=none"
+    const both = filter({ dimension: "user_id", op: "in", value: ["user-001", "user-002"] })
+    expect(await points(`/metrics/users?${range}&${both}`)).toEqual([
+      { bucket: null, group: {}, value: 2 },
+    ])
+    expect(await points(`/metrics/events?${range}&${userFilter("nobody")}`)).toEqual([])
+  })
+
+  it("splits a user by cohort membership", async () => {
+    const created = await call("/cohorts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: "c",
+        kind: "behavioural",
+        conditions: [{ did: "page_view", withinDays: 30 }],
+      }),
+    })
+    const { id } = (await created.json()) as { id: string }
+    const range = "from=2026-05-01&to=2026-11-12&timeGrain=none"
+    const split = await points(
+      `/metrics/users?${range}&groupBy=cohort:${id}&${userFilter("user-001")}`,
+    )
+    expect(split).toEqual([{ bucket: null, group: { [`cohort:${id}`]: "in" }, value: 1 }])
+  })
+
+  it("is refused where kansoku refuses it", async () => {
+    const range = "from=2026-10-01&to=2026-11-12"
+    expect(await codeOf(`/metrics/retention?${range}&${userFilter("user-001")}`)).toBe(
+      "invalid_metric",
+    )
+    expect(await codeOf(`/metrics/funnel?${range}&steps=a,b&${userFilter("user-001")}`)).toBe(
+      "invalid_metric",
+    )
+  })
+})

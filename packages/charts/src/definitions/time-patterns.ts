@@ -28,6 +28,8 @@ import { intensityColor } from "./categorical"
 import { chartTooltip, type DrawContext, valueTicks } from "./shared"
 
 const MINIMUM_CALENDAR_DAYS = 14
+/** A calendar lays out at least a quarter's columns, so a short range keeps small square cells. */
+const MINIMUM_CALENDAR_WEEKS = 13
 const MINIMUM_PUNCHCARD_HOURS = 48
 const CALENDAR_HEIGHT = 200
 const PUNCHCARD_HEIGHT = 240
@@ -62,13 +64,22 @@ function firstWeeksOfMonths(weeks: readonly string[]): string[] {
 
 export function calendarDefinition(context: DrawContext) {
   const { valueKind } = context
-  const { rows, weeks } = toCalendar(context.result)
+  const range = context.query
+    ? { from: context.query.from.toString(), to: context.query.to.toString() }
+    : undefined
+  const { rows, weeks } = toCalendar(context.result, range)
+  // The unused columns go to the right, so the weeks start at the axis.
+  const spare = Math.max(0, MINIMUM_CALENDAR_WEEKS - weeks.length)
   return defineChart({
     marks: [cell(rows, { x: "week", y: "weekdayLabel", key: "rowKey", color: "level" })],
     scales: {
       x: {
         // An instance: a week with no data still has its column, and they stay in time order.
-        scale: scaleBand<string>().domain(weeks).padding(0.08),
+        scale: scaleBand<string>()
+          .domain(weeks)
+          .paddingInner(0.08)
+          .paddingOuter(0.08 + spare / 2)
+          .align(spare > 0 ? 0 : 0.5),
         axis: {
           ticks: {
             values: firstWeeksOfMonths(weeks),

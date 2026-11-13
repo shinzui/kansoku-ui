@@ -220,6 +220,25 @@ export function acceptsWholeRange(query: {
   return true
 }
 
+/**
+ * The routes that accept kansoku's `user_id` filter (its IR-18): events by their resolved user,
+ * sessions and acquisition by the first resolved user of the session. Every other route rejects it.
+ */
+export const USER_FILTER_ROUTES: ReadonlySet<MetricRoute> = new Set<MetricRoute>([
+  "events",
+  "page-views",
+  "users",
+  "sessions",
+  "acquisition",
+  "revenue",
+  "feature-adoption",
+  "custom",
+])
+
+export function acceptsUserFilter(route: MetricRoute): boolean {
+  return USER_FILTER_ROUTES.has(route)
+}
+
 /** Whether a route selects events by the visit they belong to with `session:<attribute>`. */
 export function acceptsSessionDimensions(route: MetricRoute): boolean {
   return ROUTE_CAPABILITIES[route].sessionDimensions === true

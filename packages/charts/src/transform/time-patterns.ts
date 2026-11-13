@@ -66,8 +66,14 @@ export interface CalendarRow {
   point: MetricPoint
 }
 
-/** Weeks across and weekdays down. A day kansoku did not return has no row, and so no cell. */
-export function toCalendar(result: MetricResult): {
+/**
+ * Weeks across and weekdays down. A day kansoku did not return has no row, and so no cell. With
+ * `range` (the query's half-open dates), the columns span the whole range, not only weeks with data.
+ */
+export function toCalendar(
+  result: MetricResult,
+  range?: { from: string; to: string },
+): {
   rows: CalendarRow[]
   weeks: string[]
   maximum: number
@@ -92,6 +98,10 @@ export function toCalendar(result: MetricResult): {
     }
   })
   const times = rows.map((row) => parseBucket(row.week).getTime())
+  if (range && range.from < range.to) {
+    times.push(mondayOf(parseBucket(range.from)).getTime())
+    times.push(mondayOf(new Date(parseBucket(range.to).getTime() - DAY_MS)).getTime())
+  }
   const weeks: string[] = []
   if (times.length > 0) {
     // Every week in the span, with data or without, so the columns stay in time order.

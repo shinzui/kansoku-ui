@@ -17,6 +17,11 @@ provenance:
       at: 2026-11-13T02:23:22Z
       mode: "update"
       note: "Context updated for delivered UserProfile shapes and the fake's visit-grouped histories"
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-13T02:42:55Z
+      mode: "implement"
+      note: "M1-M3 implemented: user_id filter, Activity section, real check against kansoku 2278725"
 ---
 
 # Enrich the user profile with per-user activity charts
@@ -46,18 +51,35 @@ The explorer also gains the user filter, so an analyst can chart any metric for 
 ## Progress
 
 
-- [ ] M1: The query model, explorer and fake kansoku understand IR-18's user filter; one real filtered query passes.
-- [ ] M2: Activity tiles, the calendar, events and pages rankings, and the arrival panels on the profile.
-- [ ] M3: Key events, cohort membership, "Open in Explore", and end-to-end tests in both themes.
+- [x] M1 (2026-11-12): `user_id` in `packages/api/src/query/dimensions.ts` (`USER_ID_DIMENSION`, `userFilterGroup`), `USER_FILTER_ROUTES`/`acceptsUserFilter` in `model.ts`, operand and route checks in `bounds.ts` (`MAX_USER_ID_VALUES` = 20); the explorer's filter editor offers "user ID" on accepting routes; the fake answers `eq`/`in` user-filtered events, page views, users, sessions, acquisition and revenue from the users' histories (`packages/testing/src/fake/metrics/per-user.ts`) and refuses the filter elsewhere with `invalid_metric`. The real check in `packages/api/src/users.real.test.ts` passes against kansoku 2278725.
+- [x] M2 (2026-11-12): `apps/web/src/features/users/profile/insights.tsx`: Activity section with its own complete-day period (clamped to the first active day), tiles (events, active days, page views, sessions, revenue when nonzero), the calendar, "What they do" and "Where" rankings, first-day arrival and session device/browser/country rankings.
+- [x] M3 (2026-11-12): key events reached, cohort membership (eight cohorts at most), "Open in Explore", and `apps/web/e2e/users/insights.spec.ts` (8 specs). Evidence: `bun run check` clean; `bun run test` 805 passed, 5 skipped; `playwright test --project users --project explore --project charts --project saved` 194 passed and the two `calendar-quarter` scenarios failed until the calendar fix below kept long ranges unchanged, after which they pass; the `users` project was rerun after the final refactors. Light and dark screenshots read; the section was also walked against the real kansoku (account `ep29`): `user-001` showed 8 events, 4 active days, 3 page views, 1 session, revenue 49 and "First came from Direct, landing on /pricing", all agreeing with its history.
 
 
 ## Surprises & Discoveries
 
 
-(None yet.)
+- Kansoku delivered IR-18 as the filter-only dimension `user_id`: `eq`/`neq` with one nonempty string, `in` with 1..20 strings; accepted on events, page-views, users, sessions, acquisition (first resolved user of the session), revenue, feature-adoption and custom; every other route answers `invalid_metric` ("user_id is unsupported on this metric"), and `groupBy=user_id` is `invalid_group_by`. The request read `status: completed` and kansoku plan 68 had every milestone checked; kansoku stopped its broad packaged acceptance early at its user's request, with focused acceptance passed.
+- Real answers for one user are sparse (a day series has only days with events) and an unknown user gives empty points even with `timeGrain=none`, never a zero point. `/metrics/revenue` has no whole-range grain, so the revenue tile sums the day series. The fake was written to match.
+- The real check: for the first user active in the last 30 days, `/metrics/events` grouped by `event_name` summed to exactly the number of history rows in the same range; `/metrics/users` answered 1; retention refused the filter; an unknown ID answered `[]`.
+- The calendar kind drew one bar per weekday across the whole width when a user had one week of data, because its columns were only the weeks with data. `packages/charts` now spans the query's range when given one and lays out at least 13 week columns, left-aligned, so a short period keeps small square cells; ranges of 13 weeks or more draw exactly as before (the `calendar-quarter` visual baselines pass unchanged).
+- The fake's `user-001` is dormant (last active about 93 days before today), so the default 90-day period is empty for it; it now serves as the empty-state test, and the panel tests pick a user active in the last 30 complete days from the fake's directory.
 
 
 ## Decision Log
+
+
+- Decision: The delivered dimension is `user_id` (filter-only; `eq`, `neq`, `in` with at most 20 IDs). The UI exposes it as "user ID" in the explorer's filter editor only on routes that accept it.
+  Rationale: Read from `../kansoku/docs/guides/query-metrics.md`, "Select identified users", at 2278725.
+  Date: 2026-11-12
+
+- Decision: The Activity period is a preset select (7, 30, 90 days, year to date) rather than `DateRangeControl`, clamped to the user's first active day; the first-visit arrival reads acquisition over the user's first complete UTC day.
+  Rationale: As in the directory (EP-30), a page header wants one compact control; clamping avoids months of empty calendar for new users. Acquisition over the whole period would describe every session, not how the user first arrived.
+  Date: 2026-11-12
+
+- Decision: Several figures come from one answer each (events total and active days from the calendar's day series, sessions from the device breakdown, page views from the page ranking, key events from the event ranking), each captioned with its source.
+  Rationale: ADR-8 allows combining answers when each figure says which it shows; reusing answers keeps the section at ten queries plus at most eight cohort checks.
+  Date: 2026-11-12
 
 
 - Decision: Panels use their own period control, defaulting to the last 90 complete UTC days, independent of the event history's filter.
@@ -72,7 +94,7 @@ The explorer also gains the user filter, so an analyst can chart any metric for 
 ## Outcomes & Retrospective
 
 
-(To be filled during and after implementation.)
+Complete on 2026-11-12. A user's profile now answers how engaged they are, what they use, how they arrived, which key events they reached and which cohorts they are in, through the aggregate routes narrowed by kansoku's `user_id`; the explorer can chart any accepting metric for chosen users. The figures agree with the event history on the same page, against the fake and against a real kansoku. Reading screenshots again caught what assertions did not: the stretched calendar. No friction met the friction-log threshold.
 
 
 ## Context and Orientation

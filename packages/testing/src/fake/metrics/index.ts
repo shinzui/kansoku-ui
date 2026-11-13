@@ -5,6 +5,7 @@ import { custom } from "./custom"
 import { experiments, experimentsConversion, experimentsFunnel } from "./experiments"
 import { funnel } from "./funnel"
 import { paths } from "./paths"
+import { answerForUsers, assertUserFilterAccepted, type PerUserContext } from "./per-user"
 import { retention } from "./retention"
 import {
   acquisition,
@@ -41,9 +42,19 @@ const ROUTES: Record<Exclude<MetricRoute, "custom">, (query: ParsedQuery) => Ans
   "experiments/funnel": experimentsFunnel,
 }
 
+export type { PerUserContext }
+
+/**
+ * The route's synthetic answer, or, when the query names users with kansoku's `user_id` filter and
+ * a `context` is given, the same answer's points computed from those users' histories.
+ */
 export function answerMetric(
   query: ParsedQuery,
   findDefinition: (name: string) => CustomDefinition | undefined,
+  context?: PerUserContext,
 ): Answer {
-  return query.route === "custom" ? custom(query, findDefinition) : ROUTES[query.route](query)
+  assertUserFilterAccepted(query)
+  const answer =
+    query.route === "custom" ? custom(query, findDefinition) : ROUTES[query.route](query)
+  return context ? answerForUsers(query, answer, context) : answer
 }

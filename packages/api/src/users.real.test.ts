@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 
 import { createKansokuClient } from "./client"
 import { KansokuError } from "./errors"
+import { userFilterGroup } from "./query/dimensions"
 
 /**
  * The producer/consumer check for kansoku's users resource (IR-17): every client operation against
@@ -64,5 +65,46 @@ describe.runIf(live)("users resource against a real kansoku", () => {
     const total = await client.metrics.users({ from, to, timeGrain: "none", filters: [] })
     const value = total.points[0]?.value ?? 0
     expect(counts.identified + counts.anonymous).toBe(value)
+  })
+
+  it("selects one user on metric routes, agreeing with the user's history (IR-18)", async () => {
+    const page = await client.users.list({ from: from.toString(), to: to.toString(), first: 1 })
+    const userId = page.edges[0]?.node.userId ?? ""
+    const filters = [userFilterGroup(userId)]
+    const byName = await client.metrics.events({
+      from,
+      to,
+      timeGrain: "none",
+      groupBy: ["event_name"],
+      filters,
+    })
+    const total = byName.points.reduce((sum, point) => sum + point.value, 0)
+    let history = 0
+    let after: string | undefined
+    for (;;) {
+      const events = await client.users.events(userId, {
+        from: from.toString(),
+        to: to.toString(),
+        first: 100,
+        ...(after ? { after } : {}),
+      })
+      history += events.edges.length
+      if (!events.pageInfo.hasNextPage || !events.pageInfo.endCursor) break
+      after = events.pageInfo.endCursor
+    }
+    expect(total).toBe(history)
+    const active = await client.metrics.users({ from, to, timeGrain: "none", filters })
+    expect(active.points[0]?.value).toBe(1)
+    const refused = await client.metrics
+      .retention({ from, to, filters })
+      .catch((caught: unknown) => caught)
+    expect((refused as KansokuError).code).toBe("invalid_metric")
+    const nobody = await client.metrics.events({
+      from,
+      to,
+      timeGrain: "none",
+      filters: [userFilterGroup("no-such-user-ep32")],
+    })
+    expect(nobody.points).toEqual([])
   })
 })
