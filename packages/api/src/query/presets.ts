@@ -61,6 +61,23 @@ export const rangePresets: readonly RangePreset[] = [
   },
 ]
 
+/** The preset `range` is today, or null; ranges compare as `YYYY-MM-DD` strings. */
+export function presetIdOf(
+  range: { from: string; to: string },
+  today: CalendarDate,
+  closedDay: boolean,
+): RangePresetId | null {
+  for (const preset of rangePresets) {
+    const { from, to } = preset.range(today, closedDay)
+    if (from.toString() === range.from && to.toString() === range.to) return preset.id
+  }
+  return null
+}
+
+export function rangePreset(id: string): RangePreset | undefined {
+  return rangePresets.find((preset) => preset.id === id)
+}
+
 /** Today's UTC calendar date: kansoku's date ranges and closed-day rule are UTC. */
 export function todayUtc(): CalendarDate {
   return todayIn("UTC")

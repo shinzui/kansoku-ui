@@ -58,8 +58,11 @@ provides.
   with unit and fake-server tests passing. Done 2026-11-12: `packages/api/src/wire/analysis.ts`,
   `client.analyses`, `isAnalysesUnavailable`; the fake's `packages/testing/src/fake/analyses.ts`.
   `bun run test` 816 passed; the client and fake suites cover every case listed under M1.
-- [ ] M2: The saved-analysis document codec encodes and decodes metric, funnel and retention tabs,
-  with relative and fixed ranges, and rejects what it cannot read; unit tests pass.
+- [x] M2: The saved-analysis document codec encodes and decodes metric, funnel and retention tabs,
+  with relative and fixed ranges, and rejects what it cannot read; unit tests pass. Done
+  2026-11-12: `apps/web/src/features/insights/document.ts`; `document.test.ts` 12 passed.
+  `presetIdOf` moved to `packages/api/src/query/presets.ts` (with `rangePreset`); the Explorer's
+  date-range control delegates to it.
 - [ ] M3: Server functions, query and mutation helpers, linked tabs and the `/insights/$id` route
   work end to end against the fake: a Playwright test seeds an analysis and lands on its tab.
 - [ ] M4 (gated on kansoku's IR-19 being delivered): the wire schemas and client match the
@@ -92,6 +95,13 @@ provides.
   second still list newest first.
   Rationale: a failed save must be able to say "unavailable" as well as a failed list; the fake's
   timestamps have one-second resolution.
+  Date: 2026-11-12
+
+- Decision: The codec parses a tab's state with its own `from` and `to` rather than placeholder
+  dates, then drops them; `encodeAnalysis` and `decodeAnalysis` return result unions
+  (`{ ok: true, kind, documentVersion, document }` or `{ ok: false, reason }`).
+  Rationale: real dates satisfy any date refinement a schema has, and callers (save dialog,
+  starters, previews) all need the reason text rather than an exception.
   Date: 2026-11-12
 
 - Decision: `/insights/$id` belongs to this plan, not to the library page plan.

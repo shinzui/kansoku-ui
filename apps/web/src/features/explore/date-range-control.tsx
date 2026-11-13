@@ -2,6 +2,7 @@ import { type CalendarDate, parseDate } from "@internationalized/date"
 import {
   isClosedDayRoute,
   type MetricRoute,
+  presetIdOf as matchPreset,
   type QueryGrain,
   type RangePresetId,
   rangePresets,
@@ -58,11 +59,7 @@ export function presetIdOf(
   today: CalendarDate,
   closedDay: boolean,
 ): RangePresetId | null {
-  for (const preset of rangePresets) {
-    const { from, to } = preset.range(today, closedDay)
-    if (from.toString() === value.from && to.toString() === value.to) return preset.id
-  }
-  return null
+  return matchPreset(value, today, closedDay)
 }
 
 /**
