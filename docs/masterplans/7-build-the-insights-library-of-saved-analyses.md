@@ -16,6 +16,11 @@ provenance:
       at: 2026-11-13T04:57:10Z
       mode: "implement"
       note: "Registry and progress kept current while implementing EP-33, EP-34 and EP-35"
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-13T05:09:56Z
+      mode: "update"
+      note: "Added EP-36 cohort analysis and kansoku IR-20 to the registry, graph, integration points and release gate"
 ---
 
 # Build the Insights library of saved analyses
@@ -40,11 +45,22 @@ date range ("Last 30 days") unless its author fixes the dates. An empty library 
 analyses": daily, weekly and monthly active users, page views, new-visitor retention, and a funnel
 per conversion goal.
 
+A retention analysis is a **cohort analysis**: people grouped by the day, week or month they first
+did a start event ("first did `signup_completed`"), with the share who came back and did a return
+event ("came back and did `document_created`") in each later period. The result leads with a
+summary sentence, three headline numbers (retained at the first period, retained at the latest
+period any cohort reached, people in cohorts), an average curve and a triangular cohort table with
+a People column, an Average row and hatched cells for periods that have not happened yet.
+
 The owner asked for this on 2026-11-12, sharing screenshots of the Insights page of an open-source
 analytics product. That day they chose three things. Saved analyses are stored as a new kansoku
 resource, requested as `mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-19`, not in
 kansoku-ui. That product's "Ask your coding agent" prompt is left out for now. Starter analyses
-come from a button on the empty library, not from automatic seeding.
+come from a button on the empty library, not from automatic seeding. Later that day they shared a
+screenshot of that product's retention analysis and asked for cohort analysis like it. They chose
+to request weekly and monthly cohorts and separate start and return events from kansoku
+(`mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-20`), and to evolve the existing
+Retention tab rather than add a fourth kind.
 
 Excluded: dashboards (several charts laid out on one page), saving paths or experiment tabs, the
 agent prompt, automatic seeding, server-side search, and any kansoku-ui-side storage of analyses.
@@ -54,7 +70,7 @@ resource shows that saved analyses are unavailable, while "New analysis" still w
 
 ## Decomposition Strategy
 
-There are three work streams, split by functional concern:
+There are four work streams, split by functional concern:
 
 1. **The saved-analysis contract** (EP-33): the resource through the API package, the fake kansoku
    and the server functions; the document codec that turns a tab into a saved document with a
@@ -65,13 +81,19 @@ There are three work streams, split by functional concern:
    analysis" menu, card actions and starter analyses.
 3. **Saving from tabs** (EP-35): the Save control in metric, funnel and retention tabs, change
    detection, save changes, save as new, revert, and conflict and deletion handling.
+4. **Cohort analysis** (EP-36): the Retention tab gains start and return events, day, week or
+   month periods with "N periods", a summary and headline numbers, the average curve with the
+   cohort table, and the fake's period answers. Its one milestone gated on kansoku waits for IR-20.
 
 EP-34 and EP-35 touch disjoint files and meet only through EP-33's interfaces and the shared
 query keys, so they can proceed in parallel. Alternatives considered: one plan for the whole
 feature (too large to resume, and it would hide the kansoku gate inside a UI plan); a separate
 plan for previews (previews are meaningless without the page, and the chart work is small);
 putting the tab link and `/insights/$id` in the library plan (then EP-35 would depend on EP-34,
-serializing the work).
+serializing the work). EP-36 was added on 2026-11-12, after the first three were planned. It
+is a separate plan because it changes the retention analysis itself, not the library or saving,
+and carries its own kansoku gate. Folding it into EP-35 would have tied saving to a kansoku
+request that saving does not need.
 
 Relevant ADRs:
 
@@ -92,7 +114,9 @@ Relevant ADRs:
 - [ADR-10](../adr/0010-key-events-are-kansoku-saved-ratio-metrics.md): conversion goals seed the
   starter funnels.
 - [ADR-11](../adr/0011-percentiles-are-kansokus-exact-answers-and-are-never-combined.md): preview
-  headlines never combine percentiles or daily unique counts.
+  headlines never combine percentiles or daily unique counts. For the same reason, EP-36 asks
+  kansoku for weekly and monthly cohorts instead of deriving them from daily ones. EP-36 M1
+  records that rule as a new ADR.
 
 Upstream, kansoku's account boundary (`mori://shinzui/kansoku/okf/adrs/concepts/ADR-3`: the
 service token selects the account) is why saved analyses are per connection.
@@ -105,6 +129,7 @@ service token selects the account) is why saved analyses are per connection.
 | 33 | Store saved analyses through the server boundary and open them as tabs | [docs/plans/33-store-saved-analyses-through-the-server-boundary-and-open-them-as-tabs.md](../plans/33-store-saved-analyses-through-the-server-boundary-and-open-them-as-tabs.md) | None (M4: external IR-19) | None | In Progress |
 | 34 | Build the Insights library page | [docs/plans/34-build-the-insights-library-page.md](../plans/34-build-the-insights-library-page.md) | EP-33 M1–M3 | None | Complete |
 | 35 | Save and update analyses from the analysis tabs | [docs/plans/35-save-and-update-analyses-from-the-analysis-tabs.md](../plans/35-save-and-update-analyses-from-the-analysis-tabs.md) | EP-33 M1–M3 | EP-34 | Complete |
+| 36 | Analyse retention by daily, weekly or monthly cohorts with start and return events | [docs/plans/36-analyse-retention-by-daily-weekly-or-monthly-cohorts-with-start-and-return-events.md](../plans/36-analyse-retention-by-daily-weekly-or-monthly-cohorts-with-start-and-return-events.md) | None (M4: external IR-20) | EP-34, EP-35 | Not Started |
 
 Status values: Not Started, In Progress, Complete, Cancelled.
 
@@ -123,7 +148,16 @@ EP-33 stays In Progress until it is done. Before calling the gate blocked, read 
 `status` and its target plan's Progress in the kansoku checkout at HEAD: kansoku has delivered
 work before updating a request's status.
 
-The initiative's release gate (see Progress) follows all three children and EP-33 M4.
+EP-36 Milestones 1 to 3 depend on no other child: the Retention tab, its state schema and the
+codec that saves it already exist, and the new state fields are optional, so documents saved
+before or after it decode alike. It can start at once and run beside the others. Its soft
+dependencies are two. EP-35 also edits `apps/web/src/features/analyses/retention/retention-tab.tsx`
+(the Save control in the header), while EP-36 edits that file's options panel and result caption.
+Whichever lands second rebases. EP-34's retention card preview and starter analysis should use
+EP-36's summary reduction and period labels once EP-36 M3 lands, but they need not wait. EP-36 M4
+is gated on kansoku delivering IR-20, and the same check-at-HEAD rule applies.
+
+The initiative's release gate (see Progress) follows all four children, EP-33 M4 and EP-36 M4.
 
 
 ## Integration Points
@@ -150,6 +184,14 @@ The initiative's release gate (see Progress) follows all three children and EP-3
   `links.insights()` and `links.insight(id)` defined by EP-33 in `apps/web/src/lib/links.ts`).
 - **Seeding helper for browser tests** (`apps/web/e2e/insights/fixtures.ts`, `createAnalysis`).
   Owner: EP-33. Both later plans' specs import it.
+- **Retention period query and summary** (`RetentionPeriod`, `periodStart` and
+  `alignRetentionQuery` in `packages/api/src/query/retention-period.ts`; the retention fields
+  `period`, `startEvent`, `returnEvent`, `startFilters` and `returnFilters` of `MetricQuery`;
+  `isRetentionFeatureUnsupported` in `packages/api/src/errors.ts`; `toRetentionSummary`,
+  `offsetLabel` and `RetentionSummary` in `@kansoku-ui/charts`). Owner: EP-36. Consumer: EP-34's
+  retention preview and starter. IR-20's delivered shape may differ from the proposal, and EP-36
+  M4 absorbs that inside `packages/api/src/query/wire.ts` and the fake, keeping these exports
+  stable.
 - **Tab kind schemas** (`metricTabSearchSchema`, `funnelSearchSchema`, `retentionSearchSchema`).
   These existing modules are imported by the codec. A future change to a tab's state shape must
   keep old saved documents decodable or bump the document version. Record this in ADR-14 if it
@@ -159,8 +201,9 @@ The representative producer/consumer check is EP-33 M3's end-to-end test. It exe
 resource, server functions, codec, tab store and route together. Run it before EP-34 or EP-35
 expand on the interfaces.
 
-Cross-plan decisions recorded as ADRs: ADR-14 (storage, document ownership, tabs, exclusions) and
-the ADR-7 update. A delivered IR-19 shape that differs materially from the proposal updates ADR-14.
+Cross-plan decisions recorded as ADRs: ADR-14 (storage, document ownership, tabs, exclusions),
+the ADR-7 update, and EP-36's ADR (period cohorts and separate events are kansoku's answers).
+A delivered IR-19 shape that differs materially from the proposal updates ADR-14.
 
 
 ## Progress
@@ -172,10 +215,16 @@ for kansoku's IR-19: at kansoku's HEAD (`02cf5e6`) the request
 (`docs/improvement-requests/save-named-analyses-for-an-account.md`) still reads
 `status: proposed` and names no target plan.
 
+EP-36 (cohort analysis) was added on 2026-11-12 and is ready to implement. kansoku's IR-20 is
+filed with status `proposed`, in the kansoku working tree at
+`docs/improvement-requests/measure-retention-by-week-or-month-with-start-and-return-events.md`,
+uncommitted there at planning time.
+
 - [ ] Release gate: against a disposable real kansoku that has IR-19, run `apps/web`'s real
-  session (`bun run test:e2e:real`), including EP-33 M4's roundtrip. Add starter analyses, save a
-  funnel from a tab, reopen it from `/insights`, and read screenshots of `/insights` and a linked
-  tab in both themes.
+  session (`bun run test:e2e:real`), including EP-33 M4's roundtrip and EP-36 M4's weekly cohort
+  case (which also needs IR-20). Add starter analyses, save a funnel from a tab, save a weekly
+  cohort analysis with a start and a return event, reopen both from `/insights`, and read
+  screenshots of `/insights`, a linked tab and the cohort analysis in both themes.
 
 
 ## Surprises & Discoveries
@@ -219,6 +268,20 @@ for kansoku's IR-19: at kansoku's HEAD (`02cf5e6`) the request
   Date: 2026-11-12
 
 
+- Decision: Add cohort analysis to this initiative as EP-36. It evolves the Retention tab with
+  start and return events and day, week or month periods, and asks kansoku for those answers in
+  IR-20.
+  Rationale: the owner asked for it on 2026-11-12 and chose both the kansoku request and the
+  evolution of the existing tab over a new kind. The saved kind stays `retention`, so IR-19 and
+  EP-33 to EP-35 are unchanged. Weekly unique counts cannot be derived from daily ones (ADR-11's
+  principle).
+  Date: 2026-11-12
+
+
 ## Outcomes & Retrospective
 
 (To be filled during and after implementation.)
+
+Revision note (2026-11-12): added EP-36 (cohort analysis in the Retention tab) and filed kansoku
+IR-20 at the owner's request, with its registry row, dependencies, integration point and the
+release gate's cohort case.
