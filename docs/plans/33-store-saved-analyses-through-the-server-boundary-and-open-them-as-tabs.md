@@ -68,12 +68,14 @@ provides.
   Done 2026-11-12: `apps/web/e2e/insights/open.spec.ts` 4 passed (lands on the linked funnel tab,
   a second visit focuses it, not found, unavailable, newer document); store link tests in
   `apps/web/src/shell/tabs/store.test.ts`. A placeholder `/insights` route stands until plan 34.
-- [ ] M4 (gated on kansoku's IR-19 being delivered): the wire schemas and client match the
+- [x] M4 (gated on kansoku's IR-19 being delivered): the wire schemas and client match the
   delivered kansoku resource, fixtures are recorded from a real kansoku, and the real-session
-  test creates, reopens, replaces and deletes an analysis. Partly done 2026-11-13: the schemas,
-  client and fake now match the resource kansoku committed (`8881292`..`d25a337`, its plan 69
-  M1–M2 and `docs/api/openapi.json`); unit and insights browser suites pass. Remaining: recorded
-  fixtures and the real-session roundtrip, which need a running real kansoku.
+  test creates, reopens, replaces and deletes an analysis. Done 2026-11-13: kansoku marked IR-19
+  completed (`c9b9815`); the schemas, client and fake match it; `analysis*.json` fixtures in
+  `packages/api/src/wire/__fixtures__/` were recorded from a disposable kansoku at `c9b9815` and
+  validate in `wire.test.ts`; the real-session case "a saved analysis round-trips through
+  kansoku's analyses resource" passed against the production build (with the token check), and
+  its screenshots of `/insights` and the linked tab were read in both themes.
 
 
 ## Surprises & Discoveries
@@ -148,6 +150,12 @@ provides.
   exported type stable meant `apps/web` did not change, as M4 intended.
   Date: 2026-11-13
 
+- Decision: Record the analyses wire fixtures directly from the real kansoku into
+  `packages/api/src/wire/__fixtures__/` instead of through `packages/testing/src/scripts/record.ts`.
+  Rationale: the recorder rewrites every fixture from the real service, which would have changed
+  dozens of unrelated files; four hand-recorded answers pin the shapes this plan depends on.
+  Date: 2026-11-13
+
 - Decision: `/insights/$id` belongs to this plan, not to the library page plan.
   Rationale: it is the one consumer of "open a saved analysis" that needs no library. It makes
   M3 observable in a browser, and the library's cards can then simply link to it.
@@ -156,7 +164,19 @@ provides.
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+Completed 2026-11-13. The UI server creates, lists, reads, replaces and deletes saved analyses in
+kansoku; the fake holds them as kansoku does; one codec turns a tab into a versioned document with
+a relative range and back; tabs carry a link to the analysis they came from; and `/insights/<id>`
+opens one or explains why it cannot. M3's end-to-end test served as the initiative's integration
+check, and plans 34, 35 and 36 built on its interfaces without changing them.
+
+Building against the proposal first paid off: kansoku's delivered shape differed in four details
+(integer revisions, 200 for create and delete, two problem codes), and the reconciliation touched
+only the wire schema, the client and the fake, as the Decision Log intended.
+
+Friction: FRIC-8 (server functions reject `unknown`) accepted, the JSON type is the answer and
+ADR-14 records it; FRIC-9 (route tree regenerates only under Vite) accepted, cheap and rare;
+FRIC-10 (the pre-commit hook lints untracked drafts) accepted, keep drafts lint-clean.
 
 
 ## Context and Orientation

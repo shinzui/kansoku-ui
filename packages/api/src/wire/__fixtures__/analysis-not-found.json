@@ -1,0 +1,8 @@
+{
+  "code": "analysis_not_found",
+  "detail": "analysis does not exist in this account",
+  "retryable": false,
+  "status": 404,
+  "title": "Not Found",
+  "type": "about:blank"
+}

@@ -2,6 +2,15 @@
 
 ## 2026-11-13
 
+* **Update**: FRIC-10 accepted: Accepted at EP-33's completion: no recurrence once drafts were kept lint-clean
+
+
+* **Update**: FRIC-9 accepted: Accepted at EP-33's completion: no recurrence under EP-34, EP-35 or EP-36
+
+
+* **Update**: FRIC-8 accepted: Accepted at EP-33's completion: the JSON value type is the lasting answer
+
+
 * **Addition**: FRIC-10 records nuisance tooling friction with mori://shinzui/kansoku-ui: The pre-commit lint hook reads untracked files
 
 

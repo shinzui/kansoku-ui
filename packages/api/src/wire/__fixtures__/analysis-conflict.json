@@ -1,0 +1,8 @@
+{
+  "code": "analysis_revision_conflict",
+  "detail": "analysis changed; read it again before replacing or deleting",
+  "retryable": false,
+  "status": 409,
+  "title": "Conflict",
+  "type": "about:blank"
+}

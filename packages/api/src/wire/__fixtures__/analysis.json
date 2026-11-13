@@ -1,0 +1,21 @@
+{
+  "createdAt": "2026-11-13T06:19:13.353018Z",
+  "description": "From any page view to a signup",
+  "document": {
+    "range": {
+      "preset": "last-30-days"
+    },
+    "state": {
+      "filters": [],
+      "route": "funnel",
+      "steps": ["page_view", "signup"]
+    },
+    "tab": "funnel"
+  },
+  "documentVersion": 1,
+  "id": "fcb9186d-7f6d-425f-a8e5-e8ae0d96cf04",
+  "kind": "funnel",
+  "name": "Visit to signup",
+  "revision": 1,
+  "updatedAt": "2026-11-13T06:19:13.353018Z"
+}

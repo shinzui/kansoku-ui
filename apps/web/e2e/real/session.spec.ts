@@ -655,6 +655,73 @@ test.describe("the expanded chart library against kansoku", () => {
   })
 })
 
+test("a saved analysis round-trips through kansoku's analyses resource", async ({
+  page,
+  request,
+}) => {
+  const headers = { Authorization: `Bearer ${TOKEN}` }
+  const created = await request.post(`${KANSOKU}/analyses`, {
+    headers,
+    data: {
+      name: "Gate funnel",
+      description: "Saved by the kansoku-ui real session",
+      kind: "funnel",
+      documentVersion: 1,
+      document: {
+        tab: "funnel",
+        range: { preset: "last-30-days" },
+        state: { route: "funnel", filters: [], steps: ["page_view", "user_registered"] },
+      },
+    },
+  })
+  expect(created.status()).toBe(200)
+  const { id } = (await created.json()) as { id: string }
+  report("saved analysis", id)
+
+  await go(page, `/insights/${id}`)
+  await expect(page).toHaveURL(/\/explore\/[0-9a-f-]{36}/)
+  await expect(page.getByTestId("saved-indicator")).toBeVisible()
+  await expect(page.getByLabel("step 2", { exact: true })).toHaveValue("user_registered")
+  await page.getByLabel("step 2", { exact: true }).fill("feature_used")
+  await page.getByTestId("save-changes").click()
+  await expect(page.getByTestId("saved-indicator")).toBeVisible()
+  const replaced = (await (await request.get(`${KANSOKU}/analyses/${id}`, { headers })).json()) as {
+    revision: number
+    description: string
+    document: { state: { steps: string[] } }
+  }
+  expect(replaced.revision).toBe(2)
+  expect(replaced.description).toBe("Saved by the kansoku-ui real session")
+  expect(replaced.document.state.steps).toEqual(["page_view", "feature_used"])
+  if (process.env.SHOTS) {
+    for (const theme of ["light", "dark"] as const) {
+      await page.context().addCookies([{ name: "kansoku-ui.theme", value: theme, url: page.url() }])
+      await page.reload()
+      await expect(page.getByTestId("saved-indicator")).toBeVisible()
+      await page.waitForLoadState("networkidle")
+      await page.screenshot({ path: `${process.env.SHOTS}/insights-linked-tab-${theme}.png` })
+    }
+  }
+
+  await go(page, "/insights")
+  const card = page.getByTestId("analysis-card").filter({ hasText: "Gate funnel" })
+  await expect(card.getByTestId("preview-headline")).toBeVisible({ timeout: 20_000 })
+  report("gate funnel card", (await card.innerText()).replace(/\s+/g, " ").slice(0, 200))
+  if (process.env.SHOTS) {
+    for (const theme of ["light", "dark"] as const) {
+      await page.context().addCookies([{ name: "kansoku-ui.theme", value: theme, url: page.url() }])
+      await page.reload()
+      await page.waitForLoadState("networkidle")
+      await page.screenshot({ path: `${process.env.SHOTS}/insights-${theme}.png` })
+    }
+  }
+  await card.getByRole("button", { name: "More actions" }).click()
+  await page.getByRole("menuitem", { name: "Delete" }).click()
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click()
+  await expect(card).toHaveCount(0)
+  expect((await request.get(`${KANSOKU}/analyses/${id}`, { headers })).status()).toBe(404)
+})
+
 test("no request or response carries the real token", async ({ page }) => {
   expect(TOKEN).toBeTruthy()
   const seen: string[] = []

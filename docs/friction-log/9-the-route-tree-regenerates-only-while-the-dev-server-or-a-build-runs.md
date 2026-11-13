@@ -6,13 +6,18 @@ generated:
   by: "claude-code/claude-opus-5-5"
   at: "2026-11-13T05:19:50Z"
 frictionId: FRIC-9
-status: logged
+status: "accepted"
 impact: nuisance
 kind: tooling
 origin: "mori://shinzui/kansoku-ui"
 affects: "mori://shinzui/kansoku-ui"
 plan: "docs/plans/33-store-saved-analyses-through-the-server-boundary-and-open-them-as-tabs.md"
 workaround: "Ran vite dev for 25 seconds to regenerate the tree"
+resolution: "Running vite dev for a few seconds regenerates the tree; it costs little and recurs rarely."
+amended:
+  - by: "claude-code/claude-opus-5-5"
+    at: "2026-11-13T06:20:37Z"
+    change: "Accepted at EP-33's completion: no recurrence under EP-34, EP-35 or EP-36"
 ---
 # The route tree regenerates only while the dev server or a build runs
 
