@@ -1,9 +1,11 @@
 import type { CalendarDate } from "@internationalized/date"
-import { CONVERSION_EVENT_NAME, MAX_RELAY_PAGE } from "@kansoku-ui/api"
+import { CONVERSION_EVENT_NAME, isCanonicalHost, MAX_RELAY_PAGE } from "@kansoku-ui/api"
 import { z } from "zod"
 
 /** The history's own selection: event names (at most 20) and a period. */
 export const MAX_HISTORY_EVENTS = 20
+/** The history selects at most 20 sites, as it does event names; kansoku itself accepts 100. */
+export const MAX_HISTORY_SITES = 20
 export const HISTORY_PAGE_SIZE = 50
 
 export const HISTORY_PERIODS = ["all", "7d", "30d", "90d"] as const
@@ -21,10 +23,12 @@ const cursor = z.string().max(1024).optional().catch(undefined)
 
 /**
  * The URL of `/users/$userId`: the history's filters and page, so a filtered history is a link.
- * `events` is a comma-separated list of event names. Malformed fields are dropped.
+ * `events` is a comma-separated list of event names and `sites` one of canonical hosts.
+ * Malformed fields are dropped.
  */
 export const profileSearchSchema = z.object({
   events: z.string().max(4096).optional().catch(undefined),
+  sites: z.string().max(8192).optional().catch(undefined),
   period: z.enum(HISTORY_PERIODS).optional().catch(undefined),
   first: pageSize,
   after: cursor,
@@ -47,6 +51,22 @@ export function parseEventNames(text: string | undefined): string[] {
 
 export function formatEventNames(names: readonly string[]): string | undefined {
   return names.length === 0 ? undefined : names.join(",")
+}
+
+/** Canonical, distinct hosts in order; anything past the twentieth is dropped. */
+export function parseSites(text: string | undefined): string[] {
+  if (!text) return []
+  const hosts: string[] = []
+  for (const host of text.split(",")) {
+    if (!isCanonicalHost(host) || hosts.includes(host)) continue
+    hosts.push(host)
+    if (hosts.length === MAX_HISTORY_SITES) break
+  }
+  return hosts
+}
+
+export function formatSites(hosts: readonly string[]): string | undefined {
+  return hosts.length === 0 ? undefined : hosts.join(",")
 }
 
 const PERIOD_DAYS: Record<Exclude<HistoryPeriod, "all">, number> = { "7d": 7, "30d": 30, "90d": 90 }

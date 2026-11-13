@@ -11,6 +11,7 @@ import {
   toSearch,
   type UserDirectoryInput,
   type UserEventsInput,
+  type UserHostsInput,
 } from "@kansoku-ui/api"
 import { type QueryClient, queryOptions, useMutation, useQueryClient } from "@tanstack/react-query"
 
@@ -35,6 +36,7 @@ import {
   listConnections,
   listDefinitions,
   listUserEvents,
+  listUserHosts,
   listUsers,
   type PageInput,
   replaceAnalysis,
@@ -218,6 +220,14 @@ export const userEventsQuery = (
     queryKey: [...connectionKey(connectionId), "users", "events", userId, args, page],
     queryFn: async () =>
       unwrap(await listUserEvents({ data: { connectionId, userId, ...args, page } })),
+    staleTime: 60_000,
+  })
+
+/** A user's site list; keyed apart from the history so a site selection never refetches it. */
+export const userHostsQuery = (connectionId: string, userId: string, args: UserHostsInput) =>
+  queryOptions({
+    queryKey: [...connectionKey(connectionId), "users", "hosts", userId, args],
+    queryFn: async () => unwrap(await listUserHosts({ data: { connectionId, userId, ...args } })),
     staleTime: 60_000,
   })
 

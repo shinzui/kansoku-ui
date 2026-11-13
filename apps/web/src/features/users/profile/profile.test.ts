@@ -4,7 +4,13 @@ import { describe, expect, it } from "vitest"
 import { hueOf, monogramOf } from "../avatar"
 import { describeEvidence, describeProperties, describeStitching } from "./describe"
 import { firstDayRange, insightPeriod } from "./insights-period"
-import { historyRange, parseEventNames, profileSearchSchema } from "./search"
+import {
+  formatSites,
+  historyRange,
+  parseEventNames,
+  parseSites,
+  profileSearchSchema,
+} from "./search"
 
 describe("profile search", () => {
   it("drops malformed fields and keeps valid, distinct event names", () => {
@@ -16,6 +22,22 @@ describe("profile search", () => {
     ])
     const many = Array.from({ length: 25 }, (_, index) => `e${index}`).join(",")
     expect(parseEventNames(many)).toHaveLength(20)
+  })
+
+  it("keeps canonical, distinct sites in order and drops the rest", () => {
+    expect(profileSearchSchema.parse({ sites: "app.example.com" })).toEqual({
+      sites: "app.example.com",
+    })
+    expect(
+      parseSites(
+        "App.Example.com,app.example.com,app.example.com.,https://x.example,app.example.com,docs.example.com",
+      ),
+    ).toEqual(["app.example.com", "docs.example.com"])
+    expect(parseSites(undefined)).toEqual([])
+    const many = Array.from({ length: 25 }, (_, index) => `s${index}.example`).join(",")
+    expect(parseSites(many)).toHaveLength(20)
+    expect(formatSites([])).toBeUndefined()
+    expect(formatSites(["a.example", "b.example"])).toBe("a.example,b.example")
   })
 
   it("includes today in a history period, since a history is not an aggregate", () => {

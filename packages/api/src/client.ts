@@ -35,10 +35,13 @@ import {
   type UserDirectoryInput,
   type UserEvent,
   type UserEventsInput,
+  type UserHost,
+  type UserHostsInput,
   type UserProfile,
   type UserSummary,
   userCounts as userCountsSchema,
   userEventPage,
+  userHosts as userHostsSchema,
   userProfile as userProfileSchema,
   userSummaryPage,
 } from "./wire/users"
@@ -148,21 +151,39 @@ export function userDirectoryParams(input: UserDirectoryInput & PageArgs): URLSe
   return appendPage(params, input)
 }
 
-/** `/users/{id}/events`' parameters: one `event_name` term, `eq` for one name and `in` for more. */
-export function userEventsParams(input: UserEventsInput & PageArgs): URLSearchParams {
+/** One `eq` term for a single value and one `in` term for several; nothing for none. */
+function appendInTerm(params: URLSearchParams, dimension: string, values: string[] | undefined) {
+  if (values === undefined || values.length === 0) return
+  const [only] = values
+  const term =
+    values.length === 1
+      ? { dimension, op: "eq", value: only }
+      : { dimension, op: "in", value: values }
+  params.append("filter", JSON.stringify(term))
+}
+
+/** The range and `event_name` term shared by a user's history and its site list. */
+function userSelectionParams(input: UserHostsInput): URLSearchParams {
   const params = new URLSearchParams()
   setOptional(params, "from", input.from)
   setOptional(params, "to", input.to)
-  const names = input.eventNames ?? []
-  if (names.length > 0) {
-    const [only] = names
-    const term =
-      names.length === 1
-        ? { dimension: "event_name", op: "eq", value: only }
-        : { dimension: "event_name", op: "in", value: names }
-    params.append("filter", JSON.stringify(term))
-  }
+  appendInTerm(params, "event_name", input.eventNames)
+  return params
+}
+
+/**
+ * `/users/{id}/events`' parameters: at most one `event_name` term and one `host` term, in that
+ * order, each `eq` for one value and `in` for more; kansoku ANDs them.
+ */
+export function userEventsParams(input: UserEventsInput & PageArgs): URLSearchParams {
+  const params = userSelectionParams(input)
+  appendInTerm(params, "host", input.hosts)
   return appendPage(params, input)
+}
+
+/** `/users/{id}/hosts`' parameters: the history's range and event names, never a host term. */
+export function userHostsParams(input: UserHostsInput): URLSearchParams {
+  return userSelectionParams(input)
 }
 
 /** `/analyses`' parameters: the page, and an optional kind filter. */
@@ -341,6 +362,9 @@ export function createKansokuClient({
         input: UserEventsInput & PageArgs = {},
       ): Promise<RelayConnection<UserEvent>> =>
         request(userEventPage, "GET", `${userPath(userId)}/events`, userEventsParams(input)),
+      /** The sites a user has history on; the same `user_not_found` 404 as `events`. */
+      hosts: (userId: string, input: UserHostsInput = {}): Promise<UserHost[]> =>
+        request(userHostsSchema, "GET", `${userPath(userId)}/hosts`, userHostsParams(input)),
       /** Exact distinct identified and anonymous-only subjects active in the range. */
       counts: (range: DateRange): Promise<UserCounts> =>
         request(userCountsSchema, "GET", "/users/activity-counts", rangeParams(range)),

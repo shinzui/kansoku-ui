@@ -12,6 +12,7 @@ import { paginate, Store } from "./store"
 import {
   directoryPage,
   historyPage,
+  hostsOf,
   identifiedActive,
   parseCounts,
   parseDirectory,
@@ -107,19 +108,22 @@ const day = (at: number) => new Date(at).toISOString().slice(0, 10)
 /** `/users`, `/users/activity-counts`, `/users/{id}` or `/users/{id}/events`, ID decoded. */
 function usersRoute(
   pathname: string,
-): { kind: "directory" | "counts" } | { kind: "profile" | "events"; userId: string } | null {
+):
+  | { kind: "directory" | "counts" }
+  | { kind: "profile" | "events" | "hosts"; userId: string }
+  | null {
   if (pathname === "/users") return { kind: "directory" }
   if (pathname === "/users/activity-counts") return { kind: "counts" }
   const [empty, users, raw, tail, ...rest] = pathname.split("/")
   if (empty !== "" || users !== "users" || !raw || rest.length > 0) return null
-  if (tail !== undefined && tail !== "events") return null
+  if (tail !== undefined && tail !== "events" && tail !== "hosts") return null
   let userId: string
   try {
     userId = decodeURIComponent(raw)
   } catch {
     return null
   }
-  return { kind: tail === "events" ? "events" : "profile", userId }
+  return { kind: tail === "events" || tail === "hosts" ? tail : "profile", userId }
 }
 
 /**
@@ -208,6 +212,8 @@ export function createFakeHandler(
         return json(profileOf(now, route.userId, params))
       case "events":
         return json(historyPage(now, route.userId, params))
+      case "hosts":
+        return json(hostsOf(now, route.userId, params))
     }
   }
 

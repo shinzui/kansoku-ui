@@ -4,7 +4,7 @@ import userCountsFixture from "./__fixtures__/user-counts.json"
 import userEventsFixture from "./__fixtures__/user-events-page.json"
 import userProfileFixture from "./__fixtures__/user-profile.json"
 import usersPageFixture from "./__fixtures__/users-page.json"
-import { userCounts, userEventPage, userProfile, userSummaryPage } from "./users"
+import { isCanonicalHost, userCounts, userEventPage, userProfile, userSummaryPage } from "./users"
 
 // The fixtures were recorded from a real kansoku at be4d38b (IR-17's delivering commit).
 describe("users wire schemas", () => {
@@ -72,5 +72,29 @@ describe("users wire schemas", () => {
   it("parses recorded counts and rejects a negative count", () => {
     expect(userCounts.parse(userCountsFixture)).toEqual({ identified: 3, anonymous: 3 })
     expect(userCounts.safeParse({ identified: -1, anonymous: 0 }).success).toBe(false)
+  })
+})
+
+describe("isCanonicalHost", () => {
+  it("accepts kansoku's canonical hosts and rejects anything it would refuse", () => {
+    for (const host of ["app.example.com", "localhost", "xn--bcher-kva.example", "a"]) {
+      expect(isCanonicalHost(host)).toBe(true)
+    }
+    for (const host of [
+      "",
+      "App.Example.com",
+      "app.example.com.",
+      "app.example.com:443",
+      "https://app.example.com",
+      "app.example.com/path",
+      "user@app.example.com",
+      "app example.com",
+      "app.example.com?q",
+      "app.example.com#x",
+      "a".repeat(254),
+    ]) {
+      expect(isCanonicalHost(host)).toBe(false)
+    }
+    expect(isCanonicalHost("a".repeat(253))).toBe(true)
   })
 })

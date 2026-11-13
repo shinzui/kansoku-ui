@@ -6,6 +6,7 @@ import {
   customDefinition,
   fromSearch,
   type HealthProbe,
+  isCanonicalHost,
   type KansokuClient,
   KansokuError,
   MAX_USER_SEARCH_LENGTH,
@@ -23,6 +24,8 @@ import {
 import { createServerFn } from "@tanstack/react-start"
 import { getCookie, setCookie } from "@tanstack/react-start/server"
 import { z } from "zod"
+
+import { MAX_HISTORY_SITES } from "@/features/users/profile/search"
 
 import { attempt, clientFor } from "./kansoku.server"
 
@@ -130,15 +133,34 @@ export const getUser = createServerFn({ method: "GET" })
   .validator(withUser)
   .handler(({ data }) => attempt(() => clientFor(data.connectionId).users.get(data.userId)))
 
+/** The selection a history and its site list share: a range and event names. */
+const userSelection = {
+  from: calendarDate.optional(),
+  to: calendarDate.optional(),
+  eventNames: z
+    .array(z.string().regex(CONVERSION_EVENT_NAME))
+    .min(1)
+    .max(MAX_HISTORY_EVENT_NAMES)
+    .optional(),
+}
+
+function selectionOf(data: { from?: string; to?: string; eventNames?: string[] }) {
+  return {
+    ...(data.from === undefined ? {} : { from: data.from }),
+    ...(data.to === undefined ? {} : { to: data.to }),
+    ...(data.eventNames === undefined ? {} : { eventNames: data.eventNames }),
+  }
+}
+
 export const listUserEvents = createServerFn({ method: "GET" })
   .validator(
     withUser.extend({
-      from: calendarDate.optional(),
-      to: calendarDate.optional(),
-      eventNames: z
-        .array(z.string().regex(CONVERSION_EVENT_NAME))
+      ...userSelection,
+      /** Canonical hosts, ANDed with the event names; the UI selects at most 20 (kansoku 100). */
+      hosts: z
+        .array(z.string().refine(isCanonicalHost, "not a canonical host"))
         .min(1)
-        .max(MAX_HISTORY_EVENT_NAMES)
+        .max(MAX_HISTORY_SITES)
         .optional(),
       page: pageSchema.default({}),
     }),
@@ -146,12 +168,18 @@ export const listUserEvents = createServerFn({ method: "GET" })
   .handler(({ data }) =>
     attempt(() =>
       clientFor(data.connectionId).users.events(data.userId, {
-        ...(data.from === undefined ? {} : { from: data.from }),
-        ...(data.to === undefined ? {} : { to: data.to }),
-        ...(data.eventNames === undefined ? {} : { eventNames: data.eventNames }),
+        ...selectionOf(data),
+        ...(data.hosts === undefined ? {} : { hosts: data.hosts }),
         ...data.page,
       }),
     ),
+  )
+
+/** The sites a user has history on, for the same range and event names as the history. */
+export const listUserHosts = createServerFn({ method: "GET" })
+  .validator(withUser.extend(userSelection))
+  .handler(({ data }) =>
+    attempt(() => clientFor(data.connectionId).users.hosts(data.userId, selectionOf(data))),
   )
 
 export const getUserCounts = createServerFn({ method: "GET" })

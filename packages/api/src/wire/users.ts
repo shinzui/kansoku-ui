@@ -154,9 +154,60 @@ export interface UserEventsInput {
   from?: string
   to?: string
   eventNames?: string[]
+  /**
+   * Canonical hosts (sites), ANDed with `eventNames`; kansoku: 1..100 values, each passing
+   * `isCanonicalHost`. Events without a host (server events) never match.
+   */
+  hosts?: string[]
 }
+
+/** The site list's selection: the history's, without its own dimension. */
+export type UserHostsInput = Omit<UserEventsInput, "hosts">
+
+/**
+ * The sites one user has history on (kansoku's `GET /users/{id}/hosts`), ordered by event count
+ * descending then host, with the null entry (events without a host) last. Zero-count hosts are
+ * absent. `lastOccurredAt` is renamed `lastSeenAt` for screens, as the profile's extrema are.
+ */
+export const userHosts = z
+  .object({
+    hosts: z.array(
+      z.object({
+        host: z.string().nullable(),
+        eventCount: z.number().int().nonnegative(),
+        lastOccurredAt: z.string(),
+      }),
+    ),
+  })
+  .transform(({ hosts }) =>
+    hosts.map((entry) => ({
+      host: entry.host,
+      eventCount: entry.eventCount,
+      lastSeenAt: entry.lastOccurredAt,
+    })),
+  )
+export type UserHost = z.output<typeof userHosts>[number]
 
 /** kansoku's bounds for the users resource (its query guide, "Identified users, ..."). */
 export const MAX_USER_TRAIT_FILTERS = 8
 export const MAX_USER_SEARCH_LENGTH = 256
 export const MAX_USER_EVENT_NAMES = 100
+/** kansoku's bound on a `host` `in` term's values, counted before deduplication. */
+export const MAX_USER_HOST_VALUES = 100
+/** Above this many entries kansoku answers `user_hosts_too_large` rather than a partial list. */
+export const MAX_USER_HOSTS = 1000
+const MAX_HOST_LENGTH = 253
+
+/**
+ * kansoku's canonical host rule for a `host` term value: 1..253 characters, already lowercase,
+ * no trailing dot, no whitespace and none of `/ : ? # @` (no scheme, port, path or userinfo).
+ */
+export function isCanonicalHost(value: string): boolean {
+  return (
+    value.length >= 1 &&
+    value.length <= MAX_HOST_LENGTH &&
+    value === value.toLowerCase() &&
+    !value.endsWith(".") &&
+    !/[\s/:?#@]/.test(value)
+  )
+}

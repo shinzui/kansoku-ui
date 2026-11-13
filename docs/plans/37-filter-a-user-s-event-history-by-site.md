@@ -10,6 +10,12 @@ provenance:
     model: "claude-opus-5-5"
     harness: "claude-code"
     at: 2026-11-13T14:18:33Z
+  revisions:
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-13T15:21:59Z
+      mode: "implement"
+      note: "Milestones implemented against kansoku plan 71 as delivered"
 ---
 
 # Filter a user's event history by site
@@ -49,9 +55,12 @@ watch the rows, the summary and the URL change.
 
 ## Progress
 
-- [ ] Milestone 1: `@kansoku-ui/api`, the Start server functions and the fake kansoku support a
+- [x] Milestone 1 (2026-11-13): `@kansoku-ui/api`, the Start server functions and the fake kansoku support a
   `host` term on a user's history and the `/users/{id}/hosts` site list; vitest proves the
-  parameters, the fake's answers and its validation errors.
+  parameters, the fake's answers and its validation errors. Evidence: `bun run test` 56 files
+  pass, `bun run check` passes; the fake's `user-003` lists docs (4), app (2), www (2) and
+  null (11), each summing to the walked history in both cursor directions; the curl transcript
+  matches, with kansoku's own validation messages.
 - [ ] Milestone 2: the Event history card has a working "Site" control and an exact
   "Showing N of M" total; `apps/web/e2e/users/profile.spec.ts` covers filtering, paging, the
   URL, the absent-route state, and screenshots read in both themes.
@@ -62,7 +71,16 @@ watch the rows, the summary and the URL change.
 
 ## Surprises & Discoveries
 
-(None yet.)
+- Kansoku plan 71 was already complete when this plan started (kansoku commits `bc390bf` and
+  `47c6298`, 2026-11-13), so the fake was written against kansoku's committed
+  `kansoku-core/src/Kansoku/Users/Validation.hs` rather than the plan's prose. Its messages
+  differ from the prose in places, and the fake uses kansoku's: a 101-value `in` is rejected by
+  the shared filter parser first, with "in requires 1..100 scalar values" (still
+  `invalid_users_query` on these two routes); an unknown dimension on the history is "history
+  requires event_name or host eq/in"; a wrong event-name count is "event names require 1..100
+  values"; any OR group, even of one term, is "OR filters are not supported"; and a second or
+  non-`event_name` term on `/hosts` is "hosts accepts one event_name eq/in term". The
+  `UserHost`/`UserHosts` schemas in kansoku's `docs/api/openapi.json` match `userHosts` exactly.
 
 
 ## Decision Log

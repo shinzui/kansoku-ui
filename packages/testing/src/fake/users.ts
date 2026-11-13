@@ -2,8 +2,11 @@ import {
   type FilterGroup,
   type FilterScalar,
   type FilterTerm,
+  isCanonicalHost,
   MAX_RANGE_DAYS,
   MAX_USER_EVENT_NAMES,
+  MAX_USER_HOST_VALUES,
+  MAX_USER_HOSTS,
   MAX_USER_SEARCH_LENGTH,
   MAX_USER_TRAIT_FILTERS,
   parseFilterGrammar,
@@ -141,7 +144,13 @@ export function populationOf(now: Date): FakeUser[] {
 
 const PAGES = vocabularyOf("route").filter((path): path is string => path !== null)
 const FEATURES = vocabularyOf("prop:feature").filter((name): name is string => name !== null)
-const HOST = "www.example.com"
+/**
+ * The sites users visit. A user at population index `i` visits the first `1 + (i % 3)`, so
+ * `user-001` has one site, `user-002` two and `user-003` three; visit `k`'s page views use
+ * `HOSTS[k % visited]`, so the signup visit is always on `www.example.com`. Actions are server
+ * events with no host.
+ */
+export const HOSTS = ["www.example.com", "app.example.com", "docs.example.com"] as const
 const iso = (at: number) => new Date(at).toISOString()
 
 /** One user's resolved history, oldest first: identify at signup, then page views and actions. */
@@ -149,18 +158,21 @@ export function historyOf(user: FakeUser): FakeUserEvent[] {
   const rows: Omit<FakeUserEvent, "seq" | "eventId">[] = []
   const session = (k: number) => `s-${user.userId}-${k}`
   const base = { source: "web", sourceService: "storefront" }
-  const view = (at: number, path: string, k: number) =>
+  const visited = 1 + (user.index % HOSTS.length)
+  const view = (at: number, path: string, k: number) => {
+    const host = HOSTS[k % visited] as string
     rows.push({
       ...base,
       eventName: "page_view",
       at,
       occurredAt: iso(at),
       sessionId: session(k),
-      host: HOST,
+      host,
       path,
       isPageView: true,
-      properties: { url: `https://${HOST}${path}` },
+      properties: { url: `https://${host}${path}` },
     })
+  }
   const action = (
     at: number,
     eventName: string,
@@ -448,22 +460,122 @@ export function profileOf(now: Date, userId: string, params: URLSearchParams) {
 
 const EVENT_NAME = /^[a-z0-9_.:-]{1,128}$/
 
-function eventNamesOf(params: URLSearchParams): Set<string> | null {
-  const groups = filterGroups(params)
-  if (groups.length === 0) return null
-  if (groups.length > 1) throw invalid("history accepts one event-name predicate")
-  const [group] = groups as [FilterGroup]
-  const [term] = group.terms
-  if (group.terms.length !== 1 || !term || term.dimension !== "event_name") {
-    throw invalid("history requires event_name eq/in")
+/** Is this filter text kansoku's JSON OR form, even with a single alternative? */
+function isOrJson(text: string): boolean {
+  if (!text.trimStart().startsWith("{")) return false
+  try {
+    const parsed: unknown = JSON.parse(text)
+    return typeof parsed === "object" && parsed !== null && "or" in parsed
+  } catch {
+    return false
   }
+}
+
+/**
+ * A history's or site list's filter terms. kansoku's request middleware parses them with the
+ * shared filter parser but answers its failures as `invalid_users_query` on these two routes, and
+ * OR groups, even of one term, are outside the users grammar.
+ */
+function userTermsOf(params: URLSearchParams): FilterTerm[] {
+  return params.getAll("filter").map((text) => {
+    let group: FilterGroup
+    try {
+      group = parseFilterGrammar(text)
+    } catch (error) {
+      throw invalid(error instanceof Error ? error.message : String(error))
+    }
+    const [term] = group.terms
+    if (group.terms.length !== 1 || !term || isOrJson(text)) {
+      throw invalid("OR filters are not supported")
+    }
+    if (term.op === "in") {
+      const values = Array.isArray(term.value) ? term.value : []
+      if (values.length < 1 || values.length > 100) {
+        throw invalid("in requires 1..100 scalar values")
+      }
+    }
+    return term
+  })
+}
+
+const valuesOf = (term: FilterTerm): unknown[] =>
+  term.value === undefined ? [] : Array.isArray(term.value) ? term.value : [term.value]
+
+function eventNamesOf(term: FilterTerm): Set<string> {
   if (term.op !== "eq" && term.op !== "in") throw invalid("history requires event_name eq/in")
-  const names = (Array.isArray(term.value) ? term.value : [term.value]).map(String)
+  const names = valuesOf(term)
   if (names.length < 1 || names.length > MAX_USER_EVENT_NAMES) {
-    throw invalid(`history accepts 1..${MAX_USER_EVENT_NAMES} event names`)
+    throw invalid(`event names require 1..${MAX_USER_EVENT_NAMES} values`)
   }
-  if (names.some((name) => !EVENT_NAME.test(name))) throw invalid("invalid event name")
-  return new Set(names)
+  if (names.some((name) => typeof name !== "string")) throw invalid("event names must be strings")
+  if ((names as string[]).some((name) => !EVENT_NAME.test(name)))
+    throw invalid("invalid event name")
+  return new Set(names as string[])
+}
+
+function hostsOfTerm(term: FilterTerm): Set<string> {
+  if (term.op !== "eq" && term.op !== "in") throw invalid("host requires eq/in")
+  const shaped =
+    (term.op === "eq" && typeof term.value === "string") ||
+    (term.op === "in" && Array.isArray(term.value))
+  if (!shaped) throw invalid("host requires a string for eq or an array of strings for in")
+  // Counted before deduplication, as kansoku counts them.
+  const hosts = valuesOf(term)
+  if (hosts.length < 1 || hosts.length > MAX_USER_HOST_VALUES) {
+    throw invalid(`hosts require 1..${MAX_USER_HOST_VALUES} values`)
+  }
+  if (hosts.some((host) => typeof host !== "string" || !isCanonicalHost(host))) {
+    throw invalid(
+      "host values must be canonical lowercase hostnames without scheme, port, path or trailing dot",
+    )
+  }
+  return new Set(hosts as string[])
+}
+
+interface HistorySelection {
+  names: Set<string> | null
+  hosts: Set<string> | null
+}
+
+/** kansoku's `validateHistory`: at most one `event_name` and one `host` term, each eq/in. */
+function historySelectionOf(params: URLSearchParams): HistorySelection {
+  const terms = userTermsOf(params)
+  const dimensions = new Set(terms.map((term) => term.dimension))
+  if (terms.length > 2 || dimensions.size !== terms.length) {
+    throw invalid("history accepts at most one event_name and one host term")
+  }
+  const selection: HistorySelection = { names: null, hosts: null }
+  for (const term of terms) {
+    if (term.dimension === "event_name") selection.names = eventNamesOf(term)
+    else if (term.dimension === "host") selection.hosts = hostsOfTerm(term)
+    else throw invalid("history requires event_name or host eq/in")
+  }
+  return selection
+}
+
+/** kansoku's `validateHostFacet`: at most one `event_name` term, and never a host term. */
+function hostFacetSelectionOf(params: URLSearchParams): HistorySelection {
+  const terms = userTermsOf(params)
+  if (terms.some((term) => term.dimension === "host")) {
+    throw invalid("hosts does not accept a host filter")
+  }
+  if (terms.length > 1 || terms.some((term) => term.dimension !== "event_name")) {
+    throw invalid("hosts accepts one event_name eq/in term")
+  }
+  const [term] = terms
+  return { names: term ? eventNamesOf(term) : null, hosts: null }
+}
+
+/** One user's rows under a selection, oldest first; null hosts never match a host term. */
+function selectedRows(
+  user: FakeUser,
+  range: { from: number; to: number } | null,
+  { names, hosts }: HistorySelection,
+): FakeUserEvent[] {
+  return historyOf(user)
+    .filter((row) => names === null || names.has(row.eventName))
+    .filter((row) => hosts === null || (row.host !== null && hosts.has(row.host)))
+    .filter((row) => range === null || (row.at >= range.from && row.at < range.to))
 }
 
 /** Newest first, ties by position descending (kansoku: occurrence, receipt, event ID). */
@@ -483,11 +595,9 @@ export function historyPage(now: Date, userId: string, params: URLSearchParams) 
   ])
   parseBots(params)
   const range = rangeOf(params)
-  const names = eventNamesOf(params)
+  const selection = historySelectionOf(params)
   const user = userOrNotFound(now, userId)
-  const rows = historyOf(user)
-    .filter((row) => names === null || names.has(row.eventName))
-    .filter((row) => range === null || (row.at >= range.from && row.at < range.to))
+  const rows = selectedRows(user, range, selection)
     .map((row) => ({ row, key: historyKey(row) }))
     .toSorted((left, right) => (left.key < right.key ? -1 : 1))
   const page = paginate(rows, params, "h", (entry) => entry.key)
@@ -498,6 +608,49 @@ export function historyPage(now: Date, userId: string, params: URLSearchParams) 
       return { ...edge, node }
     }),
   }
+}
+
+export interface UserHostWire {
+  host: string | null
+  eventCount: number
+  lastOccurredAt: string
+}
+
+/**
+ * kansoku's `GET /users/{id}/hosts`: the user's rows under the history's selection, counted by
+ * host, ordered by count descending then host, with the null entry last and zero counts absent.
+ */
+export function hostsOf(now: Date, userId: string, params: URLSearchParams) {
+  assertKnownParameters(params, ["from", "to", "includeBots", "filter"])
+  parseBots(params)
+  const range = rangeOf(params)
+  const selection = hostFacetSelectionOf(params)
+  const user = userOrNotFound(now, userId)
+  const byHost = new Map<string | null, UserHostWire>()
+  for (const row of selectedRows(user, range, selection)) {
+    const entry = byHost.get(row.host)
+    if (entry === undefined) {
+      byHost.set(row.host, { host: row.host, eventCount: 1, lastOccurredAt: row.occurredAt })
+    } else {
+      entry.eventCount += 1
+      if (row.occurredAt > entry.lastOccurredAt) entry.lastOccurredAt = row.occurredAt
+    }
+  }
+  if (byHost.size > MAX_USER_HOSTS) {
+    throw badRequest(
+      "user_hosts_too_large",
+      `user hosts exceed ${MAX_USER_HOSTS} entries; narrow the selection`,
+    )
+  }
+  const hosts = [...byHost.values()].toSorted((left, right) => {
+    if (left.host === null) return 1
+    if (right.host === null) return -1
+    return (
+      right.eventCount - left.eventCount ||
+      (left.host < right.host ? -1 : left.host > right.host ? 1 : 0)
+    )
+  })
+  return { hosts }
 }
 
 /** Identified users active in the range; the server adds anonymous so the sum is `/metrics/users`. */

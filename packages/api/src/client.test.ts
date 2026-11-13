@@ -216,6 +216,55 @@ describe("createKansokuClient", () => {
     expect(several?.searchParams.get("after")).toBe("cur")
   })
 
+  it("ANDs a host term after the event-name term, eq for one host and in for several", async () => {
+    const { client, requests } = stubbed(200, "application/json", JSON.stringify(userEvents))
+    await client.users.events("u", { hosts: ["app.example.com"], first: 50 })
+    await client.users.events("u", {
+      eventNames: ["page_view", "signup"],
+      hosts: ["app.example.com", "docs.example.com"],
+    })
+    const [one, both] = requests.map((request) => new URL(request.url))
+    expect(one?.searchParams.getAll("filter").map((text) => JSON.parse(text))).toEqual([
+      { dimension: "host", op: "eq", value: "app.example.com" },
+    ])
+    expect(one?.searchParams.get("first")).toBe("50")
+    expect(both?.searchParams.getAll("filter").map((text) => JSON.parse(text))).toEqual([
+      { dimension: "event_name", op: "in", value: ["page_view", "signup"] },
+      { dimension: "host", op: "in", value: ["app.example.com", "docs.example.com"] },
+    ])
+  })
+
+  it("reads a user's site list with the history's range and event names", async () => {
+    // The response is kansoku plan 71's stated contract example.
+    const body = {
+      hosts: [
+        { host: "app.example", eventCount: 3, lastOccurredAt: "2026-07-02T10:00:00.000Z" },
+        { host: "docs.example", eventCount: 1, lastOccurredAt: "2026-07-01T09:00:00.000Z" },
+        { host: null, eventCount: 1, lastOccurredAt: "2026-07-01T08:00:00.000Z" },
+      ],
+    }
+    const { client, requests } = stubbed(200, "application/json", JSON.stringify(body))
+    const hosts = await client.users.hosts("user-003/eu")
+    expect(hosts).toEqual([
+      { host: "app.example", eventCount: 3, lastSeenAt: "2026-07-02T10:00:00.000Z" },
+      { host: "docs.example", eventCount: 1, lastSeenAt: "2026-07-01T09:00:00.000Z" },
+      { host: null, eventCount: 1, lastSeenAt: "2026-07-01T08:00:00.000Z" },
+    ])
+    expect(requests[0]?.url).toBe("http://k.test/users/user-003%2Feu/hosts")
+    await client.users.hosts("u", {
+      from: "2026-11-01",
+      to: "2026-11-08",
+      eventNames: ["page_view"],
+    })
+    const url = new URL(requests[1]?.url ?? "")
+    expect(url.pathname).toBe("/users/u/hosts")
+    expect(url.searchParams.get("from")).toBe("2026-11-01")
+    expect(url.searchParams.get("to")).toBe("2026-11-08")
+    expect(url.searchParams.getAll("filter").map((text) => JSON.parse(text))).toEqual([
+      { dimension: "event_name", op: "eq", value: "page_view" },
+    ])
+  })
+
   it("reads activity counts for a range", async () => {
     const { client, requests } = stubbed(200, "application/json", JSON.stringify(userCounts))
     expect(await client.users.counts(july)).toEqual({ identified: 3, anonymous: 3 })

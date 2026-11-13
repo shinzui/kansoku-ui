@@ -3,7 +3,9 @@ import {
   problemDetails,
   relayPageError,
   userCounts,
+  type UserEvent,
   userEventPage,
+  userHosts,
   userProfile,
   userSummaryPage,
 } from "@kansoku-ui/api"
@@ -259,6 +261,139 @@ describe("the fake user profile and history", () => {
     expect(await codeOf(`/users/user-001/events?${source}`)).toBe("invalid_users_query")
     const two = `${filter({ dimension: "event_name", op: "eq", value: "a" })}&${filter({ dimension: "event_name", op: "eq", value: "b" })}`
     expect(await codeOf(`/users/user-001/events?${two}`)).toBe("invalid_users_query")
+  })
+})
+
+/** Walks a user's history forward (or backward) under a query, collecting every event. */
+async function walkHistory(userId: string, query = "", backward = false): Promise<UserEvent[]> {
+  const rows: UserEvent[] = []
+  let cursor: string | null | undefined
+  for (;;) {
+    const paging = backward
+      ? `last=7${cursor ? `&before=${cursor}` : ""}`
+      : `first=7${cursor ? `&after=${cursor}` : ""}`
+    const page = userEventPage.parse(await json(`/users/${userId}/events?${paging}${query}`))
+    const nodes = page.edges.map((edge) => edge.node)
+    if (backward) rows.unshift(...nodes)
+    else rows.push(...nodes)
+    const more = backward ? page.pageInfo.hasPreviousPage : page.pageInfo.hasNextPage
+    if (!more) return rows
+    cursor = backward ? page.pageInfo.startCursor : page.pageInfo.endCursor
+  }
+}
+
+/** A 400 `invalid_users_query` problem's detail. */
+async function detailOf(path: string) {
+  const response = await call(path)
+  expect(response.status).toBe(400)
+  const problem = problemDetails.parse(await response.json())
+  expect(problem.code).toBe("invalid_users_query")
+  return problem.detail
+}
+
+const hostTerm = (value: string | string[]) =>
+  filter({ dimension: "host", op: Array.isArray(value) ? "in" : "eq", value })
+const viewsTerm = filter({ dimension: "event_name", op: "eq", value: "page_view" })
+
+describe("the fake site list and host filter", () => {
+  it("lists user-003's three sites and its server events, counted exactly", async () => {
+    const hosts = userHosts.parse(await json("/users/user-003/hosts"))
+    expect(hosts.at(-1)?.host).toBeNull()
+    expect(
+      hosts
+        .slice(0, -1)
+        .map((entry) => entry.host)
+        .toSorted(),
+    ).toEqual(["app.example.com", "docs.example.com", "www.example.com"])
+    const named = hosts.slice(0, -1)
+    for (const [index, entry] of named.entries()) {
+      const next = named[index + 1]
+      if (!next) break
+      expect(
+        entry.eventCount > next.eventCount ||
+          (entry.eventCount === next.eventCount && (entry.host ?? "") < (next.host ?? "")),
+      ).toBe(true)
+    }
+    const all = await walkHistory("user-003")
+    expect(hosts.reduce((sum, entry) => sum + entry.eventCount, 0)).toBe(all.length)
+    for (const entry of hosts) {
+      const mine = all.filter((row) => row.host === entry.host)
+      expect(mine).toHaveLength(entry.eventCount)
+      expect(entry.lastSeenAt).toBe(mine[0]?.occurredAt)
+    }
+    expect(userHosts.parse(await json("/users/user-001/hosts")).map((e) => e.host)).toEqual([
+      "www.example.com",
+      null,
+    ])
+  })
+
+  it("pages a host-filtered history in both directions with exactly that host's rows", async () => {
+    const hosts = userHosts.parse(await json("/users/user-003/hosts"))
+    const app = hosts.find((entry) => entry.host === "app.example.com")
+    const rows = await walkHistory("user-003", `&${hostTerm("app.example.com")}`)
+    expect(rows).toHaveLength(app?.eventCount ?? -1)
+    expect(new Set(rows.map((row) => row.host))).toEqual(new Set(["app.example.com"]))
+    for (const row of rows) expect(row.properties.url).toBe(`https://app.example.com${row.path}`)
+    const back = await walkHistory("user-003", `&${hostTerm("app.example.com")}`, true)
+    expect(back.map((row) => row.eventId)).toEqual(rows.map((row) => row.eventId))
+    const two = await walkHistory(
+      "user-003",
+      `&${hostTerm(["app.example.com", "docs.example.com"])}`,
+    )
+    const docs = hosts.find((entry) => entry.host === "docs.example.com")
+    expect(two).toHaveLength((app?.eventCount ?? 0) + (docs?.eventCount ?? 0))
+  })
+
+  it("keeps the site list's counts equal to the history under event names and dates", async () => {
+    for (const selection of [
+      `&${viewsTerm}`,
+      "&from=2026-10-01&to=2026-11-13",
+      `&${viewsTerm}&from=2026-10-01&to=2026-11-13`,
+    ]) {
+      const hosts = userHosts.parse(
+        await json(`/users/user-003/hosts?includeBots=false${selection}`),
+      )
+      const all = await walkHistory("user-003", selection)
+      expect(hosts.reduce((sum, entry) => sum + entry.eventCount, 0)).toBe(all.length)
+      for (const entry of hosts) {
+        if (entry.host === null) continue
+        const narrowed = await walkHistory("user-003", `${selection}&${hostTerm(entry.host)}`)
+        expect(narrowed).toHaveLength(entry.eventCount)
+      }
+    }
+    const none = filter({ dimension: "event_name", op: "eq", value: "unknown_valid" })
+    expect(await json(`/users/user-003/hosts?${none}`)).toEqual({ hosts: [] })
+  })
+
+  it("rejects host terms kansoku rejects, in its words", async () => {
+    const canonical =
+      "host values must be canonical lowercase hostnames without scheme, port, path or trailing dot"
+    const events = "/users/user-003/events?"
+    const twoHosts = `${hostTerm("app.example.com")}&${hostTerm("docs.example.com")}`
+    expect(await detailOf(`${events}${twoHosts}`)).toBe(
+      "history accepts at most one event_name and one host term",
+    )
+    expect(
+      await detailOf(`${events}${filter({ dimension: "host", op: "neq", value: "a.example" })}`),
+    ).toBe("host requires eq/in")
+    const many = Array.from({ length: 101 }, () => "app.example.com")
+    expect(await detailOf(`${events}${hostTerm(many)}`)).toBe("in requires 1..100 scalar values")
+    for (const value of [
+      "App.Example.com",
+      "app.example.com.",
+      "app.example.com:443",
+      "https://app.example.com",
+      "",
+    ]) {
+      expect(await detailOf(`${events}${hostTerm(value)}`)).toBe(canonical)
+    }
+    const orOne = filter({ or: [{ dimension: "host", op: "eq", value: "app.example.com" }] })
+    expect(await detailOf(`${events}${orOne}`)).toBe("OR filters are not supported")
+    expect(await detailOf(`/users/user-003/hosts?${hostTerm("app.example.com")}`)).toBe(
+      "hosts does not accept a host filter",
+    )
+    expect(await codeOf(`/users/nobody/hosts`, 404)).toBe("user_not_found")
+    expect(await codeOf(`/users/user-003/hosts?first=1`)).toBe("unsupported_query_parameter")
   })
 })
 
