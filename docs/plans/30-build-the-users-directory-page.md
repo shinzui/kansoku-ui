@@ -11,6 +11,12 @@ provenance:
     model: "claude-opus-5-5"
     harness: "claude-code"
     at: 2026-11-12T23:39:30Z
+  revisions:
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-13T00:56:29Z
+      mode: "implement"
+      note: "M1 implemented: Users section, period, trait filters and breakdowns"
 ---
 
 # Build the Users directory page
@@ -36,7 +42,7 @@ The design is inspired by Dataflare's People screen (`/Users/shinzui/Keikaku/das
 ## Progress
 
 
-- [ ] M1: The Users section, the `/users` route with period and trait filters in its URL, the active-users tile, and the trait breakdown panels, from shipped `/metrics/users` features only.
+- [x] M1: The Users section, the `/users` route with period and trait filters in its URL, the active-users tile, and the trait breakdown panels, from shipped `/metrics/users` features only. (2026-11-12. Evidence: `bun run check` clean; `bun run test` 47 files, 753 tests passed; `bun run test:e2e -- --project users --project shell` 48 passed, including the new `apps/web/e2e/users/directory.spec.ts` (rail entry, default period, breakdown click filters the page with pro marked, back restores, chips, period change, malformed link). Light and dark screenshots of `/users?traits=plan:pro` at 1440×1100 read: no clipped text or overflow.)
 - [ ] M2: The identified users table with search, trait and cohort filters, ordering, paging, and row links (requires `docs/plans/29-integrate-kansoku-s-users-resource-through-the-server-boundary.md` complete).
 - [ ] M3: Identified, anonymous and identified-share tiles, empty states, and end-to-end tests over the fake in both themes.
 
@@ -44,7 +50,8 @@ The design is inspired by Dataflare's People screen (`/Users/shinzui/Keikaku/das
 ## Surprises & Discoveries
 
 
-(None yet.)
+- The fake returned `alpha`/`beta`/`gamma` for every `user:` trait except `plan`, so five of the six breakdowns looked meaningless. M1 gave the six governed traits realistic vocabularies in `packages/testing/src/fake/metrics/shared.ts` (`role`: admin, member, viewer; `country`: US, JP, DE, GB; `signup_source`: organic, referral, paid, partner; `initial_plan`: free, trial, pro; `company_size`: 1, 12, 48, 250, 1200; each with "not set"). `docs/plans/29-integrate-kansoku-s-users-resource-through-the-server-boundary.md` should draw its population's traits from these values so the table's trait cells and the breakdowns name the same things.
+- The fake's `/metrics/users` answers are seeded per query, so a trait's breakdown need not sum to the Active users tile. That is a property of the fake, not of the page; tests assert that figures change with filters, never that they add up.
 
 
 ## Decision Log
@@ -58,11 +65,22 @@ The design is inspired by Dataflare's People screen (`/Users/shinzui/Keikaku/das
   Rationale: Summing daily distinct users overcounts returning users (kansoku IR-4 exists for this). One filter model for tiles, breakdowns and table keeps the page consistent.
   Date: 2026-11-12
 
+- Decision: The period is a preset select in the page header (last 7, 14, 30, 90 days, last month; a link's other period shows as "Custom"), resolved by the Reports page's `resolvePeriod` with the closed-day policy, rather than the explorer's `DateRangeControl`.
+  Rationale: `DateRangeControl` is a sidebar form with grain and calendar controls; a page header wants one compact control, which is how Reports does it. Reusing `resolvePeriod` keeps one rule for complete UTC days (ADR-12) and one wording for clamped or invalid links.
+  Date: 2026-11-12
+
+- Decision: Trait filters live in the URL as `traits=plan:pro,country:JP,role` (a bare name is "not set"); values of one trait are ORed, different traits ANDed; only `%` and `,` are escaped in values. A breakdown row is a link to the toggled URL, so the back button undoes a click.
+  Rationale: Compact and readable in the address bar, and links keep middle-click and history behaviour for free. OR within a trait lets an analyst pick "free or pro" without a second control.
+  Date: 2026-11-12
+
+- Decision: `RankedTable` in `packages/charts/src/ranked-table.tsx` gained two optional props: `isSelected` (marks a row with `data-active`, a tint and a check) and `rowOrder` (sorts by value; used for numeric `company_size`). Existing callers are unchanged.
+  Rationale: The breakdowns must show which value the page is filtered to and read company size in its own order; both are presentation of an existing kind, inside the chart boundary ADR-3 names.
+  Date: 2026-11-12
 
 ## Outcomes & Retrospective
 
 
-(To be filled during and after implementation.)
+M1 (2026-11-12): the Users section exists with a real page fed only by shipped `/metrics/users` features. M2 and M3 wait on `docs/plans/29-integrate-kansoku-s-users-resource-through-the-server-boundary.md`, which waits on kansoku IR-17 (status `accepted`; kansoku plan 67 not yet past its first milestone on 2026-11-12). The `users` Playwright project is registered already; M3 extends it.
 
 
 ## Context and Orientation

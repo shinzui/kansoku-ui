@@ -8,6 +8,7 @@ import {
   TableHeader,
   TableRow,
 } from "@kansoku-ui/ui/components/table"
+import { CheckIcon } from "lucide-react"
 import { useMemo, useState } from "react"
 
 import { METRIC_PART_KEY } from "./compose"
@@ -39,6 +40,7 @@ export function rankedRows(
   result: MetricResult,
   dimension: string,
   columns: readonly RankedColumn[],
+  rowOrder?: (left: string | null, right: string | null) => number,
 ): RankedRow[] {
   const index = new Map(columns.map((column, at) => [column.label, at]))
   const rows = new Map<string, RankedRow>()
@@ -51,6 +53,8 @@ export function rankedRows(
     row.cells[at] = point.value
     rows.set(key, row)
   }
+  if (rowOrder)
+    return [...rows.values()].toSorted((left, right) => rowOrder(left.value, right.value))
   return [...rows.values()].toSorted((left, right) => {
     const a = left.cells[0] ?? null
     const b = right.cells[0] ?? null
@@ -68,7 +72,9 @@ export function shareWidth(value: number | null, max: number): number {
 /**
  * A ranked summary of one dimension: its values down the side, one column per answer, sorted by
  * the first, with a bar behind each value showing its first-column share of the largest. A value an
- * answer lacks shows "—" rather than zero. `rowHref` turns each row into a link.
+ * answer lacks shows "—" rather than zero. `rowHref` turns each row into a link. `isSelected` marks
+ * the rows a page is filtered to; `rowOrder` sorts by value instead of by the first column (a
+ * numeric dimension reads in its own order).
  */
 export function RankedTable({
   result,
@@ -78,6 +84,8 @@ export function RankedTable({
   valueHeader,
   limit = RANKED_DEFAULT_LIMIT,
   rowHref,
+  isSelected,
+  rowOrder,
   ariaLabel,
 }: {
   result: MetricResult
@@ -88,9 +96,14 @@ export function RankedTable({
   limit?: number
   /** A path the row navigates to, through the application's router. */
   rowHref?: (value: string | null) => string
+  isSelected?: (value: string | null) => boolean
+  rowOrder?: (left: string | null, right: string | null) => number
   ariaLabel: string
 }) {
-  const rows = useMemo(() => rankedRows(result, dimension, columns), [result, dimension, columns])
+  const rows = useMemo(
+    () => rankedRows(result, dimension, columns, rowOrder),
+    [result, dimension, columns, rowOrder],
+  )
   const [all, setAll] = useState(false)
   const visible = rows.slice(0, all ? RANKED_SHOW_ALL_LIMIT : limit)
   const max = rows.reduce((top, row) => Math.max(top, row.cells[0] ?? 0), 0)
@@ -114,11 +127,14 @@ export function RankedTable({
         <TableBody>
           {visible.map((row) => {
             const id = row.value === null ? "\u0000null" : row.value
+            const selected = isSelected?.(row.value) ?? false
             return (
               <TableRow
                 key={id}
                 id={id}
                 data-testid="ranked-row"
+                {...(selected ? { "data-active": "true" } : {})}
+                className={selected ? "bg-primary/5 font-medium" : undefined}
                 {...(rowHref ? { href: rowHref(row.value) } : {})}
               >
                 <TableCell className="relative max-w-48">
@@ -129,8 +145,14 @@ export function RankedTable({
                     style={{ width: `${shareWidth(row.cells[0] ?? null, max)}%` }}
                   />
                   {/* A long label (an error message) is clipped; its title holds the whole text. */}
-                  <span className="relative block truncate" title={valueLabel(row.value)}>
-                    {valueLabel(row.value)}
+                  <span
+                    className="relative flex items-center gap-1.5"
+                    title={valueLabel(row.value)}
+                  >
+                    {selected ? (
+                      <CheckIcon aria-label="Filtered to" className="size-3.5 shrink-0" />
+                    ) : null}
+                    <span className="truncate">{valueLabel(row.value)}</span>
                   </span>
                 </TableCell>
                 {row.cells.map((cell, at) => {

@@ -29,6 +29,7 @@ import { Route as ShellReportsSegmentRouteImport } from './routes/_shell/reports
 import { Route as ShellSavedMetricsIndexRouteImport } from './routes/_shell/saved-metrics/index'
 import { Route as ShellSavedMetricsIdRouteImport } from './routes/_shell/saved-metrics/$id'
 import { Route as ShellSavedMetricsNewRouteImport } from './routes/_shell/saved-metrics/new'
+import { Route as ShellUsersIndexRouteImport } from './routes/_shell/users/index'
 
 const ShellRoute = ShellRouteImport.update({
   id: '/_shell',
@@ -129,6 +130,11 @@ const ShellSavedMetricsNewRoute = ShellSavedMetricsNewRouteImport.update({
   path: '/saved-metrics/new',
   getParentRoute: () => ShellRoute,
 } as any)
+const ShellUsersIndexRoute = ShellUsersIndexRouteImport.update({
+  id: '/users/',
+  path: '/users/',
+  getParentRoute: () => ShellRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof ShellIndexRoute
@@ -150,6 +156,7 @@ export interface FileRoutesByFullPath {
   '/explore/': typeof ShellExploreIndexRoute
   '/reports/': typeof ShellReportsIndexRoute
   '/saved-metrics/': typeof ShellSavedMetricsIndexRoute
+  '/users/': typeof ShellUsersIndexRoute
 }
 export interface FileRoutesByTo {
   '/healthz': typeof HealthzRoute
@@ -170,6 +177,7 @@ export interface FileRoutesByTo {
   '/explore': typeof ShellExploreIndexRoute
   '/reports': typeof ShellReportsIndexRoute
   '/saved-metrics': typeof ShellSavedMetricsIndexRoute
+  '/users': typeof ShellUsersIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -193,6 +201,7 @@ export interface FileRoutesById {
   '/_shell/explore/': typeof ShellExploreIndexRoute
   '/_shell/reports/': typeof ShellReportsIndexRoute
   '/_shell/saved-metrics/': typeof ShellSavedMetricsIndexRoute
+  '/_shell/users/': typeof ShellUsersIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -216,6 +225,7 @@ export interface FileRouteTypes {
     | '/explore/'
     | '/reports/'
     | '/saved-metrics/'
+    | '/users/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/healthz'
@@ -236,6 +246,7 @@ export interface FileRouteTypes {
     | '/explore'
     | '/reports'
     | '/saved-metrics'
+    | '/users'
   id:
     | '__root__'
     | '/_shell'
@@ -258,6 +269,7 @@ export interface FileRouteTypes {
     | '/_shell/explore/'
     | '/_shell/reports/'
     | '/_shell/saved-metrics/'
+    | '/_shell/users/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -409,6 +421,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShellSavedMetricsNewRouteImport
       parentRoute: typeof ShellRoute
     }
+    '/_shell/users/': {
+      id: '/_shell/users/'
+      path: '/users'
+      fullPath: '/users/'
+      preLoaderRoute: typeof ShellUsersIndexRouteImport
+      parentRoute: typeof ShellRoute
+    }
   }
 }
 
@@ -443,6 +462,7 @@ interface ShellRouteChildren {
   ShellEventsIndexRoute: typeof ShellEventsIndexRoute
   ShellExploreIndexRoute: typeof ShellExploreIndexRoute
   ShellSavedMetricsIndexRoute: typeof ShellSavedMetricsIndexRoute
+  ShellUsersIndexRoute: typeof ShellUsersIndexRoute
 }
 
 const ShellRouteChildren: ShellRouteChildren = {
@@ -458,6 +478,7 @@ const ShellRouteChildren: ShellRouteChildren = {
   ShellEventsIndexRoute: ShellEventsIndexRoute,
   ShellExploreIndexRoute: ShellExploreIndexRoute,
   ShellSavedMetricsIndexRoute: ShellSavedMetricsIndexRoute,
+  ShellUsersIndexRoute: ShellUsersIndexRoute,
 }
 
 const ShellRouteWithChildren = ShellRoute._addFileChildren(ShellRouteChildren)

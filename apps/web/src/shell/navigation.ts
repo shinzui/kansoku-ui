@@ -6,6 +6,7 @@ import {
   ListTree,
   type LucideIcon,
   Settings,
+  UserRound,
   Users,
 } from "lucide-react"
 
@@ -13,6 +14,7 @@ export type SectionId =
   | "overview"
   | "reports"
   | "explore"
+  | "users"
   | "cohorts"
   | "saved-metrics"
   | "events"
@@ -30,6 +32,7 @@ export const sections: readonly Section[] = [
   { id: "overview", title: "Overview", href: "/", icon: LayoutDashboard },
   { id: "reports", title: "Reports", href: "/reports", icon: ChartColumn },
   { id: "explore", title: "Explore", href: "/explore", icon: Compass },
+  { id: "users", title: "Users", href: "/users", icon: UserRound },
   { id: "cohorts", title: "Cohorts", href: "/cohorts", icon: Users },
   { id: "saved-metrics", title: "Saved metrics", href: "/saved-metrics", icon: Bookmark },
   { id: "events", title: "Events", href: "/events", icon: ListTree },

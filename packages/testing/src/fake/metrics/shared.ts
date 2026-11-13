@@ -121,7 +121,13 @@ const VOCABULARY: Record<string, readonly GroupValue[]> = {
   ],
   "prop:type": ["TypeError", "ReferenceError", "SyntaxError", "UnhandledRejection", "Error"],
   "prop:handled": ["false", "true"],
+  // kansoku's governed person traits (its query guide, "Current person traits").
   "user:plan": ["free", "pro", "enterprise", null],
+  "user:role": ["admin", "member", "viewer", null],
+  "user:country": ["US", "JP", "DE", "GB", null],
+  "user:signup_source": ["organic", "referral", "paid", "partner", null],
+  "user:initial_plan": ["free", "trial", "pro", null],
+  "user:company_size": ["1", "12", "48", "250", "1200", null],
   "org:plan": ["team", "business", "enterprise", null],
 }
 

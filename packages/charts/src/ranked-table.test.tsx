@@ -71,6 +71,42 @@ describe("RankedTable", () => {
     expect((bars[1] as HTMLElement).style.width).toBe("40%")
   })
 
+  it("marks selected rows and can sort by value instead of by count", () => {
+    const sizes = composeResults(
+      [
+        {
+          id: "u",
+          label: "Users",
+          result: reduced([
+            ["250", 10],
+            [null, 90],
+            ["12", 40],
+          ]),
+        },
+      ],
+      METRIC_PART_KEY,
+    )
+    render(
+      <RankedTable
+        result={sizes}
+        dimension="route"
+        columns={[{ label: "Users", valueKind: "count" }]}
+        isSelected={(value) => value === "12"}
+        rowOrder={(left, right) =>
+          left === null || right === null
+            ? Number(left === null) - Number(right === null)
+            : Number(left) - Number(right)
+        }
+        ariaLabel="Sizes"
+      />,
+    )
+    const rows = screen.getAllByTestId("ranked-row")
+    expect(rows.map((row) => row.textContent)).toEqual(["1240", "25010", "(missing)90"])
+    expect(rows[0]?.getAttribute("data-active")).toBe("true")
+    expect(rows[1]?.hasAttribute("data-active")).toBe(false)
+    expect(screen.getByLabelText("Filtered to")).toBeTruthy()
+  })
+
   it("shows the first rows and reveals the rest", () => {
     const many = composeResults(
       [

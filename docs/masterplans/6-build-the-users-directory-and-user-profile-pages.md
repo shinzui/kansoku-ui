@@ -10,6 +10,12 @@ provenance:
     model: "claude-opus-5-5"
     harness: "claude-code"
     at: 2026-11-12T23:39:30Z
+  revisions:
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-13T00:56:29Z
+      mode: "implement"
+      note: "EP-30 In Progress after M1; IR-17 and IR-18 gates rechecked, not delivered"
 ---
 
 # Build the Users directory and user profile pages
@@ -59,7 +65,7 @@ ADRs consulted. [ADR-1](../adr/0001-the-start-server-is-the-only-kansoku-caller.
 | # | Title | Path | Hard Deps | Soft Deps | Status |
 |---|-------|------|-----------|-----------|--------|
 | 29 | Integrate kansoku's users resource through the server boundary | [docs/plans/29-integrate-kansoku-s-users-resource-through-the-server-boundary.md](../plans/29-integrate-kansoku-s-users-resource-through-the-server-boundary.md) | External: kansoku IR-17 delivered | None | Not Started |
-| 30 | Build the Users directory page | [docs/plans/30-build-the-users-directory-page.md](../plans/30-build-the-users-directory-page.md) | M1: none. M2 onward: EP-29 | None | Not Started |
+| 30 | Build the Users directory page | [docs/plans/30-build-the-users-directory-page.md](../plans/30-build-the-users-directory-page.md) | M1: none. M2 onward: EP-29 | None | In Progress |
 | 31 | Build the user profile page with identity and event history | [docs/plans/31-build-the-user-profile-page-with-identity-and-event-history.md](../plans/31-build-the-user-profile-page-with-identity-and-event-history.md) | EP-29 | EP-30 M2 (directory rows link here) | Not Started |
 | 32 | Enrich the user profile with per-user activity charts | [docs/plans/32-enrich-the-user-profile-with-per-user-activity-charts.md](../plans/32-enrich-the-user-profile-with-per-user-activity-charts.md) | EP-31 M1; external: kansoku IR-18 delivered | None | Not Started |
 
@@ -110,7 +116,7 @@ ADR candidates, to be written by the plan that settles them: who owns a person v
 ## Progress
 
 
-Planned 2026-11-12. No child plan has started. EP-30 M1 is ready now. EP-29 and EP-31 wait on kansoku IR-17, and EP-32 on IR-18; both requests are filed with status `proposed`. A kansoku session had already drafted `mori://shinzui/kansoku/plans/67-read-identified-users-profiles-and-event-history` for IR-17 (uncommitted, 2026-11-12 23:45 UTC).
+2026-11-12: EP-30 M1 is complete (the Users section, period, trait filters, Active users tile and six trait breakdowns, over shipped `/metrics/users`); EP-30 stays In Progress for M2 and M3, which need EP-29. Every other child is blocked upstream. Kansoku has accepted both requests (IR-17 and IR-18 `status: accepted`) and committed plans `mori://shinzui/kansoku/plans/67-read-identified-users-profiles-and-event-history` and `mori://shinzui/kansoku/plans/68-select-identified-users-in-metric-queries`; plan 67 has implementation work in progress in kansoku's working tree but no milestone checked, and plan 68 has not started. Neither gate is delivered, so EP-29, EP-31 and EP-32 cannot start.
 
 - [ ] Release gate: a real-kansoku session in both themes covers the directory, a profile with stitched events, and the per-user charts, and its screenshots are read.
 
@@ -119,6 +125,8 @@ Planned 2026-11-12. No child plan has started. EP-30 M1 is ready now. EP-29 and 
 
 
 Kansoku at 2975714 has no per-user read: `docs/api/openapi.json` lists only ingest, `/metrics/*`, `/metric-definitions`, `/cohorts` (whose `/members` returns bare user IDs) and `/v1/schemas`, and the filter grammar has no user-ID dimension (`user:<name>` names governed traits only). Hence IR-17 and IR-18.
+
+EP-30 M1 gave the fake realistic values for the six governed `user:` traits (it returned `alpha`/`beta` for all but `plan`). EP-29's user population should draw its traits from the same values in `packages/testing/src/fake/metrics/shared.ts`, so directory cells and breakdowns agree; see EP-30's Surprises & Discoveries.
 
 Kansoku's governed traits are exactly plan, signup_source, initial_plan, country, role and numeric company_size (`../kansoku/docs/guides/query-metrics.md`, "Current person traits"). There is no email or name trait, so the user's label is their ID; Dataflare's "email, then id" labelling does not apply.
 
