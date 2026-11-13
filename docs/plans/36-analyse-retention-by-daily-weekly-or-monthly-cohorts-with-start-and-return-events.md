@@ -86,12 +86,14 @@ analysis with current data.
   `apps/web/src/features/insights/document.test.ts` pass. Done 2026-11-13: the panel lives in
   `apps/web/src/features/analyses/retention/retention-options.tsx`; the analyses and insights
   browser projects pass (57), and the codec round-trips a weekly analysis with both events.
-- [ ] M3: The result leads with the summary sentence and three headline numbers. The default view
+- [x] M3: The result leads with the summary sentence and three headline numbers. The default view
   is the average curve followed by the cohort table, with period labels (D, W or M), a People
   column, an Average row and hatched immature cells. Accepted when the reduction tests in
   `packages/charts/src/transform/transform.test.ts` pass, the new and updated screenshots in
   `apps/web/e2e/charts/retention.spec.ts` have been read in both themes, and the analyses spec
-  passes.
+  passes. Done 2026-11-13: `bun run test` 871 passed; the retention spec passes (14); every new and
+  changed retention snapshot was read in light and dark, and a weekly analysis in the tab was read
+  in both themes at 1440px.
 - [ ] M4 (gated on kansoku delivering IR-20): the wire encoding and the fake match the delivered
   parameters. A real-kansoku session draws a weekly cohort analysis with distinct start and return
   events. A kansoku without IR-20 shows the "not supported by this kansoku" notice instead of a
@@ -107,6 +109,22 @@ analysis with current data.
 - The fake seeds each answer from its query, so adding `startEvent` alone would have reseeded the
   whole answer and made "a start event lowers sizes" untestable. The fake seeds without IR-20's
   side parameters (`seedWithout`) and applies the side factors on top, so the comparison is exact.
+- The fake's event catalog has no `signup_completed` or `document_created`, so the browser cases
+  use `user_registered` as the start event and `feature_used` as the return event.
+- An Insights preview built its query with `queryOfState` alone, so a saved weekly retention with
+  a relative range would have started midweek and failed. `previewOf` now applies
+  `alignRetentionQuery` too (`apps/web/src/features/insights/preview.ts`).
+- A side's filter offers properties only once that side has an event, because `FilterEditor`
+  scopes `prop:` dimensions to the selected events.
+- `@tanstack/charts`' `cell` takes a `fill` string, so immature cells are painted with an SVG
+  pattern (`url(#ks-retention-hatch)`) defined once in a hidden SVG (`RetentionHatch`), whose
+  stroke follows the muted text colour. No fallback was needed.
+- A chart cannot tell a weekly answer from a daily one, so the period travels as the chart option
+  `retentionPeriod`; the dev gallery passes it for `retention.weekly` and `retention.monthly`.
+- Playwright's `--update-snapshots` keeps a baseline whose difference is under the 1% tolerance,
+  so new baselines made before a label fix had to be deleted and regenerated.
+- `en-GB` abbreviates September as "Sept", so `cohortLabel` composes the day and an `en-US` month
+  ("7 Sep"); the Insights trend preview now uses it too.
 
 
 ## Decision Log
@@ -163,6 +181,26 @@ analysis with current data.
   ("In that week").
   Rationale: the offsets editor is how a daily analyst asks today's question; hiding it under
   Advanced would have moved the most common control out of sight.
+  Date: 2026-11-13
+
+
+- Decision: `retention-cohorts` is an HTML kind (`component`) in
+  `packages/charts/src/retention-cohorts.tsx` that draws two charts, the average curve and the
+  matrix, registered with the lowest retention order. The summary component is
+  `RetentionSummaryCard`, because the reduction's result type is already named `RetentionSummary`
+  and both are exported from the package.
+  Rationale: the registry already supports component kinds, and both charts stay in the chart
+  package (ADR-3).
+  Date: 2026-11-13
+
+- Decision: The matrix shows People (a count, neutral fill) and then period 0 as 100%, so the
+  columns read `People, W0, W1, …` as in the reference; the curve starts at W0 = 100%.
+  Rationale: the owner's reference shows both, and period 0 anchors the curve.
+  Date: 2026-11-13
+
+- Decision: The "not supported by this kansoku" notice landed with M3 through a new `errorNotice`
+  prop on `AnalysisResult`, which replaces the raw problem when a tab can explain it.
+  Rationale: it needs no kansoku; M4 only has to verify it against a real kansoku without IR-20.
   Date: 2026-11-13
 
 

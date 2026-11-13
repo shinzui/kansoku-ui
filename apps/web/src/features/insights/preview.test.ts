@@ -167,5 +167,10 @@ describe("retentionSummary", () => {
     }
     // (10 + 290) / (100 + 900), not the mean of 10% and 32.2%.
     expect(retentionSummary(result)).toEqual({ headline: "30.0%", caption: "back after 7 days" })
+    // Weekly: the first period, (50 + 450) / 1000.
+    expect(retentionSummary(result, "week")).toEqual({
+      headline: "50.0%",
+      caption: "back after 1 week",
+    })
   })
 })

@@ -34,6 +34,8 @@ export interface ChartOptions {
   retentionCurves?: "cohorts" | "segments"
   /** Which day-N a grouped retention trend shows. Default: the smallest non-zero offset. */
   retentionTrendOffset?: number
+  /** The retention query's cohort period, which names offsets (`W3`) and cohorts. Default day. */
+  retentionPeriod?: "day" | "week" | "month"
   /** A paths answer anchored on `end`: step 1 walks backward, and time still reads left to right. */
   flowBackward?: boolean
   /** What a kind needs to know per part of a composed answer, by part label. */

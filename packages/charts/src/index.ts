@@ -53,6 +53,8 @@ export {
 } from "./ranked-table"
 export { ResultTable } from "./result-table"
 export { PREVIEW_HEIGHT, PreviewChart, type PreviewForm, previewRows } from "./preview-chart"
+export { HATCH_FILL, PEOPLE_COLUMN } from "./definitions/analysis"
+export { RetentionCohorts, RetentionHatch, RetentionSummaryCard } from "./retention-cohorts"
 export { headlineOf, StatTile } from "./stat-tile"
 export { type ResultShape, shapeOf } from "./shape"
 export { EmptyState, ErrorState } from "./states"

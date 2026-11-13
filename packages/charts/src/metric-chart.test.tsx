@@ -451,12 +451,19 @@ describe("analysis kinds", () => {
     expect(count(container, ".ts-chart__bar rect")).toBe(4)
   })
 
-  it("leaves immature retention cells undrawn", () => {
+  it("hatches immature retention cells instead of drawing them as zero", () => {
     const result = load("retention")
     const { container } = render(<MetricChart result={result} kind="retention-matrix" />)
-    const offsets = new Set(result.points.map((point) => point.group.offset))
-    // One cell per answered point, and the All cohorts row across every offset.
-    expect(count(container, ".ts-chart__rect rect")).toBe(result.points.length + offsets.size)
+    const cohorts = new Set(result.points.map((point) => point.group.cohort)).size
+    const offsets = new Set(result.points.map((point) => point.group.offset)).size
+    // Every cohort and the Average row, across People and every offset including 0.
+    expect(count(container, ".ts-chart__rect rect")).toBe((cohorts + 1) * (offsets + 1))
+    const hatched = container.querySelectorAll(
+      '.ts-chart__rect rect[fill^="url(#ks-retention-hatch"], .ts-chart__rect rect[style*="ks-retention-hatch"]',
+    )
+    // Absent points are the immature ones: every cohort has offset 0.
+    expect(hatched.length).toBe(cohorts * offsets - result.points.length)
+    expect(container.querySelector("#ks-retention-hatch")).not.toBeNull()
   })
 
   it("draws one retention curve per cohort plus the mean", () => {

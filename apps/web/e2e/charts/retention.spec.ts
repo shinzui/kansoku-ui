@@ -5,6 +5,10 @@ const SHOTS: [fixture: string, kind: string][] = [
   ["retention.grouped", "retention-curves"],
   ["retention.grouped", "retention-trend"],
   ["retention.grouped", "retention-matrix"],
+  ["retention", "retention-matrix"],
+  ["retention.weekly", "retention-cohorts"],
+  ["retention.weekly", "retention-matrix"],
+  ["retention.monthly", "retention-matrix"],
 ]
 
 for (const theme of ["light", "dark"]) {
@@ -18,7 +22,7 @@ for (const theme of ["light", "dark"]) {
       await page.locator("html[data-hydrated]").waitFor({ state: "attached" })
       await page.evaluate(() => document.fonts.ready)
       const figure = page.getByTestId(`${fixture}:${kind}`)
-      await expect(figure.locator("svg.ts-chart")).toBeVisible()
+      await expect(figure.locator("svg.ts-chart").first()).toBeVisible()
       await expect(figure).toHaveScreenshot(`${fixture}-${kind}-${theme}.png`, {
         maxDiffPixelRatio: 0.01,
         animations: "disabled",

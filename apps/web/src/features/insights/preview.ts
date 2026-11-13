@@ -6,15 +6,19 @@ import {
   type MetricResult,
   rangePreset,
   reductionOf,
+  type RetentionPeriod,
+  retentionPeriodOf,
   type SavedAnalysis,
 } from "@kansoku-ui/api"
 import {
+  cohortLabel,
   formatValue,
   groupValueLabel,
   pooledCurve,
   type PreviewForm,
   toFunnelSteps,
   toRetentionMatrix,
+  toRetentionSummary,
   toSeries,
   type ValueKind,
 } from "@kansoku-ui/charts"
@@ -43,12 +47,6 @@ export type PreviewPlan =
 
 /** At least a week back, the usual "is it sticking" question. */
 const RETENTION_HEADLINE_OFFSET = 7
-
-const dayMonth = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-  timeZone: "UTC",
-})
 
 function rangeText(range: AnalysisRange | undefined): string | null {
   if (!range) return null
@@ -108,7 +106,9 @@ export function trendSummary(
     series && series.label && Object.keys(series.group).length > 0 ? ` · ${series.label}` : ""
   return {
     headline: formatValue(last?.value ?? null, kind),
-    caption: last?.date ? `${label}${grouped} on ${dayMonth.format(last.date)}` : label,
+    caption: last?.date
+      ? `${label}${grouped} on ${cohortLabel(last.date.toISOString(), "day")}`
+      : label,
   }
 }
 
@@ -125,8 +125,23 @@ export function funnelSummary(main: MetricResult): PreviewSummary {
   }
 }
 
-/** The share retained at the first offset of at least a week, weighted over every cohort. */
-export function retentionSummary(main: MetricResult): PreviewSummary {
+/**
+ * Daily: the share retained at the first offset of at least a week. Weekly or monthly: at the
+ * first period. Weighted over every cohort, as the Retention tab's summary is.
+ */
+export function retentionSummary(
+  main: MetricResult,
+  period: RetentionPeriod = "day",
+): PreviewSummary {
+  if (period !== "day") {
+    const { first } = toRetentionSummary(main, period)
+    return first
+      ? {
+          headline: formatValue(first.ratio, "ratio"),
+          caption: `back after ${first.offset} ${first.offset === 1 ? period : `${period}s`}`,
+        }
+      : { headline: formatValue(null), caption: "retained" }
+  }
   const curve = pooledCurve(toRetentionMatrix(main)).filter((point) => point.offset > 0)
   const point =
     curve.find((candidate) => candidate.offset >= RETENTION_HEADLINE_OFFSET) ?? curve[0] ?? null
@@ -156,7 +171,8 @@ export function previewOf(
     return { ok: true, form: "steps", query, summarize: (main) => funnelSummary(main) }
   }
   if (decoded.tabKind === "retention") {
-    return { ok: true, form: "curve", query, summarize: (main) => retentionSummary(main) }
+    const period = retentionPeriodOf(query)
+    return { ok: true, form: "curve", query, summarize: (main) => retentionSummary(main, period) }
   }
   const total =
     reductionOf(query) === "sum" && acceptsWholeRange(query)

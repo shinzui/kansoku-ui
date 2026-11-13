@@ -636,8 +636,8 @@ test.describe("the expanded chart library against kansoku", () => {
       const panel = page.getByTestId("result-panel")
       await expect(panel.locator("svg.ts-chart").first()).toBeVisible()
       if (view === "Matrix") {
-        await expect(panel).toContainText("All cohorts")
-        await expect(panel).toContainText("Size")
+        await expect(panel).toContainText("Average")
+        await expect(panel).toContainText("People")
       }
       if (process.env.SHOTS) {
         await panel.screenshot({

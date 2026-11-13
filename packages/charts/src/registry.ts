@@ -12,6 +12,7 @@ import { valueKinds } from "./definitions/values"
 import type { ValueKind } from "./format"
 import type { ChartKind } from "./kinds"
 import type { ChartOptions } from "./options"
+import { retentionCohortsKind } from "./retention-cohorts"
 import type { ResultShape } from "./shape"
 
 export type { DrawContext } from "./definitions/shared"
@@ -90,6 +91,7 @@ export interface ChartKindDefinition {
 export const KIND_DEFINITIONS: ChartKindDefinition[] = [
   ...temporalKinds,
   ...categoricalKinds,
+  retentionCohortsKind,
   ...analysisKinds,
   ...multiMeasureKinds,
   ...partToWholeKinds,

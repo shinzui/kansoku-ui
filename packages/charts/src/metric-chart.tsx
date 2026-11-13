@@ -22,6 +22,7 @@ import { dimensionsOf, groupKeysOf } from "./group-keys"
 import type { ChartKind } from "./kinds"
 import type { ChartOptions } from "./options"
 import { chartKind, kindRequirements } from "./registry"
+import { RetentionHatch } from "./retention-cohorts"
 import { EmptyState } from "./states"
 import { cumulativeSeries, movingAverage, windowLabel } from "./transform/overlays"
 import { DEFAULT_TOP_N, type Series, seriesKeyOf, toSeries } from "./transform/series"
@@ -313,7 +314,8 @@ export function MetricChart({
     grain ?? "day",
   )
   return (
-    <div className="ks-chart flex flex-col gap-2" data-chart-kind={kind}>
+    <div className="ks-chart relative flex flex-col gap-2" data-chart-kind={kind}>
+      {kind === "retention-matrix" ? <RetentionHatch /> : null}
       {notice ? (
         <Badge variant="outline" className="self-start" data-testid={`${kind}-warning`}>
           {notice}

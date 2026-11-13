@@ -3,7 +3,38 @@ import type { MetricPoint, MetricResult } from "@kansoku-ui/api"
 import { groupValueLabel, parseBucket } from "../format"
 import { dimensionsOf } from "../group-keys"
 
-export const ALL_COHORTS_LABEL = "All cohorts"
+/** The summary row: every cohort's retained people over their sizes, offset by offset. */
+export const ALL_COHORTS_LABEL = "Average"
+
+/** A cohort's length; kansoku's IR-20 `period`. */
+export type RetentionPeriodName = "day" | "week" | "month"
+
+const PERIOD_LETTER: Record<RetentionPeriodName, string> = { day: "D", week: "W", month: "M" }
+const PERIOD_ADJECTIVE: Record<RetentionPeriodName, string> = {
+  day: "daily",
+  week: "weekly",
+  month: "monthly",
+}
+
+/** `D0`, `W3`, `M1`: offset N in the period's units. */
+export function offsetLabel(offset: number, period: RetentionPeriodName = "day"): string {
+  return `${PERIOD_LETTER[period]}${offset}`
+}
+
+/** "day 1", "week 4", "month 2": an offset in words, for sentences and series names. */
+export function offsetWords(offset: number, period: RetentionPeriodName = "day"): string {
+  return `${period} ${offset}`
+}
+
+const MONTH = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" })
+
+/** A cohort by its start: "7 Sep" for a day or a week, "Sep 2026" for a month. */
+export function cohortLabel(cohort: string, period: RetentionPeriodName = "day"): string {
+  const date = new Date(`${cohort.slice(0, 10)}T00:00:00Z`)
+  if (Number.isNaN(date.getTime())) return cohort
+  const month = MONTH.format(date)
+  return period === "month" ? `${month} ${date.getUTCFullYear()}` : `${date.getUTCDate()} ${month}`
+}
 const DAY_MS = 86_400_000
 
 export interface RetentionCell {
@@ -193,16 +224,20 @@ function trendSeries(
  */
 export function toRetentionTrend(
   result: MetricResult,
-  options: { offset?: number | undefined } = {},
+  options: { offset?: number | undefined; period?: RetentionPeriodName | undefined } = {},
 ): RetentionTrendRow[] {
+  const unit = { day: "Day", week: "Week", month: "Month" }[options.period ?? "day"]
   const matrices = toRetentionMatrix(result)
-  const cohortDays = everyDayOf(matrices.flatMap((matrix) => matrix.cohorts))
+  const starts = matrices.flatMap((matrix) => matrix.cohorts)
+  // Weekly and monthly cohorts are their own steps; days between them are not missing cohorts.
+  const cohortDays =
+    (options.period ?? "day") === "day" ? everyDayOf(starts) : [...new Set(starts)].toSorted()
   const [first] = matrices
   if (!first) return []
   if (matrices.length === 1 && first.group === "") {
     return first.offsets
       .filter((offset) => offset > 0)
-      .flatMap((offset) => trendSeries(`Day ${offset}`, first, offset, cohortDays))
+      .flatMap((offset) => trendSeries(`${unit} ${offset}`, first, offset, cohortDays))
   }
   const fallback = defaultTrendOffset(matrices)
   const wanted = options.offset ?? fallback
@@ -211,4 +246,49 @@ export function toRetentionTrend(
     : fallback
   if (offset === undefined) return []
   return matrices.flatMap((matrix) => trendSeries(matrix.group, matrix, offset, cohortDays))
+}
+
+/** What a cohort analysis leads with: who is in it, and how many came back. */
+export interface RetentionSummary {
+  period: RetentionPeriodName
+  /** Sum of every cohort's size: cohorts are disjoint, so this counts each person once. */
+  people: number
+  cohorts: number
+  /** Weighted average at the first non-zero offset with an average; null when none is mature. */
+  first: WeightedPoint | null
+  /** Weighted average at the largest offset any cohort has reached. */
+  latest: WeightedPoint | null
+  /** The offset at the middle of the averaged offsets, for the sentence; null with fewer than 3. */
+  middle: WeightedPoint | null
+}
+
+/** Pools every segment's cohorts, weighting by size (ADR-16 keeps the weighting rule). */
+export function toRetentionSummary(
+  result: MetricResult,
+  period: RetentionPeriodName = "day",
+): RetentionSummary {
+  const matrices = toRetentionMatrix(result)
+  const people = matrices.reduce(
+    (total, matrix) => total + Object.values(matrix.sizes).reduce((sum, size) => sum + size, 0),
+    0,
+  )
+  const cohorts = new Set(matrices.flatMap((matrix) => matrix.cohorts)).size
+  const curve = pooledCurve(matrices).filter((point) => point.offset > 0 && point.size > 0)
+  const first = curve[0] ?? null
+  const latest = curve.at(-1) ?? null
+  const middle = curve.length >= 3 ? (curve[Math.floor((curve.length - 1) / 2)] ?? null) : null
+  return { period, people, cohorts, first, latest, middle }
+}
+
+const percent = (ratio: number) => `${(ratio * 100).toFixed(1)}%`
+
+/** "620 people in 9 weekly cohorts. Average retention: week 1 21.6%, week 4 19.3%." */
+export function retentionSentence(summary: RetentionSummary): string {
+  const { period, people, cohorts, first, middle } = summary
+  const who = `${people.toLocaleString("en")} ${people === 1 ? "person" : "people"} in ${cohorts} ${PERIOD_ADJECTIVE[period]} ${cohorts === 1 ? "cohort" : "cohorts"}.`
+  if (!first) return `${who} No cohort has reached ${offsetWords(1, period)} yet.`
+  const parts = [first, ...(middle ? [middle] : [])].map(
+    (point) => `${offsetWords(point.offset, period)} ${percent(point.ratio)}`,
+  )
+  return `${who} Average retention: ${parts.join(", ")}.`
 }

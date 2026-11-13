@@ -4,7 +4,16 @@ import { describe, expect, it } from "vitest"
 
 import { toFlow } from "./flow"
 import { toFunnelSteps } from "./funnel"
-import { pooledCurve, toRetentionMatrix, toRetentionTrend, weightedCurve } from "./retention"
+import {
+  cohortLabel,
+  offsetLabel,
+  pooledCurve,
+  retentionSentence,
+  toRetentionMatrix,
+  toRetentionSummary,
+  toRetentionTrend,
+  weightedCurve,
+} from "./retention"
 import { seriesKeys, toSeries } from "./series"
 import { toVariantSeries } from "./variants"
 
@@ -203,11 +212,7 @@ describe("weightedCurve", () => {
 
   it("carries the weighted row on every matrix, without a source point", () => {
     const [matrix] = toRetentionMatrix(result)
-    expect(matrix?.summary.map((one) => one.cohort)).toEqual([
-      "All cohorts",
-      "All cohorts",
-      "All cohorts",
-    ])
+    expect(matrix?.summary.map((one) => one.cohort)).toEqual(["Average", "Average", "Average"])
     expect(matrix?.summary[1]).toMatchObject({ value: 105, size: 1010, point: null })
   })
 
@@ -362,5 +367,66 @@ describe("toVariantSeries", () => {
       3,
     )
     expect(toVariantSeries(load("experiments-funnel")).shape).toBe("funnel")
+  })
+})
+
+describe("cohort analysis summaries (EP-36)", () => {
+  it("labels offsets and cohorts by period", () => {
+    expect(offsetLabel(0, "week")).toBe("W0")
+    expect(offsetLabel(3, "month")).toBe("M3")
+    expect(offsetLabel(1)).toBe("D1")
+    expect(cohortLabel("2026-09-07", "week")).toBe("7 Sep")
+    expect(cohortLabel("2026-09-01", "month")).toBe("Sep 2026")
+  })
+
+  it("summarises the weekly fixture by people, cohorts and weighted periods", () => {
+    const result = load("retention.weekly")
+    const summary = toRetentionSummary(result, "week")
+    const sizes = result.points.filter((point) => point.group.offset === "0")
+    expect(summary.people).toBe(sizes.reduce((sum, point) => sum + point.value, 0))
+    expect(summary.cohorts).toBe(new Set(result.points.map((point) => point.group.cohort)).size)
+    expect(summary.first?.offset).toBe(1)
+    const offsets = result.points.map((point) => Number(point.group.offset))
+    expect(summary.latest?.offset).toBe(Math.max(...offsets))
+    const at = (offset: number) => {
+      const retained = result.points.filter((point) => point.group.offset === String(offset))
+      const cohorts = new Set(retained.map((point) => point.group.cohort))
+      const size = sizes
+        .filter((point) => cohorts.has(point.group.cohort))
+        .reduce((sum, point) => sum + point.value, 0)
+      return retained.reduce((sum, point) => sum + point.value, 0) / size
+    }
+    expect(summary.first?.ratio).toBeCloseTo(at(1), 10)
+    expect(summary.latest?.ratio).toBeCloseTo(at(summary.latest?.offset ?? 0), 10)
+  })
+
+  it("says it in one sentence", () => {
+    const point = (cohort: string, offset: number, value: number) => ({
+      bucket: null,
+      group: { cohort, offset: String(offset) },
+      value,
+    })
+    const cohorts = ["2026-09-07", "2026-09-14"]
+    const result = {
+      metric: "retention",
+      points: cohorts.flatMap((cohort, index) => [
+        point(cohort, 0, index === 0 ? 400 : 220),
+        ...[1, 2, 3, 4, 5, 6, 7].map((offset) =>
+          point(cohort, offset, index === 0 ? 100 - offset * 4 : 30 - offset),
+        ),
+      ]),
+    }
+    const summary = toRetentionSummary(result, "week")
+    // Week 1: (96 + 29) / 620 = 20.2%; week 4: (84 + 26) / 620 = 17.7%.
+    expect(retentionSentence(summary)).toBe(
+      "620 people in 2 weekly cohorts. Average retention: week 1 20.2%, week 4 17.7%.",
+    )
+    const young = toRetentionSummary(
+      { metric: "retention", points: [point("2026-09-07", 0, 5)] },
+      "month",
+    )
+    expect(retentionSentence(young)).toBe(
+      "5 people in 1 monthly cohort. No cohort has reached month 1 yet.",
+    )
   })
 })

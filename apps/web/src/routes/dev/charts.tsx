@@ -38,6 +38,12 @@ export const Route = createFileRoute("/dev/charts")({
   component: Gallery,
 })
 
+/** Retention fixtures recorded with a cohort period, which a chart cannot tell from the answer. */
+const PERIOD_OF: Record<string, "week" | "month"> = {
+  "retention.weekly": "week",
+  "retention.monthly": "month",
+}
+
 const fixtureOf: FixtureOf = (name) => {
   const found = METRIC_FILES.find((file) => file.name === name)
   if (!found) throw new Error(`No fixture named ${name}`)
@@ -114,7 +120,12 @@ function Gallery() {
                   className="flex min-w-0 flex-col gap-1"
                 >
                   <figcaption className="text-xs text-muted-foreground">{candidate}</figcaption>
-                  <MetricChart result={result} kind={candidate} grain="day" />
+                  <MetricChart
+                    result={result}
+                    kind={candidate}
+                    grain="day"
+                    {...(PERIOD_OF[name] ? { options: { retentionPeriod: PERIOD_OF[name] } } : {})}
+                  />
                 </figure>
               ))}
           </div>

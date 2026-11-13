@@ -24,22 +24,35 @@ test.beforeEach(async ({ page }) => {
   await openKind(page, "Retention", "retention-builder")
 })
 
-test("draws a matrix, leaving immature offsets undrawn", async ({ page }) => {
+test("leads with the average curve over the cohort table, hatching immature cells", async ({
+  page,
+}) => {
   await expect(chart(page)).toBeVisible()
-  const cells = panel(page).locator(".ts-chart__rect rect")
+  await expect(panel(page).getByTestId("retention-average")).toBeVisible()
+  const table = panel(page).getByTestId("retention-table")
+  const cells = table.locator(".ts-chart__rect rect")
   await expect(cells.first()).toBeAttached()
-  // Thirty cohorts by five offsets, minus the offsets that have not closed.
-  expect(await cells.count()).toBeLessThan(30 * 5)
-  expect(await cells.count()).toBeGreaterThan(30)
-  await expect(panel(page).getByText("Blank cells are not yet observable.")).toBeVisible()
-  await expect(chart(page)).toContainText("%")
+  // Every cohort and the Average row, by People, D0 and each offset some cohort has reached.
+  expect(await cells.count()).toBeGreaterThan(30 * 4)
+  const hatched = await cells.evaluateAll(
+    (rects) =>
+      rects.filter((rect) =>
+        `${rect.getAttribute("fill")}${rect.getAttribute("style")}`.includes("hatch"),
+      ).length,
+  )
+  expect(hatched).toBeGreaterThan(0)
+  // Also the chart's accessible description; the visible note is the paragraph.
+  await expect(
+    panel(page).locator("p", { hasText: "Hatched cells are not yet observable." }),
+  ).toBeVisible()
+  await expect(table).toContainText("%")
 })
 
 test("switches to curves and to counts", async ({ page }) => {
   await expect(chart(page)).toBeVisible()
   await page.locator("label", { hasText: "Show percentages" }).click()
   await expect(page).toHaveURL(/percent=false/)
-  await expect(chart(page)).not.toContainText("%")
+  await expect(panel(page).getByTestId("retention-table")).not.toContainText("%")
   await page.getByRole("radio", { name: "Curves" }).click()
   await expect(panel(page).locator("g.ts-chart__line").first()).toBeVisible()
   await expect(page).toHaveURL(/kind=retention-curves/)
@@ -108,11 +121,14 @@ test("organizations reveal attribution", async ({ page }) => {
 const FIXED = "from=2026-07-01&to=2026-07-31"
 const GROUPED = `route=retention&${FIXED}&timeGrain=day&filters=%5B%5D&days=%5B1%2C7%2C14%5D&groupBy=%5B%22source%22%5D`
 
-test("the matrix has a Size column and an All cohorts row", async ({ page }) => {
+test("the matrix has a People column, period columns and an Average row", async ({ page }) => {
+  await page.getByRole("radio", { name: "Matrix" }).click()
   await expect(chart(page)).toBeVisible()
-  await expect(chart(page)).toContainText("Size")
-  await expect(chart(page)).toContainText("All cohorts")
-  await expect(chart(page)).not.toContainText("+0")
+  await expect(chart(page)).toContainText("People")
+  await expect(chart(page)).toContainText("D0")
+  await expect(chart(page)).toContainText("D7")
+  await expect(chart(page)).toContainText("Average")
+  await expect(chart(page)).not.toContainText("+7")
 })
 
 test("grouped curves draw one toggling line per segment, or the cohort days", async ({ page }) => {
@@ -187,6 +203,15 @@ test.describe("the cohort analysis panel", () => {
     await expect(page).toHaveURL(/returnEvent=feature_used/)
     await expect(page.getByTestId("offsets")).toHaveCount(0)
     await expect(chart(page)).toBeVisible()
+    const summary = page.getByTestId("retention-summary")
+    await expect(page.getByTestId("retention-sentence")).toHaveText(
+      /^[\d,]+ people in \d+ weekly cohorts\. /,
+    )
+    await expect(summary).toContainText("Retained at W1")
+    await expect(summary).toContainText(/Retained at W[1-5]/)
+    await expect(summary).toContainText("People in cohorts")
+    const table = panel(page).getByTestId("retention-table")
+    for (const label of ["People", "W0", "W1", "Average"]) await expect(table).toContainText(label)
     await page.reload()
     await expect(
       page.getByTestId("retention-period").getByRole("radio", { name: "Weeks" }),

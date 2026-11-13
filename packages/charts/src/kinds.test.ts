@@ -38,8 +38,14 @@ const MATRIX: [fixtureName: string, kinds: string[]][] = [
   ["conversion.grouped", ["bar", "donut", "treemap", "table"]],
   ["funnel", ["funnel", "table"]],
   ["experiments-funnel", ["funnel", "table"]],
-  ["retention", ["retention-matrix", "retention-curves", "retention-trend", "table"]],
-  ["retention.grouped", ["retention-matrix", "retention-curves", "retention-trend", "table"]],
+  [
+    "retention",
+    ["retention-cohorts", "retention-matrix", "retention-curves", "retention-trend", "table"],
+  ],
+  [
+    "retention.grouped",
+    ["retention-cohorts", "retention-matrix", "retention-curves", "retention-trend", "table"],
+  ],
   ["paths", ["flow", "table"]],
   ["experiments", ["variants", "table"]],
   ["experiments-conversion", ["variants", "table"]],

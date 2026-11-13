@@ -74,6 +74,7 @@ export function AnalysisResult({
   caption,
   footer,
   actions,
+  errorNotice,
 }: {
   tabId: string
   title: string
@@ -92,6 +93,8 @@ export function AnalysisResult({
   footer?: React.ReactNode
   /** Header actions beside the download, such as saving the analysis to Insights. */
   actions?: React.ReactNode
+  /** Shown instead of the raw problem when the tab can explain the failure better. */
+  errorNotice?: React.ReactNode
 }) {
   const { open } = useRightSheet()
   const { result, error, isFetching, problems, run } = analysis
@@ -137,7 +140,9 @@ export function AnalysisResult({
         <KindPicker kinds={kinds} value={current} onChange={onKindChange} />
       ) : null}
       {caption}
-      {error ? (
+      {error && errorNotice ? (
+        errorNotice
+      ) : error ? (
         <div className="flex flex-col items-start gap-2">
           <ErrorState error={error} />
           {error instanceof KansokuError && error.retryable ? (

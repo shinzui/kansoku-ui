@@ -1,4 +1,5 @@
-import { alignRetentionQuery } from "@kansoku-ui/api"
+import { alignRetentionQuery, isRetentionFeatureUnsupported } from "@kansoku-ui/api"
+import { RetentionSummaryCard } from "@kansoku-ui/charts"
 import { Switch } from "@kansoku-ui/ui/components/switch"
 import { useMemo } from "react"
 
@@ -25,15 +26,18 @@ export function RetentionTab({ tab, update }: TabKindProps<RetentionState>) {
     update(next as RetentionState)
   }
   const percent = state.percent !== false
+  const period = state.period ?? "day"
   const options = useMemo(
     () => ({
       retentionValues: percent ? ("percent" as const) : ("count" as const),
-      ariaDescription: "Offsets not yet observable are blank.",
+      retentionPeriod: period,
+      ariaDescription: "Hatched cells are not yet observable.",
       ...(state.curves ? { retentionCurves: state.curves } : {}),
       ...(state.trendOffset ? { retentionTrendOffset: state.trendOffset } : {}),
     }),
-    [percent, state.curves, state.trendOffset],
+    [percent, period, state.curves, state.trendOffset],
   )
+  const unit = { day: "Day", week: "Week", month: "Month" }[period]
   const grouped = (state.groupBy?.length ?? 0) > 0
   const days = state.days ?? DEFAULT_OFFSETS
   return (
@@ -57,38 +61,55 @@ export function RetentionTab({ tab, update }: TabKindProps<RetentionState>) {
         kind={state.kind}
         onKindChange={(kind) => patch({ kind })}
         options={options}
-        caption={
-          <div className="flex flex-wrap items-center gap-3">
-            {grouped && state.kind === "retention-curves" ? (
-              <ChoiceToggle
-                label="Lines"
-                value={state.curves ?? "segments"}
-                options={[
-                  { id: "cohorts", label: "Cohort days" },
-                  { id: "segments", label: "Segments" },
-                ]}
-                onChange={(curves) => patch({ curves })}
-              />
-            ) : null}
-            {grouped && state.kind === "retention-trend" ? (
-              <Section label="Offset">
-                <SimpleSelect
-                  label="Offset"
-                  value={String(state.trendOffset ?? days[0] ?? "")}
-                  options={days.map((day) => ({ id: String(day), label: `Day ${day}` }))}
-                  onChange={(id) => patch({ trendOffset: Number(id) })}
-                />
-              </Section>
-            ) : null}
-            <Switch
-              size="sm"
-              className="text-xs"
-              isSelected={percent}
-              onChange={(next) => patch({ percent: next })}
+        errorNotice={
+          isRetentionFeatureUnsupported(analysis.error) ? (
+            <p
+              role="status"
+              className="rounded-md border border-dashed p-3 text-sm"
+              data-testid="retention-unsupported"
             >
-              Show percentages
-            </Switch>
-            <p className="text-xs text-muted-foreground">Blank cells are not yet observable.</p>
+              This kansoku does not support weekly or monthly cohorts or separate events yet.
+            </p>
+          ) : undefined
+        }
+        caption={
+          <div className="flex flex-col gap-3">
+            {analysis.result && !analysis.error ? (
+              <RetentionSummaryCard result={analysis.result} period={period} />
+            ) : null}
+
+            <div className="flex flex-wrap items-center gap-3">
+              {grouped && state.kind === "retention-curves" ? (
+                <ChoiceToggle
+                  label="Lines"
+                  value={state.curves ?? "segments"}
+                  options={[
+                    { id: "cohorts", label: "Cohort days" },
+                    { id: "segments", label: "Segments" },
+                  ]}
+                  onChange={(curves) => patch({ curves })}
+                />
+              ) : null}
+              {grouped && state.kind === "retention-trend" ? (
+                <Section label="Offset">
+                  <SimpleSelect
+                    label="Offset"
+                    value={String(state.trendOffset ?? days[0] ?? "")}
+                    options={days.map((day) => ({ id: String(day), label: `${unit} ${day}` }))}
+                    onChange={(id) => patch({ trendOffset: Number(id) })}
+                  />
+                </Section>
+              ) : null}
+              <Switch
+                size="sm"
+                className="text-xs"
+                isSelected={percent}
+                onChange={(next) => patch({ percent: next })}
+              >
+                Show percentages
+              </Switch>
+              <p className="text-xs text-muted-foreground">Hatched cells are not yet observable.</p>
+            </div>
           </div>
         }
       />

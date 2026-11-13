@@ -17,6 +17,7 @@ export const CHART_KINDS = [
   "stat",
   "table",
   "funnel",
+  "retention-cohorts",
   "retention-matrix",
   "retention-curves",
   "retention-trend",
