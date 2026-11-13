@@ -11,6 +11,12 @@ provenance:
     model: "claude-opus-5-5"
     harness: "claude-code"
     at: 2026-11-12T23:42:46Z
+  revisions:
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-13T05:19:28Z
+      mode: "implement"
+      note: "Implemented M1 and M2 against the fake"
 ---
 
 # Save and update analyses from the analysis tabs
@@ -41,16 +47,27 @@ reopening the card from `/insights` shows three steps.
 
 ## Progress
 
-- [ ] M1: Unsaved metric, funnel and retention tabs save to a new analysis through a dialog and
-  become linked; browser tests pass against the fake.
-- [ ] M2: Linked tabs show Saved or Save changes, save changes with the revision they read, offer
+- [x] M1: Unsaved metric, funnel and retention tabs save to a new analysis through a dialog and
+  become linked; browser tests pass against the fake. Done 2026-11-12: the "saving a new
+  analysis" cases of `apps/web/e2e/insights/save.spec.ts` pass (funnel with a relative range and
+  a reload, a trend, a retention analysis with fixed dates).
+- [x] M2: Linked tabs show Saved or Save changes, save changes with the revision they read, offer
   Save as new and Revert to saved, and handle conflicts, deletions, another connection and an
-  unavailable kansoku; unit and browser tests pass.
+  unavailable kansoku; unit and browser tests pass. Done 2026-11-12: `save-state.test.ts` 5
+  passed (including another connection and the next day); the "a linked tab" cases of
+  `save.spec.ts` pass (save changes and revert, a range moved to another preset, conflict and
+  Overwrite, deletion and Save as new, an unavailable kansoku). Header screenshots read in light
+  and dark at 1024px and 768px: the control sits before Download and wraps cleanly.
 
 
 ## Surprises & Discoveries
 
-(None yet.)
+- The link holds no description, so a replace must not be built from the link alone or it would
+  erase the description. Save changes reads the analysis first (`analysisQuery` with
+  `staleTime: 0`) for its current name and description, and still sends the revision the link
+  holds, so another editor's change is a 409 rather than silently merged.
+- A disabled React Aria button receives no hover, so the "cannot save" tooltip sits on a
+  focusable wrapper, and the reason is also screen-reader text inside it.
 
 
 ## Decision Log
@@ -69,10 +86,29 @@ reopening the card from `/insights` shows three steps.
   Insights" in contrast with "Save as metric definition").
   Date: 2026-11-12
 
+- Decision: The control learns whether saving is possible from a one-row list query
+  (`analysesQuery(connectionId, { first: 1 })`, cached a minute), and also from a failed save.
+  Rationale: the acceptance asks for a disabled Save on a kansoku without the resource before
+  anyone tries; reading the cached full list would not exist on the Explorer.
+  Date: 2026-11-12
+
+- Decision: The save dialog only creates. Saving changes, including after the range choice, goes
+  through one function in the control that reads the current analysis and replaces it.
+  Rationale: one path keeps the name and description and handles 404 and 409 the same way for
+  the button, the range dialog and Overwrite.
+  Date: 2026-11-12
+
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+Completed 2026-11-12. Metric, funnel and retention tabs carry a Save control in their result
+headers (`SaveAnalysisControl`, passed as an `actions` prop to `ResultPanel` and
+`AnalysisResult`, so the shell imports nothing from insights). An unsaved tab saves through a
+dialog with a relative or fixed range and becomes linked; a linked tab shows Saved or Save changes
+by comparing documents, saves changes with its revision, asks which range to keep when its preset
+no longer matches, reverts to the baseline, and turns a conflict or a deletion into the analyst's
+choice. Learning that a kansoku lacks the resource costs one `first=1` list request per
+connection, cached for a minute.
 
 
 ## Context and Orientation

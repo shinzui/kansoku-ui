@@ -3,6 +3,7 @@ import type { SelectedPoint } from "@kansoku-ui/charts"
 import { ChartLineIcon } from "lucide-react"
 import { useCallback, useMemo } from "react"
 
+import { SaveAnalysisControl } from "@/features/insights/save-control"
 import { useRightSheet } from "@/shell/right-sheet"
 import { RightSidebarContent } from "@/shell/right-sidebar"
 import { registerTabKind, type TabKindProps } from "@/shell/tabs/registry"
@@ -83,6 +84,7 @@ function MetricTab({ tab, update }: TabKindProps<MetricTabState>) {
         onRetry={refetch}
         onChange={update}
         onPointSelect={onPointSelect}
+        actions={<SaveAnalysisControl tab={tab} update={update} />}
       />
     </>
   )

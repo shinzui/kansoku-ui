@@ -4,6 +4,7 @@ import { Switch } from "@kansoku-ui/ui/components/switch"
 import { useMemo } from "react"
 
 import { DateRangeControl, FilterEditor, queryOfState } from "@/features/explore"
+import { SaveAnalysisControl } from "@/features/insights/save-control"
 import { formatDuration, formatNumber } from "@/lib/format"
 import { RightSidebarContent } from "@/shell/right-sidebar"
 import type { TabKindProps } from "@/shell/tabs/registry"
@@ -120,6 +121,7 @@ export function FunnelTab({ tab, update }: TabKindProps<FunnelState>) {
       <AnalysisResult
         tabId={tab.id}
         title="Funnel"
+        actions={<SaveAnalysisControl tab={tab} update={update} />}
         query={query}
         analysis={analysis}
         kind={state.kind}

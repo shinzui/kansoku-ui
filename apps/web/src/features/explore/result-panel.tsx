@@ -166,6 +166,7 @@ export function ResultPanel({
   onRetry,
   onChange,
   onPointSelect,
+  actions,
 }: {
   tab: Tab
   state: MetricTabState
@@ -181,6 +182,8 @@ export function ResultPanel({
   onRetry: () => void
   onChange: (state: MetricTabState) => void
   onPointSelect: (point: SelectedPoint) => void
+  /** Header actions before the toolbar, such as saving the analysis to Insights. */
+  actions?: React.ReactNode
 }) {
   const { active } = useConnection()
   const chartHost = useRef<HTMLDivElement | null>(null)
@@ -256,16 +259,19 @@ export function ResultPanel({
             {isFetching ? " · loading" : ""}
           </p>
         </div>
-        {result ? (
-          <Toolbar
-            tab={tab}
-            state={state}
-            query={query}
-            result={result}
-            kind={kind}
-            chartHost={chartHost}
-          />
-        ) : null}
+        <div className="flex flex-wrap items-center gap-1">
+          {actions}
+          {result ? (
+            <Toolbar
+              tab={tab}
+              state={state}
+              query={query}
+              result={result}
+              kind={kind}
+              chartHost={chartHost}
+            />
+          ) : null}
+        </div>
       </header>
       {result && kinds.length > 1 ? (
         <div className="flex flex-wrap items-center gap-3">

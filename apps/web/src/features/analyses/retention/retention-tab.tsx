@@ -7,6 +7,7 @@ import { XIcon } from "lucide-react"
 import { useMemo, useState } from "react"
 
 import { DateRangeControl, FilterEditor, queryOfState, SimpleSelect } from "@/features/explore"
+import { SaveAnalysisControl } from "@/features/insights/save-control"
 import { RightSidebarContent } from "@/shell/right-sidebar"
 import type { TabKindProps } from "@/shell/tabs/registry"
 
@@ -204,6 +205,7 @@ export function RetentionTab({ tab, update }: TabKindProps<RetentionState>) {
       <AnalysisResult
         tabId={tab.id}
         title="Retention"
+        actions={<SaveAnalysisControl tab={tab} update={update} />}
         query={query}
         analysis={analysis}
         kind={state.kind}

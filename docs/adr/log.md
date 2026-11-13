@@ -2,6 +2,8 @@
 
 ## 2026-11-13
 
+* **Update**: ADR-14: record the rules implementation settled: unavailability read from the collection, JSON-typed documents, change detection by documents, and replaces that read the current analysis
+
 * **Update**: ADR-15: name IR-18's delivered user_id filter, its operators and routes, and that a rejecting route's figure is shown as unavailable
 
 * **Create**: Record ADR-15: a person view reads only kansoku's users resource (IR-17) and IR-18's user filter, shows evidence as counts and declared properties only, and never builds a user from aggregates or writes

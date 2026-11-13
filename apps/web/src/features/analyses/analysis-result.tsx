@@ -73,6 +73,7 @@ export function AnalysisResult({
   options,
   caption,
   footer,
+  actions,
 }: {
   tabId: string
   title: string
@@ -89,6 +90,8 @@ export function AnalysisResult({
   options?: ChartOptions
   caption?: React.ReactNode
   footer?: React.ReactNode
+  /** Header actions beside the download, such as saving the analysis to Insights. */
+  actions?: React.ReactNode
 }) {
   const { open } = useRightSheet()
   const { result, error, isFetching, problems, run } = analysis
@@ -112,17 +115,23 @@ export function AnalysisResult({
             {isFetching ? " · loading" : ""}
           </p>
         </div>
-        {result ? (
-          <Button
-            size="xs"
-            variant="outline"
-            onPress={() =>
-              downloadBlob(new Blob([toCsv(result)], { type: "text/csv" }), `${result.metric}.csv`)
-            }
-          >
-            <DownloadIcon /> Download CSV
-          </Button>
-        ) : null}
+        <div className="flex flex-wrap items-center gap-1">
+          {actions}
+          {result ? (
+            <Button
+              size="xs"
+              variant="outline"
+              onPress={() =>
+                downloadBlob(
+                  new Blob([toCsv(result)], { type: "text/csv" }),
+                  `${result.metric}.csv`,
+                )
+              }
+            >
+              <DownloadIcon /> Download CSV
+            </Button>
+          ) : null}
+        </div>
       </header>
       {result && kinds.length > 1 ? (
         <KindPicker kinds={kinds} value={current} onChange={onKindChange} />

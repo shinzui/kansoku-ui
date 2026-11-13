@@ -1,5 +1,14 @@
 # Bundle Update Log
 
+## 2026-11-13
+
+* **Addition**: FRIC-10 records nuisance tooling friction with mori://shinzui/kansoku-ui: The pre-commit lint hook reads untracked files
+
+
+* **Addition**: FRIC-9 records nuisance tooling friction with mori://shinzui/kansoku-ui: The route tree regenerates only while the dev server or a build runs
+
+* **Addition**: FRIC-8 records detour interface friction with mori://shinzui/kansoku-ui: TanStack Start server functions reject unknown in their return types
+
 ## 2026-11-08
 * **Update**: FRIC-7 accepted: Document independent dependencies as the baseline verification workaround.
 * **Update**: FRIC-6 resolved: Remove the date-dependent fixed page rank assumption after baseline reproduction.

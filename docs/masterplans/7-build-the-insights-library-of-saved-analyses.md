@@ -103,8 +103,8 @@ service token selects the account) is why saved analyses are per connection.
 | # | Title | Path | Hard Deps | Soft Deps | Status |
 |---|-------|------|-----------|-----------|--------|
 | 33 | Store saved analyses through the server boundary and open them as tabs | [docs/plans/33-store-saved-analyses-through-the-server-boundary-and-open-them-as-tabs.md](../plans/33-store-saved-analyses-through-the-server-boundary-and-open-them-as-tabs.md) | None (M4: external IR-19) | None | In Progress |
-| 34 | Build the Insights library page | [docs/plans/34-build-the-insights-library-page.md](../plans/34-build-the-insights-library-page.md) | EP-33 M1–M3 | None | Not Started |
-| 35 | Save and update analyses from the analysis tabs | [docs/plans/35-save-and-update-analyses-from-the-analysis-tabs.md](../plans/35-save-and-update-analyses-from-the-analysis-tabs.md) | EP-33 M1–M3 | EP-34 | Not Started |
+| 34 | Build the Insights library page | [docs/plans/34-build-the-insights-library-page.md](../plans/34-build-the-insights-library-page.md) | EP-33 M1–M3 | None | Complete |
+| 35 | Save and update analyses from the analysis tabs | [docs/plans/35-save-and-update-analyses-from-the-analysis-tabs.md](../plans/35-save-and-update-analyses-from-the-analysis-tabs.md) | EP-33 M1–M3 | EP-34 | Complete |
 
 Status values: Not Started, In Progress, Complete, Cancelled.
 
@@ -165,10 +165,12 @@ the ADR-7 update. A delivered IR-19 shape that differs materially from the propo
 
 ## Progress
 
-Planned on 2026-11-12. No child plan has started. kansoku's IR-19 is filed with status
-`proposed`, in the kansoku working tree at `docs/improvement-requests/save-named-analyses-for-an-account.md`,
-uncommitted there at planning time. EP-33 M1–M3 are ready to implement. EP-34 and EP-35 wait for
-them.
+2026-11-12: EP-33 M1–M3, EP-34 and EP-35 are done against the fake kansoku: `/insights`,
+`/insights/<id>`, linked tabs and saving from metric, funnel and retention tabs all pass their
+browser tests, and the full suites are green. EP-33 stays In Progress for M4 alone, which waits
+for kansoku's IR-19: at kansoku's HEAD (`02cf5e6`) the request
+(`docs/improvement-requests/save-named-analyses-for-an-account.md`) still reads
+`status: proposed` and names no target plan.
 
 - [ ] Release gate: against a disposable real kansoku that has IR-19, run `apps/web`'s real
   session (`bun run test:e2e:real`), including EP-33 M4's roundtrip. Add starter analyses, save a
@@ -177,6 +179,19 @@ them.
 
 
 ## Surprises & Discoveries
+
+- EP-33 M3's end-to-end test was the integration check it was meant to be: EP-34 and EP-35 used
+  its fixtures, query keys, codec and tab links without changing them. Two interface details
+  emerged that both consumers rely on, now in ADR-14: unavailability is read from the collection
+  (a 404 for one analysis is ambiguous), and saving changes reads the analysis first because the
+  tab link holds no description.
+- EP-35 placed the Save control through an `actions` prop on `AnalysisResult`
+  (`apps/web/src/features/analyses/analysis-result.tsx`) and `ResultPanel`, and the funnel,
+  retention and metric tabs pass `<SaveAnalysisControl>` into it. EP-36, which also edits
+  `retention-tab.tsx`, rebases on that one line.
+- Friction recorded under EP-33 (FRIC-8 serializable server-function types, FRIC-9 route tree
+  regeneration, FRIC-10 the pre-commit hook linting untracked files) did not recur under EP-34
+  or EP-35.
 
 - A concurrent planning session (MasterPlan 6, users directory) had already claimed kansoku-ui
   plans 29 to 32 and kansoku IR-17 and IR-18, all uncommitted, while this plan was drafted.

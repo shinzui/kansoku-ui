@@ -9,6 +9,7 @@ const HEADERS = { Authorization: "Bearer ksk_s_spec", "Content-Type": "applicati
 export interface SeededAnalysis {
   id: string
   name: string
+  description?: string | null
   revision: string
   kind: string
   document: Record<string, unknown>
