@@ -172,6 +172,11 @@ export function analysisListParams(page?: PageArgs, filter: { kind?: AnalysisKin
   return params
 }
 
+/** kansoku's revisions are integers in JSON; the UI holds them as text. */
+function wireRevision(revision: string): string | number {
+  return /^[1-9]\d*$/.test(revision) ? Number(revision) : revision
+}
+
 /** An analysis ID is server-assigned, but is still one path segment. */
 const analysisPath = (id: string) => `/analyses/${encodeURIComponent(id)}`
 
@@ -301,7 +306,7 @@ export function createKansokuClient({
     /**
      * Saved analyses (kansoku's IR-19). The collection calls mark their failures with
      * `resource: "analyses"`; replace and delete send the revision last read and fail with 409
-     * `revision_conflict` when it is stale.
+     * `analysis_revision_conflict` when it is stale.
      */
     analyses: {
       list: (
@@ -318,7 +323,10 @@ export function createKansokuClient({
           request(savedAnalysisSchema, "POST", "/analyses", undefined, input),
         ),
       replace: (id: string, input: AnalysisInput, revision: string): Promise<SavedAnalysis> =>
-        request(savedAnalysisSchema, "PUT", analysisPath(id), undefined, { ...input, revision }),
+        request(savedAnalysisSchema, "PUT", analysisPath(id), undefined, {
+          ...input,
+          revision: wireRevision(revision),
+        }),
       delete: (id: string, revision: string): Promise<void> =>
         deleteResource(analysisPath(id), new URLSearchParams({ revision })),
     },

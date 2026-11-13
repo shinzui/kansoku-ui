@@ -5,7 +5,7 @@ description: An Insights library of saved trends, funnels and retention analyses
 docId: ADR-14
 status: Accepted
 date: 2026-11-12
-timestamp: "2026-11-13T05:30:00Z"
+timestamp: "2026-11-13T06:30:00Z"
 generated:
   by: claude-code/claude-opus-5-5
   at: "2026-11-12T23:55:00Z"
@@ -68,7 +68,7 @@ the compatibility of its document format across releases: a new `documentVersion
 for every older version still stored. Another kansoku client sees each analysis's name, kind and
 timestamps but not what it computes.
 
-Implementation settled four rules that later work must keep (MasterPlan 7, plans 33 to 35):
+Implementation settled five rules that later work must keep (MasterPlan 7, plans 33 to 35):
 
 - **"Unavailable" is read from the collection.** `GET /analyses/{id}` answers 404 both for a
   deleted analysis and on a kansoku without the resource, so the client marks failures of the
@@ -81,6 +81,10 @@ Implementation settled four rules that later work must keep (MasterPlan 7, plans
   of the document re-encoded from the decoded state with the saved range, and the tab is encoded
   under the link's range rule (the baseline's preset while the tab's dates still match it). The
   day after a save still reads as saved; a range moved by hand reads as changed.
+- **The delivered wire is reconciled in three files.** kansoku delivered integer revisions,
+  200 for create and delete, and the codes `analysis_revision_conflict` and
+  `analysis_limit_reached`. `packages/api/src/wire/analysis.ts`, the client's `analyses` methods
+  and the fake absorb that; the UI holds a revision as text.
 - **A replace never starts from the link alone.** The link holds no description, so saving
   changes reads the analysis for its current name and description and sends the revision the link
   holds; another editor's change is then a 409 the analyst resolves.

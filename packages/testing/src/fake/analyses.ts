@@ -58,11 +58,13 @@ export function validateAnalysisInput(body: unknown): AnalysisInput {
   }
 }
 
-function revisionOf(value: unknown): string {
-  if (typeof value !== "string" || value.length === 0) {
-    throw invalid("revision is the revision last read")
+/** kansoku's revisions are positive integers; the query parameter arrives as text. */
+function revisionOf(value: unknown): number {
+  const revision = typeof value === "string" && /^\d+$/.test(value) ? Number(value) : value
+  if (typeof revision !== "number" || !Number.isInteger(revision) || revision < 1) {
+    throw invalid("revision is the positive integer last read")
   }
-  return value
+  return revision
 }
 
 /** The ordering key: newest write first, then ID; it never changes while a row is untouched. */
@@ -85,7 +87,7 @@ export class AnalysisLibrary {
   private readonly now: () => string
   private sequence = 0
   private records = 0
-  /** At most this many analyses; a test lowers it to reach `analysis_limit` quickly. */
+  /** At most this many analyses; a test lowers it to reach `analysis_limit_reached` quickly. */
   readonly limit: number
 
   constructor(options: { now?: (() => Date) | undefined; limit?: number | undefined } = {}) {
@@ -184,12 +186,12 @@ export class AnalysisLibrary {
     return row
   }
 
-  private assertCurrent(row: Row, revision: string): void {
-    if (row.analysis.revision !== revision) {
+  private assertCurrent(row: Row, revision: number): void {
+    if (row.version !== revision) {
       throw new Problem(
         409,
         ANALYSIS_PROBLEMS.conflict,
-        `revision ${revision} is stale; the analysis is at revision ${row.analysis.revision}`,
+        `revision ${revision} is stale; the analysis is at revision ${row.version}`,
       )
     }
   }

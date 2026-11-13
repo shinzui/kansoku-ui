@@ -1,9 +1,10 @@
 import { z } from "zod"
 
 /**
- * Saved analyses (kansoku's IR-19, mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-19).
- * Until kansoku delivers the resource, these schemas follow the request's proposal; every
- * assumption about its shape lives here, in the client's `analyses` methods and in the fake.
+ * Saved analyses (kansoku's IR-19, mori://shinzui/kansoku/okf/improvement-requests/concepts/IR-19),
+ * as kansoku delivered them (`docs/api/openapi.json`, `/analyses`): revisions are integers, create
+ * and delete answer 200, and the problem codes are below. Every assumption about the shape lives
+ * here, in the client's `analyses` methods and in the fake.
  */
 export const ANALYSIS_LIMITS = {
   /** Characters of a trimmed name. */
@@ -52,10 +53,16 @@ export const analysisInput = z.object({
 })
 export type AnalysisInput = z.infer<typeof analysisInput>
 
+/**
+ * kansoku sends a revision as a positive integer; the UI keeps it as opaque text (it is stored in
+ * tab links and compared for equality only), and the client turns it back into a number to send.
+ */
+const revision = z.union([z.string(), z.number().int()]).transform(String)
+
 export const savedAnalysis = analysisInput.extend({
   id: z.string(),
   /** Opaque; changes on every successful replace. Replace and delete send the one last read. */
-  revision: z.string(),
+  revision,
   createdAt: z.string(),
   updatedAt: z.string(),
 })
@@ -64,7 +71,7 @@ export type SavedAnalysis = z.infer<typeof savedAnalysis>
 /** The problem codes the resource answers with, beside the generic ones. */
 export const ANALYSIS_PROBLEMS = {
   notFound: "analysis_not_found",
-  conflict: "revision_conflict",
-  limit: "analysis_limit",
+  conflict: "analysis_revision_conflict",
+  limit: "analysis_limit_reached",
   invalid: "invalid_analysis",
 } as const

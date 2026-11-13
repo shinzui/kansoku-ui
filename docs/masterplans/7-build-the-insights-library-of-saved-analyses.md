@@ -208,17 +208,15 @@ A delivered IR-19 shape that differs materially from the proposal updates ADR-14
 
 ## Progress
 
-2026-11-12: EP-33 M1–M3, EP-34 and EP-35 are done against the fake kansoku: `/insights`,
-`/insights/<id>`, linked tabs and saving from metric, funnel and retention tabs all pass their
-browser tests, and the full suites are green. EP-33 stays In Progress for M4 alone, which waits
-for kansoku's IR-19: at kansoku's HEAD (`02cf5e6`) the request
-(`docs/improvement-requests/save-named-analyses-for-an-account.md`) still reads
-`status: proposed` and names no target plan.
+2026-11-13: EP-33 M1–M3, EP-34 and EP-35 are done against the fake kansoku, and EP-36 M1–M3
+(cohort analysis in the Retention tab) too. The full browser suite passed (390, one unrelated
+flake that passes alone).
 
-EP-36 (cohort analysis) was added on 2026-11-12 and is ready to implement. kansoku's IR-20 is
-filed with status `proposed`, in the kansoku working tree at
-`docs/improvement-requests/measure-retention-by-week-or-month-with-start-and-return-events.md`,
-uncommitted there at planning time.
+kansoku has delivered IR-19's HTTP resource (its plan 69 M1–M2; routes in its committed
+`docs/api/openapi.json`) although the request still reads `proposed`. EP-33 M4's reconciliation
+is done: integer revisions, 200 for create and delete, and the delivered problem codes. What
+remains of M4 is recording fixtures from a real kansoku and the real-session roundtrip. IR-20
+has not started (kansoku's plan 70 is unstarted), so EP-36 M4 waits.
 
 - [ ] Release gate: against a disposable real kansoku that has IR-19, run `apps/web`'s real
   session (`bun run test:e2e:real`), including EP-33 M4's roundtrip and EP-36 M4's weekly cohort

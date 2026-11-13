@@ -950,8 +950,11 @@ describe("saved analyses", () => {
 
   it("creates, reads, replaces and deletes with revisions", async () => {
     const response = await send("/analyses", "POST", funnel)
-    expect(response.status).toBe(201)
-    const created = savedAnalysis.parse(await response.json())
+    expect(response.status).toBe(200)
+    const raw = (await response.json()) as { revision: unknown }
+    // As kansoku delivered IR-19: the revision is a JSON integer.
+    expect(raw.revision).toBe(1)
+    const created = savedAnalysis.parse(raw)
     expect(created).toMatchObject({ name: "Visit to signup", kind: "funnel", revision: "1" })
     expect(created.document).toEqual(funnel.document)
     const read = savedAnalysis.parse(await (await call(`/analyses/${created.id}`)).json())
@@ -959,21 +962,22 @@ describe("saved analyses", () => {
 
     const replaced = savedAnalysis.parse(
       await (
-        await send(`/analyses/${created.id}`, "PUT", { ...funnel, name: "Renamed", revision: "1" })
+        await send(`/analyses/${created.id}`, "PUT", { ...funnel, name: "Renamed", revision: 1 })
       ).json(),
     )
     expect(replaced).toMatchObject({ name: "Renamed", revision: "2", createdAt: created.createdAt })
 
     const stale = await send(`/analyses/${created.id}`, "PUT", { ...funnel, revision: "1" })
-    expect(await codeOf(stale, 409)).toBe("revision_conflict")
+    expect(await codeOf(stale, 409)).toBe("analysis_revision_conflict")
     expect(
       await codeOf(await call(`/analyses/${created.id}?revision=1`, { method: "DELETE" }), 409),
-    ).toBe("revision_conflict")
+    ).toBe("analysis_revision_conflict")
     const kept = savedAnalysis.parse(await (await call(`/analyses/${created.id}`)).json())
     expect(kept.name).toBe("Renamed")
 
     const deleted = await call(`/analyses/${created.id}?revision=2`, { method: "DELETE" })
-    expect(deleted.status).toBe(204)
+    expect(deleted.status).toBe(200)
+    expect(await deleted.json()).toBe(true)
     expect(await codeOf(await call(`/analyses/${created.id}`), 404)).toBe("analysis_not_found")
     expect(
       await codeOf(await call(`/analyses/${created.id}?revision=2`, { method: "DELETE" }), 404),
@@ -1034,7 +1038,9 @@ describe("saved analyses", () => {
     fake = createFakeHandler({ analysisLimit: 2 })
     await create(funnel)
     await create(funnel)
-    expect(await codeOf(await send("/analyses", "POST", funnel), 409)).toBe("analysis_limit")
+    expect(await codeOf(await send("/analyses", "POST", funnel), 409)).toBe(
+      "analysis_limit_reached",
+    )
   })
 
   it("requires a service token", async () => {

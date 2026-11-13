@@ -15,24 +15,31 @@ export interface SeededAnalysis {
   document: Record<string, unknown>
 }
 
+/** kansoku's revisions are JSON integers; the specs compare them as the UI holds them, as text. */
+function revisionAsText(analysis: SeededAnalysis): SeededAnalysis {
+  return { ...analysis, revision: String(analysis.revision) }
+}
+
 /** Seeds a saved analysis through the fake's public API, as a real client would. */
 export async function createAnalysis(page: Page, input: unknown): Promise<SeededAnalysis> {
   const response = await page.request.post(`${FAKE}/analyses`, { headers: HEADERS, data: input })
-  expect(response.status(), await response.text()).toBe(201)
-  return (await response.json()) as SeededAnalysis
+  expect(response.status(), await response.text()).toBe(200)
+  return revisionAsText((await response.json()) as SeededAnalysis)
 }
 
 /** Reads one analysis back from the fake. */
 export async function readAnalysis(page: Page, id: string): Promise<SeededAnalysis | null> {
   const response = await page.request.get(`${FAKE}/analyses/${id}`, { headers: HEADERS })
-  return response.status() === 200 ? ((await response.json()) as SeededAnalysis) : null
+  return response.status() === 200
+    ? revisionAsText((await response.json()) as SeededAnalysis)
+    : null
 }
 
 /** Every analysis in the fake, newest update first. */
 export async function listAnalyses(page: Page): Promise<SeededAnalysis[]> {
   const response = await page.request.get(`${FAKE}/analyses?first=100`, { headers: HEADERS })
   const body = (await response.json()) as { edges: { node: SeededAnalysis }[] }
-  return body.edges.map((edge) => edge.node)
+  return body.edges.map((edge) => revisionAsText(edge.node))
 }
 
 /** Replaces an analysis behind the UI's back, as another editor would. */
@@ -44,10 +51,10 @@ export async function replaceAnalysis(
 ): Promise<SeededAnalysis> {
   const response = await page.request.put(`${FAKE}/analyses/${id}`, {
     headers: HEADERS,
-    data: { ...input, revision },
+    data: { ...input, revision: Number(revision) },
   })
   expect(response.status(), await response.text()).toBe(200)
-  return (await response.json()) as SeededAnalysis
+  return revisionAsText((await response.json()) as SeededAnalysis)
 }
 
 /** Deletes an analysis behind the UI's back. */
@@ -55,7 +62,7 @@ export async function deleteAnalysis(page: Page, id: string, revision: string): 
   const response = await page.request.delete(`${FAKE}/analyses/${id}?revision=${revision}`, {
     headers: HEADERS,
   })
-  expect(response.status()).toBe(204)
+  expect(response.status()).toBe(200)
 }
 
 /** Makes the fake answer 404 for the whole resource, as a kansoku without IR-19 does. */

@@ -1,6 +1,6 @@
 import { createServer } from "node:http"
 
-import { METRIC_ROUTES, type MetricRoute } from "@kansoku-ui/api"
+import { METRIC_ROUTES, type MetricRoute, type SavedAnalysis } from "@kansoku-ui/api"
 
 import { AnalysisLibrary } from "./analyses"
 import { answerMetric } from "./metrics"
@@ -68,6 +68,11 @@ async function bodyOf(request: Request): Promise<unknown> {
   } catch {
     throw badRequest("malformed_request", "the request body is not valid JSON")
   }
+}
+
+/** As kansoku answers: the revision is a JSON integer. */
+function analysisWire(analysis: SavedAnalysis) {
+  return { ...analysis, revision: Number(analysis.revision) }
 }
 
 const ALLOWED_METHODS: readonly [string, readonly string[]][] = [
@@ -210,9 +215,15 @@ export function createFakeHandler(
       throw new Problem(405, "method_not_allowed", `${method} ${pathname}`)
     }
     if (pathname === "/analyses") {
-      if (method === "GET") return json(analyses.list(searchParams))
+      if (method === "GET") {
+        const page = analyses.list(searchParams)
+        return json({
+          ...page,
+          edges: page.edges.map((edge) => ({ ...edge, node: analysisWire(edge.node) })),
+        })
+      }
       if (method === "POST") {
-        return bodyOf(request).then((body) => json(analyses.create(body), 201))
+        return bodyOf(request).then((body) => json(analysisWire(analyses.create(body))))
       }
       throw new Problem(405, "method_not_allowed", `${method} ${pathname}`)
     }
@@ -243,12 +254,12 @@ export function createFakeHandler(
     const { method } = request
     switch (pattern) {
       case "/analyses/{id}":
-        if (method === "GET") return json(analyses.get(id))
+        if (method === "GET") return json(analysisWire(analyses.get(id)))
         if (method === "PUT") {
-          return bodyOf(request).then((body) => json(analyses.replace(id, body)))
+          return bodyOf(request).then((body) => json(analysisWire(analyses.replace(id, body))))
         }
         analyses.delete(id, params)
-        return new Response(null, { status: 204 })
+        return json(true)
       case "/cohorts/{id}/members": {
         if (method === "PUT") {
           return bodyOf(request).then((body) => json(store.replaceMembers(id, body)))

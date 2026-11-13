@@ -286,7 +286,10 @@ describe("saved analyses", () => {
   })
 
   it("lists with the page and the kind filter", async () => {
-    const page = { edges: [{ node: saved, cursor: "c1" }], pageInfo: relayPage.pageInfo }
+    const page = {
+      edges: [{ node: { ...saved, revision: 3 }, cursor: "c1" }],
+      pageInfo: relayPage.pageInfo,
+    }
     const { client, requests } = stubbed(200, "application/json", JSON.stringify(page))
     const result = await client.analyses.list({ first: 100, after: "c0" }, { kind: "funnel" })
     expect(result.edges[0]?.node.revision).toBe("3")
@@ -304,9 +307,10 @@ describe("saved analyses", () => {
       "GET http://k.test/analyses/a1",
     ])
     expect(JSON.parse(requests[0]?.body ?? "")).toEqual(input)
-    expect(JSON.parse(requests[1]?.body ?? "")).toEqual({ ...input, revision: "3" })
+    // kansoku's revision is a JSON integer; the UI keeps it as text.
+    expect(JSON.parse(requests[1]?.body ?? "")).toEqual({ ...input, revision: 3 })
 
-    const deleting = stubbed(204, "", "")
+    const deleting = stubbed(200, "application/json", "true")
     await expect(deleting.client.analyses.delete("a1", "3")).resolves.toBeUndefined()
     expect(deleting.requests[0]?.method).toBe("DELETE")
     expect(deleting.requests[0]?.url).toBe("http://k.test/analyses/a1?revision=3")

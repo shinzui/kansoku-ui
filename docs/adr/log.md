@@ -2,6 +2,8 @@
 
 ## 2026-11-13
 
+* **Update**: ADR-14: record the delivered IR-19 wire (integer revisions, 200 for create and delete, analysis_revision_conflict and analysis_limit_reached) and where it is absorbed
+
 * **Create**: Record ADR-16: period cohorts and separate retention events are kansoku's answers (IR-20), never derived from daily answers
 
 * **Update**: ADR-14: record the rules implementation settled: unavailability read from the collection, JSON-typed documents, change detection by documents, and replaces that read the current analysis

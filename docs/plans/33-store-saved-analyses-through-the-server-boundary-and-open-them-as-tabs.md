@@ -70,10 +70,20 @@ provides.
   `apps/web/src/shell/tabs/store.test.ts`. A placeholder `/insights` route stands until plan 34.
 - [ ] M4 (gated on kansoku's IR-19 being delivered): the wire schemas and client match the
   delivered kansoku resource, fixtures are recorded from a real kansoku, and the real-session
-  test creates, reopens, replaces and deletes an analysis.
+  test creates, reopens, replaces and deletes an analysis. Partly done 2026-11-13: the schemas,
+  client and fake now match the resource kansoku committed (`8881292`..`d25a337`, its plan 69
+  M1–M2 and `docs/api/openapi.json`); unit and insights browser suites pass. Remaining: recorded
+  fixtures and the real-session roundtrip, which need a running real kansoku.
 
 
 ## Surprises & Discoveries
+
+- kansoku delivered IR-19 (its plan 69, M1–M2, with the routes in its committed OpenAPI) while
+  the request still read `status: proposed`. The delivered shape differs from the proposal in four
+  ways: `revision` is a JSON integer; create answers 200, not 201; delete answers 200 with `true`,
+  not 204; the problem codes are `analysis_revision_conflict` and `analysis_limit_reached`, not
+  `revision_conflict` and `analysis_limit`. Routes, field names, kinds, limits, the `kind`
+  filter and `?revision=` on delete match. Order is `updatedAt` descending with `id` ascending.
 
 - A 204 response cannot be built with an empty-string body (`new Response("", { status: 204 })`
   throws), so the client test stub passes `null` for 204. The fake answers a delete with 204 and
@@ -131,6 +141,12 @@ provides.
   typechecks; plan 34 replaces its body with the library page.
   Rationale: TanStack Router's typed links refuse a route that does not exist.
   Date: 2026-11-12
+
+- Decision: Keep `SavedAnalysis.revision` a string in the UI. The wire schema accepts an integer
+  (or text) and turns it into text, and the client's `replace` sends it back as an integer.
+  Rationale: the revision is stored in tab links and only compared for equality; keeping the
+  exported type stable meant `apps/web` did not change, as M4 intended.
+  Date: 2026-11-13
 
 - Decision: `/insights/$id` belongs to this plan, not to the library page plan.
   Rationale: it is the one consumer of "open a saved analysis" that needs no library. It makes
