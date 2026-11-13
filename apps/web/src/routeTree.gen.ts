@@ -30,6 +30,7 @@ import { Route as ShellSavedMetricsIndexRouteImport } from './routes/_shell/save
 import { Route as ShellSavedMetricsIdRouteImport } from './routes/_shell/saved-metrics/$id'
 import { Route as ShellSavedMetricsNewRouteImport } from './routes/_shell/saved-metrics/new'
 import { Route as ShellUsersIndexRouteImport } from './routes/_shell/users/index'
+import { Route as ShellUsersUserIdRouteImport } from './routes/_shell/users/$userId'
 
 const ShellRoute = ShellRouteImport.update({
   id: '/_shell',
@@ -135,6 +136,11 @@ const ShellUsersIndexRoute = ShellUsersIndexRouteImport.update({
   path: '/users/',
   getParentRoute: () => ShellRoute,
 } as any)
+const ShellUsersUserIdRoute = ShellUsersUserIdRouteImport.update({
+  id: '/users/$userId',
+  path: '/users/$userId',
+  getParentRoute: () => ShellRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof ShellIndexRoute
@@ -151,6 +157,7 @@ export interface FileRoutesByFullPath {
   '/reports/segment': typeof ShellReportsSegmentRoute
   '/saved-metrics/$id': typeof ShellSavedMetricsIdRoute
   '/saved-metrics/new': typeof ShellSavedMetricsNewRoute
+  '/users/$userId': typeof ShellUsersUserIdRoute
   '/cohorts/': typeof ShellCohortsIndexRoute
   '/events/': typeof ShellEventsIndexRoute
   '/explore/': typeof ShellExploreIndexRoute
@@ -172,6 +179,7 @@ export interface FileRoutesByTo {
   '/reports/segment': typeof ShellReportsSegmentRoute
   '/saved-metrics/$id': typeof ShellSavedMetricsIdRoute
   '/saved-metrics/new': typeof ShellSavedMetricsNewRoute
+  '/users/$userId': typeof ShellUsersUserIdRoute
   '/cohorts': typeof ShellCohortsIndexRoute
   '/events': typeof ShellEventsIndexRoute
   '/explore': typeof ShellExploreIndexRoute
@@ -196,6 +204,7 @@ export interface FileRoutesById {
   '/_shell/reports/segment': typeof ShellReportsSegmentRoute
   '/_shell/saved-metrics/$id': typeof ShellSavedMetricsIdRoute
   '/_shell/saved-metrics/new': typeof ShellSavedMetricsNewRoute
+  '/_shell/users/$userId': typeof ShellUsersUserIdRoute
   '/_shell/cohorts/': typeof ShellCohortsIndexRoute
   '/_shell/events/': typeof ShellEventsIndexRoute
   '/_shell/explore/': typeof ShellExploreIndexRoute
@@ -220,6 +229,7 @@ export interface FileRouteTypes {
     | '/reports/segment'
     | '/saved-metrics/$id'
     | '/saved-metrics/new'
+    | '/users/$userId'
     | '/cohorts/'
     | '/events/'
     | '/explore/'
@@ -241,6 +251,7 @@ export interface FileRouteTypes {
     | '/reports/segment'
     | '/saved-metrics/$id'
     | '/saved-metrics/new'
+    | '/users/$userId'
     | '/cohorts'
     | '/events'
     | '/explore'
@@ -264,6 +275,7 @@ export interface FileRouteTypes {
     | '/_shell/reports/segment'
     | '/_shell/saved-metrics/$id'
     | '/_shell/saved-metrics/new'
+    | '/_shell/users/$userId'
     | '/_shell/cohorts/'
     | '/_shell/events/'
     | '/_shell/explore/'
@@ -428,6 +440,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShellUsersIndexRouteImport
       parentRoute: typeof ShellRoute
     }
+    '/_shell/users/$userId': {
+      id: '/_shell/users/$userId'
+      path: '/users/$userId'
+      fullPath: '/users/$userId'
+      preLoaderRoute: typeof ShellUsersUserIdRouteImport
+      parentRoute: typeof ShellRoute
+    }
   }
 }
 
@@ -458,6 +477,7 @@ interface ShellRouteChildren {
   ShellExploreTabIdRoute: typeof ShellExploreTabIdRoute
   ShellSavedMetricsIdRoute: typeof ShellSavedMetricsIdRoute
   ShellSavedMetricsNewRoute: typeof ShellSavedMetricsNewRoute
+  ShellUsersUserIdRoute: typeof ShellUsersUserIdRoute
   ShellCohortsIndexRoute: typeof ShellCohortsIndexRoute
   ShellEventsIndexRoute: typeof ShellEventsIndexRoute
   ShellExploreIndexRoute: typeof ShellExploreIndexRoute
@@ -474,6 +494,7 @@ const ShellRouteChildren: ShellRouteChildren = {
   ShellExploreTabIdRoute: ShellExploreTabIdRoute,
   ShellSavedMetricsIdRoute: ShellSavedMetricsIdRoute,
   ShellSavedMetricsNewRoute: ShellSavedMetricsNewRoute,
+  ShellUsersUserIdRoute: ShellUsersUserIdRoute,
   ShellCohortsIndexRoute: ShellCohortsIndexRoute,
   ShellEventsIndexRoute: ShellEventsIndexRoute,
   ShellExploreIndexRoute: ShellExploreIndexRoute,

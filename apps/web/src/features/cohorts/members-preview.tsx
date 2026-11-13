@@ -2,10 +2,12 @@ import { DEFAULT_RELAY_PAGE } from "@kansoku-ui/api"
 import { ErrorState } from "@kansoku-ui/charts"
 import { Skeleton } from "@kansoku-ui/ui/components/skeleton"
 import { useQuery } from "@tanstack/react-query"
+import { Link } from "@tanstack/react-router"
 import { useMemo, useState } from "react"
 
 import { useConnection } from "@/lib/connection"
 import { formatNumber } from "@/lib/format"
+import { links } from "@/lib/links"
 import { cohortMembersQuery, cohortSizeQuery } from "@/lib/queries"
 import { PageControls, pageFromSearch, type RelaySearch } from "@/lib/relay"
 
@@ -41,7 +43,13 @@ export function MembersPreview({ id, range }: { id: string; range: { from: strin
           <ul className="flex max-w-sm flex-col text-sm" data-testid="members-list">
             {members.data.edges.map((edge) => (
               <li key={edge.cursor} className="border-b py-1">
-                {edge.node}
+                <Link
+                  {...links.user(edge.node)}
+                  className="break-all underline-offset-2 hover:underline"
+                  data-testid="member-link"
+                >
+                  {edge.node}
+                </Link>
               </li>
             ))}
           </ul>

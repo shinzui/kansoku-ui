@@ -1,6 +1,7 @@
 import type { ReportDimension, ReportSearch } from "@/features/reports/search"
 import type { ReportTabId } from "@/features/reports/segment"
 import type { UsersSearch } from "@/features/users/directory/search"
+import type { ProfileSearch } from "@/features/users/profile/search"
 
 /**
  * One typed builder per route, spread into `<Link {...links.x()}>` or `navigate(links.x())`.
@@ -34,6 +35,9 @@ export const links = {
       : ({ to: "/explore/$tabId", params: { tabId } } as const),
   /** The Users directory; `search` carries the period, trait filters and table state. */
   users: (search?: UsersSearch) => ({ to: "/users", search: search ?? {} }) as const,
+  /** One identified user's profile; `search` carries the history's filters and page. */
+  user: (userId: string, search?: ProfileSearch) =>
+    ({ to: "/users/$userId", params: { userId }, search: search ?? {} }) as const,
   cohorts: () => ({ to: "/cohorts" }) as const,
   cohort: (id: string) => ({ to: "/cohorts/$id", params: { id } }) as const,
   savedMetrics: () => ({ to: "/saved-metrics" }) as const,

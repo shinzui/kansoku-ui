@@ -280,3 +280,23 @@ describe("the fake activity counts", () => {
     )
   })
 })
+
+describe("the fake histories", () => {
+  it("agree with the directory's activity extrema and group events into visits", async () => {
+    const { historyOf, populationOf } = await import("./users")
+    let multiEventSessions = 0
+    for (const user of populationOf(NOW)) {
+      const activity = historyOf(user).filter((row) => row.eventName !== "identify")
+      if (user.firstActivity === null) {
+        expect(activity).toEqual([])
+        continue
+      }
+      expect(Math.min(...activity.map((row) => row.at))).toBe(user.firstActivity)
+      expect(Math.max(...activity.map((row) => row.at))).toBe(user.lastActivity)
+      const sizes = new Map<string, number>()
+      for (const row of activity) sizes.set(row.sessionId, (sizes.get(row.sessionId) ?? 0) + 1)
+      multiEventSessions += [...sizes.values()].filter((size) => size > 1).length
+    }
+    expect(multiEventSessions).toBeGreaterThan(POPULATION_SIZE)
+  })
+})

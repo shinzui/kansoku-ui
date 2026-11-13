@@ -188,23 +188,32 @@ export function historyOf(user: FakeUser): FakeUserEvent[] {
   // A pre-login page view in the signup session, stitched to the user, then identify.
   view(first, pick(PAGES, user.index, "landing"), 0)
   action(user.identifiedAt, "identify", user.traits, 0)
-  const count = 4 + Math.floor(rng(SEED, user.index, "events") * 40)
-  const span = Math.max(last - first - 2 * MINUTE_MS, 0)
-  for (let k = 1; k <= count; k += 1) {
-    const at = first + 2 * MINUTE_MS + Math.floor((span * k) / (count + 1))
-    const kind = rng(SEED, user.index, k, "kind")
-    if (kind < 0.55) view(at, pick(PAGES, user.index, k, "path"), k)
-    else if (kind < 0.9) {
-      action(at, "feature_used", { feature: pick(FEATURES, user.index, k, "feature") }, k)
-      // Some actions come in pairs at the same instant, so paging crosses equal timestamps.
-      if (kind < 0.62)
-        action(at, "feature_used", { feature: pick(FEATURES, user.index, k, "f2") }, k)
-    } else {
-      const plan = typeof user.traits.plan === "string" ? user.traits.plan : "pro"
-      action(at, "payment_completed", { amount: 9 + Math.floor(kind * 90), plan }, k)
+  // Visits: a few sessions spread over the user's activity, each a short run of events.
+  const sessions = 2 + Math.floor(rng(SEED, user.index, "sessions") * 10)
+  const span = Math.max(last - first - 30 * MINUTE_MS, 0)
+  let k = 0
+  for (let visit = 1; visit <= sessions; visit += 1) {
+    const start = first + 2 * MINUTE_MS + Math.floor((span * visit) / (sessions + 1))
+    const length = 1 + Math.floor(rng(SEED, user.index, visit, "length") * 6)
+    for (let step = 0; step < length; step += 1) {
+      k += 1
+      // Within the user's activity, so the history agrees with the directory's extrema.
+      const at = Math.max(first, Math.min(start + step * 3 * MINUTE_MS, last - MINUTE_MS))
+      const kind = rng(SEED, user.index, k, "kind")
+      if (kind < 0.55) view(at, pick(PAGES, user.index, k, "path"), visit)
+      else if (kind < 0.9) {
+        action(at, "feature_used", { feature: pick(FEATURES, user.index, k, "feature") }, visit)
+        // Some actions come in pairs at the same instant, so paging crosses equal timestamps.
+        if (kind < 0.62) {
+          action(at, "feature_used", { feature: pick(FEATURES, user.index, k, "f2") }, visit)
+        }
+      } else {
+        const plan = typeof user.traits.plan === "string" ? user.traits.plan : "pro"
+        action(at, "payment_completed", { amount: 9 + Math.floor(kind * 90), plan }, visit)
+      }
     }
   }
-  if (last > first + MINUTE_MS) view(last, pick(PAGES, user.index, "exit"), count + 1)
+  if (last > first + MINUTE_MS) view(last, pick(PAGES, user.index, "exit"), sessions + 1)
   return finish(user, rows)
 }
 

@@ -78,3 +78,26 @@ export function formatRelativeTime(date: Date | number, now: Date | number = Dat
   if (hours < 24) return `${hours} h ago`
   return `${Math.floor(hours / 24)} d ago`
 }
+
+const INSTANT = new Intl.DateTimeFormat(LOCALE, {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+  timeZone: "UTC",
+})
+
+/** An ISO instant in UTC: `Oct 13, 2026, 03:16 UTC`. */
+export function formatInstant(instant: string | Date): string {
+  const date = typeof instant === "string" ? new Date(instant) : instant
+  if (Number.isNaN(date.getTime())) return "—"
+  return `${INSTANT.format(date)} UTC`
+}
+
+/** An ISO instant's UTC day, with its year: `Oct 13, 2026`. */
+export function formatInstantDay(instant: string): string {
+  const date = new Date(instant)
+  return Number.isNaN(date.getTime()) ? "—" : MONTH_DAY_YEAR.format(date)
+}

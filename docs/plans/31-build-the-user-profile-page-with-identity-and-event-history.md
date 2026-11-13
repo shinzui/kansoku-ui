@@ -11,6 +11,12 @@ provenance:
     model: "claude-opus-5-5"
     harness: "claude-code"
     at: 2026-11-12T23:39:30Z
+  revisions:
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-13T02:23:22Z
+      mode: "implement"
+      note: "M1-M3 implemented: profile route, cards, event history, member links, e2e"
 ---
 
 # Build the user profile page with identity and event history
@@ -38,18 +44,29 @@ The page is reached from the Users directory, from any cohort's member list, and
 ## Progress
 
 
-- [ ] M1: The `/users/$userId` route with header, Traits, Identity and Organisation cards, a not-found state, and an empty region reserved for per-user charts.
-- [ ] M2: The event history with session grouping, event-name and period filters, paging and property display.
-- [ ] M3: Links into the profile from cohort member lists and directory rows, and end-to-end tests in both themes.
+- [x] M1 (2026-11-12): `apps/web/src/routes/_shell/users/$userId.tsx` and `apps/web/src/features/users/profile/profile-page.tsx`: breadcrumb, header with monogram and Copy ID, Traits, Identity and Organisation cards, a 404 not-found state, and the empty `ProfileInsights` slot (`insights.tsx`) between the cards and the history.
+- [x] M2 (2026-11-12): `history.tsx`: newest-first history with session divider rows, an event-name filter (the explorer's `EventPicker` in a popover, up to 20 names), a period select through today, 50-row Relay paging, property popovers, all in the route's search params.
+- [x] M3 (2026-11-12): Cohort member entries link to `links.user`; directory rows link too (EP-30). `apps/web/e2e/users/profile.spec.ts` (9 specs) passes with the rest of the `users` project; light and dark screenshots of `/users/user-001` read without clipping. A probe against the disposable real kansoku showed `user-001`'s stitched pre-login page view, evidence "1 browser cookie, 1 device ID and 1 email hash", `org_acme`, and the slash ID `user-003/eu` round-tripping through the route.
 
 
 ## Surprises & Discoveries
 
 
-(None yet.)
+- TanStack Router round-trips a user ID containing `/` through `$userId` (`/users/user-003%2Feu` renders `user-003/eu` and requests kansoku's `/users/user-003%2Feu`), so no custom encoding was needed; verified against the real kansoku.
+- The first screenshots showed a session divider above every history row: the fake gave each event its own session. `packages/testing/src/fake/users.ts` now builds histories as visits of one to six events, and a unit test checks that every fake history agrees with the directory's first and last activity.
+- Short property text could overflow its cell; it now truncates, with the full text as its title, and longer text opens a popover.
 
 
 ## Decision Log
+
+
+- Decision: The event filter reuses the explorer's `EventPicker` (catalog names, searchable, multiple) inside a popover, rather than a `Combobox`.
+  Rationale: It already lists the catalog with version notes and supports several selections; a multi-select Combobox does not exist in `@kansoku-ui/ui`.
+  Date: 2026-11-12
+
+- Decision: Trait and history times use the app's `en-US` UTC format (`Oct 13, 2026, 03:16 UTC`) via new `formatInstant` and `formatInstantDay` in `apps/web/src/lib/format.ts`.
+  Rationale: Every date on screen is formatted there with one fixed locale so server and browser renders agree.
+  Date: 2026-11-12
 
 
 - Decision: The profile is a route, not a right-hand sheet.
@@ -64,7 +81,7 @@ The page is reached from the Users directory, from any cohort's member list, and
 ## Outcomes & Retrospective
 
 
-(To be filled during and after implementation.)
+Complete on 2026-11-12. Every identified user has a page at `/users/<id>`, reached from the directory, cohort member lists or a link, showing current traits with when and how they were set, how kansoku linked the person (counts only), stitched visitors, organisation, and a filterable, paged history grouped by session; unknown and erased users get a clear not-found state. The `ProfileInsights` slot awaits `docs/plans/32-enrich-the-user-profile-with-per-user-activity-charts.md`, which is blocked on kansoku IR-18. Reading screenshots found two defects that every DOM assertion passed (per-row session dividers from the fake, overflowing property text). No friction met the friction-log threshold.
 
 
 ## Context and Orientation
