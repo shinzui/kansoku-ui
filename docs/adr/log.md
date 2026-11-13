@@ -1,5 +1,11 @@
 # Bundle Update Log
 
+## 2026-11-12
+
+* **Create**: Record ADR-14: saved analyses are a kansoku resource (IR-19) holding a versioned kansoku-ui document, opened as linked analysis tabs
+
+* **Update**: ADR-7: saved trends, funnels and retention analyses are no longer excluded; they are kansoku saved analyses as ADR-14 records, while dashboards stay excluded
+
 ## 2026-11-09
 * **Create**: Record ADR-13: use server-relayed WebSockets for Live activity with bounded state and explicit recovery.
 

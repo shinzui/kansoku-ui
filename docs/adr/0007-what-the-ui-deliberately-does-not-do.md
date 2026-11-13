@@ -5,6 +5,7 @@ description: The UI excludes authentication, persisted dashboards, administrativ
 docId: ADR-7
 status: Accepted
 date: 2026-11-04
+timestamp: "2026-11-12T23:55:00Z"
 generated:
   by: claude-code/claude-opus-5-5
   at: 2026-11-05T05:16:59Z
@@ -40,8 +41,10 @@ These are outside this application:
   console errors are excluded because they come from session replay, which kansoku does not have. Stack traces, issue
   grouping and alerting are excluded because kansoku stores only sanitized error labels; error tracking is another
   product.
-- **Persisted dashboards and a command palette.** Neither was requested. The overview is a fixed composition, and a
-  saved query is a tab's URL.
+- **Persisted dashboards and a command palette.** Neither was requested. The overview is a fixed composition. Saved
+  trends, funnels and retention analyses are kansoku's saved-analysis resource, listed on the Insights page, as
+  [ADR-14](0014-saved-analyses-are-a-kansoku-resource-opened-as-tabs.md) records; any other saved query is a tab's URL.
+  A layout of several charts on one page stays excluded.
 
 A gap found while building becomes a request to the repository that owns it, never a workaround here.
 
