@@ -79,11 +79,13 @@ analysis with current data.
   `bun run check` clean; `retention.json` and `retention.grouped.json` regenerate unchanged and
   `retention.weekly.json` and `retention.monthly.json` are new;
   [ADR-16](../adr/0016-period-cohorts-and-separate-retention-events-are-kansokus-answers.md).
-- [ ] M2: The Retention tab's options panel has First did, Came back and did, Measured in with N
+- [x] M2: The Retention tab's options panel has First did, Came back and did, Measured in with N
   periods, Filters on both events, and an Advanced section. A week or month range starts on the
   period boundary. Tabs and saved documents written before this plan open unchanged. Accepted when
   `apps/web/e2e/analyses/retention.spec.ts` (new and existing cases) and
-  `apps/web/src/features/insights/document.test.ts` pass.
+  `apps/web/src/features/insights/document.test.ts` pass. Done 2026-11-13: the panel lives in
+  `apps/web/src/features/analyses/retention/retention-options.tsx`; the analyses and insights
+  browser projects pass (57), and the codec round-trips a weekly analysis with both events.
 - [ ] M3: The result leads with the summary sentence and three headline numbers. The default view
   is the average curve followed by the cohort table, with period labels (D, W or M), a People
   column, an Average row and hatched immature cells. Accepted when the reduction tests in
@@ -152,6 +154,15 @@ analysis with current data.
   `parameter` field when present, else from the end of the detail ("…: period" or "… accept
   period"), and matches it exactly against IR-20's five names.
   Rationale: substring matching would also match "periodic" or a dimension named `period`.
+  Date: 2026-11-13
+
+- Decision: The options panel is its own module (`retention-options.tsx`), and "Custom offsets…"
+  lives in the Periods select of "Measured in", for days only. The default tab (offsets 1, 7, 14,
+  30) therefore opens on Custom offsets with the editor visible, and the Advanced disclosure holds
+  mode, cohort basis, group by, bots, aggregate and attribution. Mode's labels follow the period
+  ("In that week").
+  Rationale: the offsets editor is how a daily analyst asks today's question; hiding it under
+  Advanced would have moved the most common control out of sight.
   Date: 2026-11-13
 
 

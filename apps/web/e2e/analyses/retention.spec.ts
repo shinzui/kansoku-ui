@@ -1,4 +1,24 @@
+import type { Page } from "@playwright/test"
+
 import { chart, expect, openKind, panel, test } from "./fixtures"
+
+async function openAdvanced(page: Page) {
+  await page.getByTestId("retention-advanced").getByRole("button", { name: "Advanced" }).click()
+}
+
+async function chooseEvent(page: Page, side: string, event: string) {
+  await page.getByTestId(side).getByRole("button", { name: event, exact: true }).click()
+}
+
+async function choosePeriods(page: Page, label: string) {
+  await page
+    .getByTestId("retention-period")
+    .getByRole("button", { name: /Periods/ })
+    .click()
+  const option = page.getByRole("option", { name: label, exact: true })
+  await option.click()
+  await expect(option).toBeHidden()
+}
 
 test.beforeEach(async ({ page }) => {
   await openKind(page, "Retention", "retention-builder")
@@ -75,6 +95,7 @@ test("the server's unclosed window renders verbatim when it arrives anyway", asy
 })
 
 test("organizations reveal attribution", async ({ page }) => {
+  await openAdvanced(page)
   await expect(page.getByRole("button", { name: /Attribution/ })).toHaveCount(0)
   await page
     .getByRole("radiogroup", { name: "Aggregate" })
@@ -137,4 +158,65 @@ test("a grouped trend shows one offset, chosen in the tab", async ({ page }) => 
   await page.getByRole("option", { name: "Day 7" }).click()
   await expect(page).toHaveURL(/trendOffset=7/)
   await expect(panel(page).locator("g.ts-chart__line").first()).toBeVisible()
+})
+
+test.describe("the cohort analysis panel", () => {
+  test("a new tab asks today's daily question with custom offsets", async ({ page }) => {
+    const period = page.getByTestId("retention-period")
+    await expect(period.getByRole("radio", { name: "Days" })).toBeChecked()
+    await expect(period.getByRole("button", { name: /Periods/ })).toContainText("Custom offsets")
+    await expect(page.getByTestId("offsets")).toBeVisible()
+    await expect(
+      page.getByTestId("retention-start").getByRole("button", { name: "Any activity" }),
+    ).toHaveAttribute("aria-pressed", "true")
+    await expect(chart(page)).toBeVisible()
+    await expect(page).not.toHaveURL(/period=/)
+  })
+
+  test("weekly cohorts with a start and a return event reach the query", async ({ page }) => {
+    await chooseEvent(page, "retention-start", "user_registered")
+    await chooseEvent(page, "retention-return", "feature_used")
+    await page.getByTestId("retention-period").getByRole("radio", { name: "Weeks" }).click()
+    await expect(
+      page.getByTestId("retention-period").getByRole("button", { name: /Periods/ }),
+    ).toContainText("7 periods")
+    await choosePeriods(page, "5 periods")
+    await expect(page).toHaveURL(/period=week/)
+    await expect(page).toHaveURL(/days=%5B1%2C2%2C3%2C4%2C5%5D/)
+    await expect(page).toHaveURL(/startEvent=user_registered/)
+    await expect(page).toHaveURL(/returnEvent=feature_used/)
+    await expect(page.getByTestId("offsets")).toHaveCount(0)
+    await expect(chart(page)).toBeVisible()
+    await page.reload()
+    await expect(
+      page.getByTestId("retention-period").getByRole("radio", { name: "Weeks" }),
+    ).toBeChecked()
+    await expect(
+      page.getByTestId("retention-return").getByRole("button", { name: "feature_used" }),
+    ).toHaveAttribute("aria-pressed", "true")
+  })
+
+  test("a weekly range starting midweek says where cohorts start", async ({ page }) => {
+    await page.getByLabel("From").fill("2026-06-03")
+    await page.getByTestId("retention-period").getByRole("radio", { name: "Weeks" }).click()
+    await expect(page.getByTestId("retention-aligned")).toHaveText("Cohorts start Monday 1 Jun.")
+  })
+
+  test("saved cohorts filter both events, never one side", async ({ page }) => {
+    const side = page.getByTestId("retention-start")
+    await side.getByRole("button", { name: /Add filter/ }).click()
+    await side.getByRole("button", { name: /Filter dimension/ }).click()
+    await expect(page.getByRole("option").first()).toBeVisible()
+    await expect(page.getByRole("option", { name: "cohort", exact: true })).toHaveCount(0)
+    await page.keyboard.press("Escape")
+    const both = page
+      .locator("div", { has: page.getByText("Filters on both events", { exact: true }) })
+      .last()
+    await both.getByRole("button", { name: /Add filter/ }).click()
+    await both
+      .getByRole("button", { name: /Filter dimension/ })
+      .last()
+      .click()
+    await expect(page.getByRole("option", { name: "cohort", exact: true })).toBeVisible()
+  })
 })

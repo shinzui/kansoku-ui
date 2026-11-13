@@ -166,6 +166,46 @@ describe("encodeAnalysis and decodeAnalysis", () => {
   })
 })
 
+describe("cohort analysis fields (EP-36)", () => {
+  it("round-trips a weekly retention with start and return events", () => {
+    const weekly = {
+      ...retention,
+      from: "2026-10-12",
+      period: "week",
+      days: [1, 2, 3, 4, 5, 6, 7],
+      offsetsMode: "periods",
+      startEvent: "user_registered",
+      returnEvent: "feature_used",
+      returnFilters: [{ terms: [{ dimension: "prop:plan", op: "eq", value: "pro" }] }],
+    }
+    const range = { from: weekly.from, to: weekly.to }
+    const encoded = envelope(encodeAnalysis({ tabKind: "retention", state: weekly, range }))
+    expect(encoded.document.state).toMatchObject({ period: "week", startEvent: "user_registered" })
+    expect(decodeAnalysis(saved(encoded), today)).toEqual({
+      ok: true,
+      tabKind: "retention",
+      state: weekly,
+      title: "Saved",
+    })
+  })
+
+  it("still opens a version-1 retention saved before the fields existed", () => {
+    const old = {
+      name: "Old",
+      kind: "retention" as const,
+      documentVersion: 1,
+      document: {
+        tab: "retention",
+        range: { preset: "last-30-days" },
+        state: { route: "retention", timeGrain: "day", filters: [], days: [1, 7, 14, 30] },
+      },
+    }
+    const decoded = decodeAnalysis(old, today)
+    expect(decoded.ok && decoded.state).not.toHaveProperty("period")
+    expect(decoded.ok && decoded.state).toMatchObject({ days: [1, 7, 14, 30] })
+  })
+})
+
 describe("suggestRange", () => {
   it("offers the preset the dates are today, else the dates", () => {
     expect(suggestRange(funnel, today)).toEqual({ preset: "last-30-days" })

@@ -75,6 +75,22 @@ describe("previewOf", () => {
     expect(retention.ok && retention.form).toBe("curve")
   })
 
+  it("starts a weekly retention preview on a Monday", () => {
+    const plan = previewOf(
+      saved("retention", {
+        route: "retention",
+        ...range,
+        timeGrain: "day",
+        filters: [],
+        period: "week",
+        days: [1, 2, 3],
+      }),
+      today,
+    )
+    // The last 30 days from 2026-11-12 start on Tuesday 13 Oct; its week starts Monday 12 Oct.
+    expect(plan.ok && plan.query.from.toString()).toBe("2026-10-12")
+  })
+
   it("explains an analysis it cannot read", () => {
     const plan = previewOf(
       {

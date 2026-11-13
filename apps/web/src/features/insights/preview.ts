@@ -1,6 +1,7 @@
 import type { CalendarDate } from "@internationalized/date"
 import {
   acceptsWholeRange,
+  alignRetentionQuery,
   type MetricQuery,
   type MetricResult,
   rangePreset,
@@ -146,7 +147,8 @@ export function previewOf(
   const range = (saved.document as { range?: AnalysisRange }).range
   let query: MetricQuery
   try {
-    query = queryOfState(decoded.state as never)
+    // A weekly or monthly retention starts on its period's first day, as the tab sends it.
+    query = alignRetentionQuery(queryOfState(decoded.state as never))
   } catch {
     return { ok: false, reason: "the analysis cannot be queried" }
   }
