@@ -17,6 +17,11 @@ provenance:
       at: 2026-11-13T00:56:29Z
       mode: "implement"
       note: "M1 implemented: Users section, period, trait filters and breakdowns"
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-13T02:23:22Z
+      mode: "implement"
+      note: "M2-M3 implemented: identified users table, counts tiles, empty states, e2e"
 ---
 
 # Build the Users directory page
@@ -43,18 +48,29 @@ The design is inspired by Dataflare's People screen (`/Users/shinzui/Keikaku/das
 
 
 - [x] M1: The Users section, the `/users` route with period and trait filters in its URL, the active-users tile, and the trait breakdown panels, from shipped `/metrics/users` features only. (2026-11-12. Evidence: `bun run check` clean; `bun run test` 47 files, 753 tests passed; `bun run test:e2e -- --project users --project shell` 48 passed, including the new `apps/web/e2e/users/directory.spec.ts` (rail entry, default period, breakdown click filters the page with pro marked, back restores, chips, period change, malformed link). Light and dark screenshots of `/users?traits=plan:pro` at 1440×1100 read: no clipped text or overflow.)
-- [ ] M2: The identified users table with search, trait and cohort filters, ordering, paging, and row links (requires `docs/plans/29-integrate-kansoku-s-users-resource-through-the-server-boundary.md` complete).
-- [ ] M3: Identified, anonymous and identified-share tiles, empty states, and end-to-end tests over the fake in both themes.
+- [x] M2 (2026-11-12): The identified users table (`apps/web/src/features/users/directory/users-table.tsx`) with debounced search, order, cohort in/not-in, trait-cell filters, 50-row Relay paging and row links to `links.user`; the URL-to-kansoku mapping is `directoryInputOf` in `search.ts`.
+- [x] M3 (2026-11-12): Identified users, Anonymous visitors and Identified share tiles from `userCountsQuery`, captioned "Whole period, before filters" whenever anything narrows the page; empty, no-match (with Clear filters) and unsupported-combination states. Evidence: `bun run check` clean; `bun run test` 50 files, 791 passed, 4 skipped; `playwright test --project saved --project shell --project fake --project users` 101 passed, including 16 directory specs. Light and dark screenshots of `/users?traits=plan:pro` at 1440×2400 read: no clipped text or overflowing table; monograms distinct. A probe against the disposable real kansoku (account `ep29`) showed 3 rows and tiles 3 identified / 3 anonymous for Nov 1–12.
 
 
 ## Surprises & Discoveries
 
 
 - The fake returned `alpha`/`beta`/`gamma` for every `user:` trait except `plan`, so five of the six breakdowns looked meaningless. M1 gave the six governed traits realistic vocabularies in `packages/testing/src/fake/metrics/shared.ts` (`role`: admin, member, viewer; `country`: US, JP, DE, GB; `signup_source`: organic, referral, paid, partner; `initial_plan`: free, trial, pro; `company_size`: 1, 12, 48, 250, 1200; each with "not set"). `docs/plans/29-integrate-kansoku-s-users-resource-through-the-server-boundary.md` should draw its population's traits from these values so the table's trait cells and the breakdowns name the same things.
+- Kansoku's `/users` rejects OR filters ("OR filters are not supported"), while the page ORs several values of one trait. The table sends one `in` term per trait; "Not set" together with values of the same trait has no single-term form, so the table says so (`users-unsupported`) instead of dropping a filter, and the tiles and breakdowns, which use `/metrics/users` and accept OR, still apply it.
+- The first monogram (first two letters) read "US" on every fake row, because every ID starts with `user-`. Numbered IDs now use their last two digits (`user-042` → `42`); other IDs keep their first two letters.
 - The fake's `/metrics/users` answers are seeded per query, so a trait's breakdown need not sum to the Active users tile. That is a property of the fake, not of the page; tests assert that figures change with filters, never that they add up.
 
 
 ## Decision Log
+
+
+- Decision: Several values of one trait go to `/users` as one `in` term; "Not set" mixed with values of that trait is shown as unsupported in the table only.
+  Rationale: kansoku's directory accepts one term per trait and no OR; dropping a filter silently would show users the chips exclude (ADR-9's principle).
+  Date: 2026-11-12
+
+- Decision: The counts tiles are custom cards, not `StatTile`.
+  Rationale: `StatTile` draws a `MetricResult`; the counts are a resource read with no series, and a meter for the share is clearer than a synthetic result.
+  Date: 2026-11-12
 
 
 - Decision: Put Users in the rail after Explore and before Cohorts, with the lucide `UserRound` icon (Cohorts keeps `Users`).
@@ -80,7 +96,7 @@ The design is inspired by Dataflare's People screen (`/Users/shinzui/Keikaku/das
 ## Outcomes & Retrospective
 
 
-M1 (2026-11-12): the Users section exists with a real page fed only by shipped `/metrics/users` features. M2 and M3 wait on `docs/plans/29-integrate-kansoku-s-users-resource-through-the-server-boundary.md`, which waits on kansoku IR-17 (status `accepted`; kansoku plan 67 not yet past its first milestone on 2026-11-12). The `users` Playwright project is registered already; M3 extends it.
+Complete on 2026-11-12. `/users` answers who the identified users are for a period: active users, identified and anonymous counts with the identified share, six trait breakdowns, and a searchable, filterable, orderable table of identified users that opens each profile. Every figure comes from kansoku (`/metrics/users` and the users resource); the counts say plainly when filters do not narrow them. ADR-2 names no section list, so adding Users needed no amendment; [ADR-15](../adr/0015-a-person-view-reads-only-kansokus-users-resource.md) covers what the table may show. Remaining: the parent MasterPlan's release gate against a real kansoku, which waits on EP-32. No friction met the friction-log threshold.
 
 
 ## Context and Orientation

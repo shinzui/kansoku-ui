@@ -1,9 +1,9 @@
 import type { CalendarDate } from "@internationalized/date"
-import type { FilterGroup, FilterTerm } from "@kansoku-ui/api"
+import type { FilterGroup, FilterTerm, UserDirectoryInput } from "@kansoku-ui/api"
 import { MAX_RELAY_PAGE } from "@kansoku-ui/api"
 import { z } from "zod"
 
-import { type ResolvedPeriod, resolvePeriod } from "@/features/reports/search"
+import { type Period, type ResolvedPeriod, resolvePeriod } from "@/features/reports/search"
 
 /**
  * kansoku's governed current person traits, in the order the page shows them. They are current
@@ -191,4 +191,58 @@ export function resolveUsersPeriod(search: UsersSearch, today: CalendarDate): Re
 export function withoutPage(search: UsersSearch): UsersSearch {
   const { first: _first, after: _after, last: _last, before: _before, ...rest } = search
   return rest
+}
+
+/**
+ * kansoku's `/users` accepts one term per trait and no OR, so several values of a trait become one
+ * `in` term. "Not set" together with values of the same trait has no single-term form: the trait
+ * is returned in `unsupported` and the table says so rather than dropping a filter.
+ */
+export function toDirectoryTerms(filters: readonly TraitFilter[]): {
+  terms: FilterTerm[]
+  unsupported: UserTrait[]
+} {
+  const terms: FilterTerm[] = []
+  const unsupported: UserTrait[] = []
+  for (const trait of USER_TRAITS) {
+    const chosen = filters.filter((filter) => filter.trait === trait)
+    if (chosen.length === 0) continue
+    const values = chosen.flatMap((filter) => (filter.value === null ? [] : [filter.value]))
+    const dimension = `user:${trait}`
+    const [only] = values
+    if (values.length === 0) terms.push({ dimension, op: "unset" })
+    else if (values.length < chosen.length) unsupported.push(trait)
+    else if (values.length === 1 && only !== undefined)
+      terms.push({ dimension, op: "eq", value: only })
+    else terms.push({ dimension, op: "in", value: values })
+  }
+  return { terms, unsupported }
+}
+
+export const DIRECTORY_PAGE_SIZE = 50
+
+/** The directory's selection for kansoku: users active in the period, under every page filter. */
+export function directoryInputOf(
+  search: UsersSearch,
+  period: Period,
+  traits: readonly TraitFilter[],
+): { input: UserDirectoryInput; unsupported: UserTrait[] } {
+  const { terms, unsupported } = toDirectoryTerms(traits)
+  const q = search.q?.trim()
+  const input: UserDirectoryInput = {
+    from: period.from.toString(),
+    to: period.to.toString(),
+    order: search.order ?? "last_seen",
+    ...(q ? { search: q } : {}),
+    ...(terms.length > 0 ? { traits: terms } : {}),
+    ...(search.cohort
+      ? { cohort: { id: search.cohort, op: search.cohortOp === "not_in" ? "neq" : "eq" } }
+      : {}),
+  }
+  return { input, unsupported }
+}
+
+/** Whether anything narrows the directory beyond its period. */
+export function hasDirectoryFilters(search: UsersSearch, traits: readonly TraitFilter[]): boolean {
+  return traits.length > 0 || Boolean(search.q?.trim()) || Boolean(search.cohort)
 }

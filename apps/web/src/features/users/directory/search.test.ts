@@ -2,10 +2,13 @@ import { parseDate } from "@internationalized/date"
 import { describe, expect, it } from "vitest"
 
 import {
+  directoryInputOf,
   formatTraits,
+  hasDirectoryFilters,
   MAX_TRAIT_FILTERS,
   parseTraits,
   resolveUsersPeriod,
+  toDirectoryTerms,
   toFilterGroups,
   toggleTrait,
   traitFilterLabel,
@@ -122,5 +125,53 @@ describe("labels and paging", () => {
 
   it("drops the page when the selection changes", () => {
     expect(withoutPage({ q: "x", first: 50, after: "c" })).toEqual({ q: "x" })
+  })
+})
+
+describe("directoryInputOf", () => {
+  const period = { from: parseDate("2026-10-13"), to: parseDate("2026-11-12") }
+
+  it("maps the URL onto kansoku's /users selection", () => {
+    const search = usersSearchSchema.parse({
+      q: " acme ",
+      order: "first_seen",
+      cohort: "c-1",
+      cohortOp: "not_in",
+    })
+    const traits = parseTraits("plan:pro,plan:free,country:JP,role")
+    const { input, unsupported } = directoryInputOf(search, period, traits)
+    expect(unsupported).toEqual([])
+    expect(input).toEqual({
+      from: "2026-10-13",
+      to: "2026-11-12",
+      order: "first_seen",
+      search: "acme",
+      traits: [
+        { dimension: "user:plan", op: "in", value: ["pro", "free"] },
+        { dimension: "user:role", op: "unset" },
+        { dimension: "user:country", op: "eq", value: "JP" },
+      ],
+      cohort: { id: "c-1", op: "neq" },
+    })
+  })
+
+  it("defaults to most recently active and includes cohort members with eq", () => {
+    const { input } = directoryInputOf(usersSearchSchema.parse({ cohort: "c-2" }), period, [])
+    expect(input.order).toBe("last_seen")
+    expect(input.cohort).toEqual({ id: "c-2", op: "eq" })
+    expect(input.traits).toBeUndefined()
+  })
+
+  it("reports a trait whose values cannot be one kansoku term", () => {
+    const { terms, unsupported } = toDirectoryTerms(parseTraits("plan,plan:pro,company_size:12"))
+    expect(unsupported).toEqual(["plan"])
+    expect(terms).toEqual([{ dimension: "user:company_size", op: "eq", value: 12 }])
+  })
+
+  it("knows when anything beyond the period narrows the directory", () => {
+    expect(hasDirectoryFilters(usersSearchSchema.parse({}), [])).toBe(false)
+    expect(hasDirectoryFilters(usersSearchSchema.parse({ q: "  " }), [])).toBe(false)
+    expect(hasDirectoryFilters(usersSearchSchema.parse({ q: "a" }), [])).toBe(true)
+    expect(hasDirectoryFilters(usersSearchSchema.parse({}), parseTraits("plan:pro"))).toBe(true)
   })
 })

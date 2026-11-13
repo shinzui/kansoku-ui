@@ -11,19 +11,21 @@ import { Button } from "@kansoku-ui/ui/components/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@kansoku-ui/ui/components/card"
 import { Skeleton } from "@kansoku-ui/ui/components/skeleton"
 import { useQuery } from "@tanstack/react-query"
-import { useNavigate, useRouter } from "@tanstack/react-router"
+import { useRouter } from "@tanstack/react-router"
 import { XIcon } from "lucide-react"
 import { useCallback, useMemo } from "react"
 
 import { type SelectOption, SimpleSelect } from "@/features/explore/simple-select"
 import type { Period, ResolvedPeriod } from "@/features/reports/search"
 import { useConnection } from "@/lib/connection"
-import { formatDateRange } from "@/lib/format"
+import { formatDateRange, formatNumber, formatPercent } from "@/lib/format"
 import { links } from "@/lib/links"
-import { metricQuery } from "@/lib/queries"
+import { metricQuery, userCountsQuery } from "@/lib/queries"
 
+import { useUsersNavigate } from "./navigate"
 import {
   formatTraits,
+  hasDirectoryFilters,
   NUMERIC_TRAITS,
   parseTraits,
   resolveUsersPeriod,
@@ -40,6 +42,7 @@ import {
   type UserTrait,
   withoutPage,
 } from "./search"
+import { UsersTable } from "./users-table"
 
 const PRESETS: ReadonlySet<RangePresetId> = new Set([
   "last-7-days",
@@ -49,13 +52,6 @@ const PRESETS: ReadonlySet<RangePresetId> = new Set([
   "last-month",
 ])
 const CUSTOM = "custom"
-
-/** Changes the page's search and keeps everything else in it. */
-function useUsersNavigate() {
-  const navigate = useNavigate()
-  return (update: (search: UsersSearch) => UsersSearch) =>
-    void navigate({ to: ".", search: (previous: UsersSearch) => update(previous) } as never)
-}
 
 /** Active users over the whole period, under `filters`: one exact answer, never a sum of days. */
 function activeUsersQuery(period: Period, traits: readonly TraitFilter[], except?: UserTrait) {
@@ -206,6 +202,110 @@ function ActiveUsersTile({
   )
 }
 
+function CountTile({
+  testId,
+  title,
+  value,
+  caption,
+  children,
+}: {
+  testId: string
+  title: string
+  value: string
+  caption: string
+  children?: React.ReactNode
+}) {
+  return (
+    <Card size="sm" data-testid={testId} className="min-w-0">
+      <CardContent className="flex flex-col gap-1">
+        <span className="text-xs text-muted-foreground">{title}</span>
+        <span className="text-2xl font-semibold" data-testid="count-value">
+          {value}
+        </span>
+        {children}
+        <span className="text-xs text-muted-foreground" data-testid="count-caption">
+          {caption}
+        </span>
+      </CardContent>
+    </Card>
+  )
+}
+
+/**
+ * kansoku's exact identified and anonymous-only subjects for the period (`/users/activity-counts`).
+ * They take no filters, since anonymous visitors have no traits, so with filters on they say they
+ * are for the whole period rather than mixing filtered and unfiltered figures (ADR-9's principle).
+ */
+function IdentityTiles({ period, filtered }: { period: Period; filtered: boolean }) {
+  const { active } = useConnection()
+  const range = useMemo(
+    () => ({ from: period.from.toString(), to: period.to.toString() }),
+    [period],
+  )
+  const counts = useQuery(userCountsQuery(active.id, range))
+  if (counts.error) {
+    return (
+      <Card
+        size="sm"
+        className="min-w-0 sm:col-span-2 lg:col-span-3"
+        data-testid="tile-counts-error"
+      >
+        <CardContent>
+          <ErrorState error={counts.error} />
+        </CardContent>
+      </Card>
+    )
+  }
+  if (!counts.data) {
+    return (
+      <>
+        <Skeleton className="h-24 w-full" />
+        <Skeleton className="h-24 w-full" />
+        <Skeleton className="h-24 w-full" />
+      </>
+    )
+  }
+  const { identified, anonymous } = counts.data
+  const total = identified + anonymous
+  const share = total > 0 ? identified / total : null
+  const scope = filtered ? "Whole period, before filters" : null
+  return (
+    <>
+      <CountTile
+        testId="tile-identified"
+        title="Identified users"
+        value={formatNumber(identified)}
+        caption={scope ?? "Signed in at least once"}
+      />
+      <CountTile
+        testId="tile-anonymous"
+        title="Anonymous visitors"
+        value={formatNumber(anonymous)}
+        caption={scope ?? "Never identified"}
+      />
+      <CountTile
+        testId="tile-identified-share"
+        title="Identified share"
+        value={share === null ? "—" : formatPercent(share)}
+        caption={scope ?? "Of everyone active, from kansoku's activity counts"}
+      >
+        {share === null ? null : (
+          <div
+            role="meter"
+            aria-label="Identified share"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(share * 100)}
+            className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
+          >
+            <div className="h-full rounded-full bg-primary" style={{ width: `${share * 100}%` }} />
+          </div>
+        )}
+      </CountTile>
+    </>
+  )
+}
+
 const compareNumeric = (left: string | null, right: string | null) => {
   if (left === null || right === null) return left === right ? 0 : left === null ? 1 : -1
   return Number(left) - Number(right)
@@ -333,6 +433,7 @@ export function UsersPage({ today, search }: { today: CalendarDate; search: User
         className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
       >
         <ActiveUsersTile period={period} traits={traits} />
+        <IdentityTiles period={period.current} filtered={hasDirectoryFilters(search, traits)} />
       </section>
       <section
         aria-labelledby="traits-heading"
@@ -360,6 +461,7 @@ export function UsersPage({ today, search }: { today: CalendarDate; search: User
           ))}
         </div>
       </section>
+      <UsersTable search={search} period={period.current} traits={traits} />
     </div>
   )
 }
