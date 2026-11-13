@@ -878,6 +878,122 @@ test("a Users profile's history filters by site, paging exactly the summary's to
   }
 })
 
+/**
+ * EP-38 M3 (IR-2 AC-4): two sites in one source service. `s-cross` starts on site A and moves to
+ * site B; `s-b` stays on B. Its person, active on both sites, is a visitor on both rows.
+ */
+const SITE_A = "a.gate.example"
+const SITE_B = "b.gate.example"
+const SITES_PREFIX = "kansoku-ui-gate-ep38"
+const SITES_EVENTS = [
+  ["s-cross", "p-both", `https://${SITE_A}/start`, "01:00"],
+  ["s-cross", "p-both", `https://${SITE_B}/guide`, "01:05"],
+  ["s-b", "p-b", `https://${SITE_B}/pricing`, "02:00"],
+] as const
+
+/** Per-host values of an answer grouped by host, for the gate's two sites. */
+const byHost = (answer: Answer) =>
+  Object.fromEntries(
+    [SITE_A, SITE_B].map((host) => [
+      host,
+      answer.points
+        .filter((point) => point.group.host === host)
+        .reduce((sum, point) => sum + point.value, 0),
+    ]),
+  )
+
+test("Sites count a visit under its first page's site and a page view under its own", async ({
+  page,
+  request,
+}) => {
+  const day = dayText(TODAY - DAY_MS)
+  const batch = SITES_EVENTS.map(([session, person, url, time], at) => ({
+    eventId: `${SITES_PREFIX}-${session}-${at}`,
+    occurredAt: `${day}T${time}:00Z`,
+    receivedAt: "1900-01-01T00:00:00Z",
+    context: {},
+    source: "web",
+    sourceService: SITES_PREFIX,
+    userId: `${SITES_PREFIX}-${person}`,
+    sessionId: `${SITES_PREFIX}-${session}`,
+    eventName: "page_view",
+    url,
+    properties: { url },
+  }))
+  const sent = await request.post(`${KANSOKU}/v1/batch`, { headers: API_HEADERS, data: batch })
+  expect(sent.status()).toBe(202)
+  expect(((await sent.json()) as { rejected: unknown[] }).rejected).toEqual([])
+
+  const range = `from=${RANGE_FROM}&to=${RANGE_TO}&timeGrain=none&groupBy=host`
+  await expect
+    .poll(async () => byHost(await metric(request, `/metrics/page-views?${range}`)), {
+      timeout: 30_000,
+    })
+    .toEqual({ [SITE_A]: 1, [SITE_B]: 2 })
+  // Kansoku's own answers: a session under its first page's host, a page view under its own.
+  const sessions = byHost(await metric(request, `/metrics/sessions?${range}`))
+  const visitors = byHost(
+    await metric(request, `/metrics/custom?${range}&events=page_view&aggregation=unique_count`),
+  )
+  report("sites: kansoku", { sessions, visitors })
+  expect(sessions).toEqual({ [SITE_A]: 1, [SITE_B]: 1 })
+  expect(visitors).toEqual({ [SITE_A]: 1, [SITE_B]: 2 })
+  // The UI's choice: `host` keeps B's page view in s-cross on B; `session:host` would move it to A.
+  const onB = (dimension: string) =>
+    metric(
+      request,
+      `/metrics/page-views?from=${RANGE_FROM}&to=${RANGE_TO}&timeGrain=none&filter=${encodeURIComponent(`${dimension}:eq:${SITE_B}`)}`,
+    ).then(sumOf)
+  const [ownHost, firstHost] = [await onB("host"), await onB("session:host")]
+  report("sites: page views on B", { host: ownHost, "session:host": firstHost })
+  expect(ownHost).toBe(2)
+  expect(firstHost).toBe(1)
+
+  await go(page, `/reports?from=${RANGE_FROM}&to=${RANGE_TO}`)
+  const panel = page.getByTestId("breakdown-sites")
+  const cells = async (host: string) => {
+    const row = panel.getByTestId("ranked-row").filter({ hasText: host })
+    await expect(row).toHaveCount(1)
+    const texts = await row.locator("td, th").allInnerTexts()
+    const [visitorCount, sessionCount, viewCount] = texts.slice(1).map((text) => text.trim())
+    return { visitors: visitorCount, sessions: sessionCount, pageViews: viewCount }
+  }
+  const rows = { [SITE_A]: await cells(SITE_A), [SITE_B]: await cells(SITE_B) }
+  report("sites: panel", rows)
+  expect(rows).toEqual({
+    [SITE_A]: { visitors: "1", sessions: "1", pageViews: "1" },
+    [SITE_B]: { visitors: "2", sessions: "1", pageViews: "2" },
+  })
+
+  // The chip: B's tiles are kansoku's host-filtered answers, and none is blocked.
+  const chip = encodeURIComponent(JSON.stringify([{ dimension: "host", value: SITE_B }]))
+  await go(page, `/reports?from=${RANGE_FROM}&to=${RANGE_TO}&filter=${chip}`)
+  await expect(page.getByTestId("report-filter-chip")).toHaveText(`Site: ${SITE_B}`)
+  await expect(page.getByTestId("site-filter-note")).toBeVisible()
+  const tile = (id: string) => page.getByTestId(`report-tile-${id}`).getByTestId("stat-value")
+  await expect(tile("page-views")).toHaveText("2")
+  await expect(tile("sessions")).toHaveText("1")
+  await expect(tile("visitors")).toHaveText("2")
+  await expect(page.getByText(/^Not available with a/)).toHaveCount(0)
+  // Pages lists B's own pages, including the one s-cross reached from A, and not A's page.
+  const pages = page.getByTestId("breakdown-pages").getByTestId("ranked-row")
+  await expect(pages.filter({ hasText: "/guide" })).toHaveCount(1)
+  await expect(pages.filter({ hasText: "/pricing" })).toHaveCount(1)
+  await expect(pages.filter({ hasText: "/start" })).toHaveCount(0)
+
+  if (process.env.SHOTS) {
+    for (const theme of ["light", "dark"] as const) {
+      await page.context().addCookies([{ name: "kansoku-ui.theme", value: theme, url: page.url() }])
+      await page.setViewportSize({ width: 1440, height: 1400 })
+      await go(page, `/reports?from=${RANGE_FROM}&to=${RANGE_TO}&filter=${chip}`)
+      await expect(tile("page-views")).toHaveText("2")
+      await expect(pages.filter({ hasText: "/guide" })).toHaveCount(1)
+      await page.waitForLoadState("networkidle")
+      await page.screenshot({ path: `${process.env.SHOTS}/reports-sites-${theme}.png` })
+    }
+  }
+})
+
 test("no request or response carries the real token", async ({ page }) => {
   expect(TOKEN).toBeTruthy()
   const seen: string[] = []

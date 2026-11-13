@@ -3,7 +3,16 @@ type: Improvement Request
 title: Filter and break down Reports by host
 description: Let a reader of an account that serves several sites see Reports for one site and compare sites, by adding host as a report filter and a Web breakdown with defined session attribution.
 requestId: IR-2
-status: proposed
+status: completed
+completedAt: "2026-11-13T16:15:00Z"
+resolution: >-
+  AC-1 through AC-5 delivered by plan 38: host is a report filter of a new site kind, labelled
+  Site, that every Web, Marketing and Health figure honours, sent as host (never session:host);
+  the Web tab's Sites panel ranks hosts by visitors, sessions and page views with a No site row
+  and non-additive copy. The fake Playwright spec checks every request under the chip, and a
+  real kansoku confirmed first-page session attribution and own-host page views for a visit
+  that crosses two sites.
+targetPlan: docs/plans/38-filter-and-break-down-reports-by-site.md
 origin: mori://tan/tan-ng-labs
 generated:
   by: process:claude-code
@@ -38,6 +47,9 @@ acceptanceCriteria:
 ---
 
 # Filter and break down Reports by host
+
+**Implementation plan:** [ExecPlan 38: Filter and break down Reports by site](../plans/38-filter-and-break-down-reports-by-site.md).
+Completed by Plan 38 on 2026-11-13; see `resolution`.
 
 ## Problem
 

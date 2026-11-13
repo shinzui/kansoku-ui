@@ -15,6 +15,11 @@ provenance:
       at: 2026-11-13T15:49:29Z
       mode: "implement"
       note: "Milestones implemented"
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-13T16:10:13Z
+      mode: "implement"
+      note: "Milestone 3 verified against a real kansoku; plan completed"
 ---
 
 # Filter and break down Reports by site
@@ -72,9 +77,22 @@ press "Filter all reports", and watch every tile, chart and table change while t
   drops `host` from URL and requests); reports, fake and request-log specs 87 of 88 pass, the
   one failure (`health-partial.spec.ts` custom dates) passes alone with and without this change;
   `bun run test` 895 passed; `bun run check` passes. Light and dark screenshots read.
-- [ ] Milestone 3: checked against a real kansoku with two hosts and one session that spans
-  both: session figures count it under its first host only, page views each under its own
-  host (IR-2 AC-4).
+- [x] Milestone 3 (2026-11-13): checked against a real kansoku (gate clone at kansoku 7ff3401,
+  fresh account `ep38`) with two hosts and one session that spans both (IR-2 AC-4). The step
+  "Sites count a visit under its first page's site and a page view under its own" in
+  `apps/web/e2e/real/session.spec.ts` passes against the production build:
+
+  ```text
+  sites: kansoku: {"sessions":{"a.gate.example":1,"b.gate.example":1},"visitors":{"a.gate.example":1,"b.gate.example":2}}
+  sites: page views on B: {"host":2,"session:host":1}
+  sites: panel: {"a.gate.example":{"visitors":"1","sessions":"1","pageViews":"1"},"b.gate.example":{"visitors":"2","sessions":"1","pageViews":"2"}}
+  ```
+
+  `s-cross` counts as a session only under A, and its page view on B counts under B. Under the chip
+  `Site: b.gate.example`, the tiles read Visitors 2, Page views 2 and Sessions 1, the note
+  shows, nothing is "Not available", and Pages lists `/guide` and `/pricing` but not A's
+  `/start`. `session:host` would have counted one page view on B, not two. Light and dark
+  screenshots read.
 
 
 ## Surprises & Discoveries
@@ -128,7 +146,23 @@ press "Filter all reports", and watch every tile, chart and table change while t
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+Completed 2026-11-13. IR-2's five acceptance criteria are met: host is a report filter labelled
+**Site** that every figure on the Web, Marketing and Health tabs honours. The Web tab ranks sites
+by visitors, sessions and page views. A real kansoku confirms the attribution the copy states: a
+visit counts under the site of its first page, and a page view under its own site. IR-2 is
+marked completed in `docs/improvement-requests/`.
+
+The one design risk was whether a host filter on event routes should be `host` or
+`session:host`. The real gate settles it: with `session:host`, a site's page views would include
+pages on other sites and drop its own pages reached from elsewhere. ADR-9 records the `site`
+kind; no further ADR change is needed.
+
+Seen at the gate, outside this plan: kansoku's custom route returns only days that have data. On
+an account with a single day of visitors, the Visitors chart therefore draws one point and no
+visible line, with or without a site filter. That is a charting follow-up (draw a lone point as
+a dot), not a site-filter defect.
+
+No friction was recorded under this plan.
 
 
 ## Context and Orientation
