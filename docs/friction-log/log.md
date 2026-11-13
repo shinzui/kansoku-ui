@@ -2,6 +2,12 @@
 
 ## 2026-11-13
 
+* **Update**: FRIC-12 accepted: Accepted: pkill semantics will not change; the safe procedure is recorded and was followed for the real session's teardown.
+
+
+* **Addition**: FRIC-12 records detour environment friction with https://man.freebsd.org/cgi/man.cgi?query=pkill: BSD pkill reads a flag after the pattern as another pattern
+
+
 * **Addition**: FRIC-11 records detour tooling friction with mori://shinzui/kansoku-ui: The real session's seed is not committed, so a fresh account cannot pass the full spec
 
 

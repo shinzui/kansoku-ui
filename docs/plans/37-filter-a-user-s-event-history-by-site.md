@@ -67,9 +67,15 @@ watch the rows, the summary and the URL change.
   tests and all 40 Users e2e tests pass; `bun run test` (889 tests) and `bun run check` pass;
   the light and dark screenshots of the open control were read: opaque popover, selected site
   with a filled check on a highlighted row, hosts unclipped beside right-aligned counts.
-- [ ] Milestone 3: checked against a real kansoku that has kansoku plan 71 Milestone 2; the
+- [x] Milestone 3 (2026-11-13): checked against a real kansoku that has kansoku plan 71 Milestone 2; the
   wire schema matches kansoku's `docs/api/openapi.json`; the real session's Users step filters
-  by site; ADR-15 updated.
+  by site; ADR-15 updated. Evidence: kansoku `47c6298` from the gate clone on ports
+  18080/18081; `bun run test:e2e:real -g "Users"` on the `ep29` account passed 3 of 3, the new
+  step reporting sites `app.gate.example` (3) and `docs.gate.example` (1) plus 1 event without a
+  site, "Showing 3 of 3 retained events, filtered by 1 site", and exactly those three events
+  walked one row per page; the existing profile step now reads "Showing 8 of 8 retained events"
+  from the real site list. Both themes' screenshots were read. `okf validate docs/adr --strict`
+  passes.
 
 
 ## Surprises & Discoveries
@@ -146,7 +152,28 @@ watch the rows, the summary and the URL change.
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+Delivered on 2026-11-13 in three commits. The Event history card has a "Site" control that
+lists the user's sites from kansoku's `/users/{id}/hosts` with counts and last-seen times, notes
+the events without a site, and filters the history through kansoku's `host` term; the selection
+is the `sites` search parameter. The summary's total is now exact in every case, filtered or
+not, because it is the site list's sum rather than the profile's retained count. A kansoku
+without the site list keeps a working, unfiltered history with the control disabled and a
+reason.
+
+Kansoku delivered its half before this plan started, so the fake was written against kansoku's
+code rather than its plan, and the real service answered every probe with the fake's codes and
+messages; nothing in the wire schema changed at Milestone 3. The real-session step seeds its own
+user through `/v1/batch` (kansoku requires `receivedAt` and `context` on every event) and waits
+for the profile as well as the site list, which became readable a moment earlier.
+
+Friction: FRIC-12 (BSD `pkill` reading a flag after the pattern as another pattern, which
+signalled every Rex shell, Chrome and local services while stopping the fake) was triaged
+`accepted`: the platform will not change, and stopping servers by recorded PID or listening
+port is now the recorded procedure, followed for this plan's teardown.
+
+Left out by design: a Site column and a per-site chart on the profile. One cosmetic note for a
+later pass: near the bottom of a short viewport, React Aria places the open popover over its
+trigger, as it does for the Events popover.
 
 
 ## Context and Orientation
@@ -586,3 +613,8 @@ Interfaces this plan introduces, which later work may depend on:
 
 Libraries: zod for schemas, TanStack Query and Router for data and URL state, React Aria
 Components (through `@kansoku-ui/ui`) for the popover and list. No new dependency is needed.
+
+
+Revision note (2026-11-13): Milestone 1's fake follows kansoku's committed validation messages
+rather than this plan's prose (see Surprises & Discoveries), and Milestone 3's real-session
+step seeds its own user, since kansoku plan 71 had already landed.

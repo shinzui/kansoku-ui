@@ -2,6 +2,9 @@
 
 ## 2026-11-13
 
+* **Update**: ADR-15: add /users/{id}/hosts and users.hosts, filter a history only by kansoku's event_name and host terms, and take its total from the site list's sum
+
+
 * **Update**: ADR-16: record the delivered IR-20 (kansoku ad1b6a0): per-period default offsets, invalid_retention_filter and invalid_retention_event, the shared filter budget, and labelling a result by the period of the query it answers
 
 

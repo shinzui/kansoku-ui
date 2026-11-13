@@ -760,6 +760,124 @@ test("a saved analysis round-trips through kansoku's analyses resource", async (
   expect((await request.get(`${KANSOKU}/analyses/${id}`, { headers })).status()).toBe(404)
 })
 
+/** One identified user with page views on two sites and a server event without a URL. */
+const SITE_USER = "kansoku-ui-gate-sites"
+const SITE_EVENTS = [
+  ["app-1", "https://app.gate.example/start", 3],
+  ["app-2", "https://app.gate.example/settings", 3],
+  ["app-3", "https://app.gate.example/billing", 2],
+  ["docs-1", "https://docs.gate.example/guide", 2],
+  ["server-1", null, 1],
+] as const
+
+test("a Users profile's history filters by site, paging exactly the summary's total", async ({
+  page,
+  request,
+}) => {
+  const day = dayText(TODAY - DAY_MS)
+  const batch = SITE_EVENTS.map(([key, url, hour]) => ({
+    eventId: `${SITE_USER}-${key}`,
+    occurredAt: `${day}T0${hour}:00:00Z`,
+    // Kansoku requires these keys and sets the receipt time itself.
+    receivedAt: "1900-01-01T00:00:00Z",
+    context: {},
+    source: url ? "web" : "service",
+    sourceService: "kansoku-ui-gate",
+    userId: SITE_USER,
+    sessionId: `${SITE_USER}-${url ? "web" : "server"}`,
+    ...(url
+      ? { eventName: "page_view", url, properties: { url } }
+      : { eventName: "user_registered", properties: { userId: SITE_USER } }),
+  }))
+  const sent = await request.post(`${KANSOKU}/v1/batch`, { headers: API_HEADERS, data: batch })
+  expect(sent.status()).toBe(202)
+  expect(((await sent.json()) as { rejected: unknown[] }).rejected).toEqual([])
+  // Ingested events become readable a few seconds after the 202.
+  const hostsPath = `${KANSOKU}/users/${SITE_USER}/hosts`
+  await expect
+    .poll(
+      async () => {
+        const answer = await request.get(hostsPath, { headers: API_HEADERS })
+        if (!answer.ok()) return answer.status()
+        const { hosts } = (await answer.json()) as { hosts: { eventCount: number }[] }
+        return hosts.reduce((sum, entry) => sum + entry.eventCount, 0)
+      },
+      { timeout: 30_000 },
+    )
+    .toBeGreaterThanOrEqual(SITE_EVENTS.length)
+  // The profile can become readable a moment after the history it is resolved from.
+  await expect
+    .poll(
+      async () =>
+        (await request.get(`${KANSOKU}/users/${SITE_USER}`, { headers: API_HEADERS })).status(),
+      { timeout: 30_000 },
+    )
+    .toBe(200)
+
+  // A first page of one row, so walking the history crosses a page boundary under the filter.
+  await go(page, `/users/${SITE_USER}?first=1`)
+  const control = page.getByTestId("history-sites-filter")
+  await expect(control).toHaveText("Site: All sites")
+  await control.click()
+  const list = page.getByTestId("history-sites")
+  await expect(list.getByTestId("history-site").first()).toBeVisible()
+  const sites = await list
+    .getByTestId("history-site")
+    .evaluateAll((rows) =>
+      rows.map((row) => ({ host: row.dataset.host ?? "", count: Number(row.dataset.count) })),
+    )
+  const unsited = Number(await list.getByTestId("history-sites-unsited").getAttribute("data-count"))
+  report("profile sites", { sites, unsited })
+  expect(sites).toEqual([
+    { host: "app.gate.example", count: 3 },
+    { host: "docs.gate.example", count: 1 },
+  ])
+  expect(unsited).toBe(1)
+  await expect(page.getByTestId("history-summary")).toContainText("of 5 retained events")
+
+  await list.locator('[data-host="app.gate.example"]').click()
+  await expect(page).toHaveURL(/sites=app\.gate\.example/)
+  await page.keyboard.press("Escape")
+  const summary = page.getByTestId("history-summary")
+  await expect(summary).toHaveText(/^Showing \d+ of 3 retained events, filtered by 1 site$/)
+  report("profile site summary", await summary.innerText())
+  // The filter restarted the history at a full page; make the first page small again, then walk.
+  await go(page, `/users/${SITE_USER}?sites=app.gate.example&first=1`)
+  const rows = page.getByTestId("history-row")
+  const next = page.getByTestId("card-history").getByRole("button", { name: "Next" })
+  await expect(rows.first()).toBeVisible()
+  const seen = new Set<string>()
+  for (;;) {
+    for (const id of await rows.evaluateAll((all) => all.map((row) => row.dataset.eventId ?? ""))) {
+      seen.add(id)
+    }
+    if (!(await next.isEnabled())) break
+    const top = await rows.first().getAttribute("data-event-id")
+    await next.click()
+    await expect.poll(() => rows.first().getAttribute("data-event-id")).not.toBe(top)
+  }
+  const total = Number(/of (\d+) retained/.exec(await summary.innerText())?.[1])
+  expect(seen.size).toBe(total)
+  expect([...seen].toSorted()).toEqual(
+    ["app-1", "app-2", "app-3"].map((key) => `${SITE_USER}-${key}`),
+  )
+
+  if (process.env.SHOTS) {
+    for (const theme of ["light", "dark"] as const) {
+      await page.context().addCookies([{ name: "kansoku-ui.theme", value: theme, url: page.url() }])
+      await page.setViewportSize({ width: 1280, height: 1000 })
+      await go(page, `/users/${SITE_USER}?sites=app.gate.example`)
+      await page.getByTestId("history-sites-filter").click()
+      await expect(page.getByTestId("history-site").first()).toBeVisible()
+      await expect(page.locator("[data-entering]")).toHaveCount(0)
+      await page.screenshot({
+        path: `${process.env.SHOTS}/users-site-filter-${theme}.png`,
+        animations: "disabled",
+      })
+    }
+  }
+})
+
 test("no request or response carries the real token", async ({ page }) => {
   expect(TOKEN).toBeTruthy()
   const seen: string[] = []
