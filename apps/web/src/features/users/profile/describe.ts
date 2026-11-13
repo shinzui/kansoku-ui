@@ -1,4 +1,12 @@
-import type { EvidenceKind, UserProfile } from "@kansoku-ui/api"
+import {
+  type EvidenceKind,
+  KansokuError,
+  MAX_USER_HOSTS,
+  type UserHost,
+  type UserProfile,
+} from "@kansoku-ui/api"
+
+import { formatNumber } from "@/lib/format"
 
 const EVIDENCE_WORDS: Record<EvidenceKind, [singular: string, plural: string]> = {
   cookie: ["browser cookie", "browser cookies"],
@@ -46,4 +54,67 @@ export function describeProperties(properties: Record<string, unknown>): string 
   return Object.entries(properties)
     .map(([key, value]) => `${key}: ${String(value)}`)
     .join(", ")
+}
+
+const counted = (count: number, one: string, many: string) =>
+  `${formatNumber(count, { compact: false })} ${count === 1 ? one : many}`
+
+/** The site list's total for a selection: the selected sites' counts, or every entry's. */
+export function historyTotal(hosts: readonly UserHost[], sites: readonly string[]): number {
+  const selected =
+    sites.length === 0 ? hosts : hosts.filter((entry) => sites.includes(entry.host ?? ""))
+  return selected.reduce((sum, entry) => sum + entry.eventCount, 0)
+}
+
+/**
+ * The history's summary line. With the site list's exact `total`: "Showing 50 of 312 retained
+ * events, filtered by 2 events and 1 site, last 7 days". Without it (the site list is unavailable),
+ * the page count alone when filtered, or the profile's retained count when not.
+ */
+export function describeHistorySummary({
+  shown,
+  total,
+  retained,
+  events,
+  sites,
+  period,
+}: {
+  shown: number
+  /** The site list's sum, or null when the site list is not available. */
+  total: number | null
+  /** The profile's retained event count, the fallback total for an unfiltered history. */
+  retained: number
+  events: number
+  sites: number
+  /** The period's label, or undefined for all history. */
+  period: string | undefined
+}): string {
+  const parts = [
+    ...(events > 0 ? [counted(events, "event", "events")] : []),
+    ...(sites > 0 ? [counted(sites, "site", "sites")] : []),
+  ]
+  const tail = `${parts.length > 0 ? `, filtered by ${parts.join(" and ")}` : ""}${period ? `, ${period.toLowerCase()}` : ""}`
+  if (total !== null) {
+    return `Showing ${formatNumber(shown, { compact: false })} of ${formatNumber(total, { compact: false })} retained events${tail}`
+  }
+  if (tail.length > 0) return `${counted(shown, "event", "events")} on this page${tail}`
+  return `Showing ${formatNumber(shown, { compact: false })} of ${formatNumber(retained, { compact: false })} retained events`
+}
+
+/** Why the site control is disabled, from the site list's failure. */
+export function siteListUnavailableReason(error: Error): string {
+  if (error instanceof KansokuError) {
+    if (error.status === 404 && error.code !== "user_not_found") {
+      return "Filtering by site needs a newer kansoku"
+    }
+    if (error.code === "user_hosts_too_large") {
+      return `This user has events on more than ${formatNumber(MAX_USER_HOSTS, { compact: false })} sites`
+    }
+  }
+  return error.message
+}
+
+/** Does this failure mean kansoku has no site list, so it cannot filter a history by site either? */
+export function siteListUnsupported(error: Error | null): boolean {
+  return error instanceof KansokuError && error.status === 404 && error.code !== "user_not_found"
 }

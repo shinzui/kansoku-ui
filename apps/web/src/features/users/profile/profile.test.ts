@@ -1,8 +1,17 @@
 import { parseDate } from "@internationalized/date"
+import { KansokuError } from "@kansoku-ui/api"
 import { describe, expect, it } from "vitest"
 
 import { hueOf, monogramOf } from "../avatar"
-import { describeEvidence, describeProperties, describeStitching } from "./describe"
+import {
+  describeEvidence,
+  describeHistorySummary,
+  describeProperties,
+  describeStitching,
+  historyTotal,
+  siteListUnavailableReason,
+  siteListUnsupported,
+} from "./describe"
 import { firstDayRange, insightPeriod } from "./insights-period"
 import {
   formatSites,
@@ -109,5 +118,61 @@ describe("the Activity section's period", () => {
     })
     expect(firstDayRange("2026-11-12T09:00:00.000Z", today)).toBeNull()
     expect(firstDayRange(null, today)).toBeNull()
+  })
+})
+
+const problem = (status: number, code: string) =>
+  new KansokuError({ status, code, title: "", detail: "kansoku says no", retryable: false })
+
+describe("history summary", () => {
+  const hosts = [
+    { host: "www.example.com", eventCount: 1200, lastSeenAt: "2026-11-01T00:00:00.000Z" },
+    { host: "app.example.com", eventCount: 30, lastSeenAt: "2026-11-02T00:00:00.000Z" },
+    { host: null, eventCount: 5, lastSeenAt: "2026-11-03T00:00:00.000Z" },
+  ]
+  const base = { shown: 50, retained: 9999, events: 0, sites: 0, period: undefined }
+
+  it("totals the selected sites, or every entry including events without a site", () => {
+    expect(historyTotal(hosts, [])).toBe(1235)
+    expect(historyTotal(hosts, ["app.example.com"])).toBe(30)
+    expect(historyTotal(hosts, ["app.example.com", "gone.example.com"])).toBe(30)
+    expect(historyTotal([], [])).toBe(0)
+  })
+
+  it("states an exact total with every active filter", () => {
+    expect(describeHistorySummary({ ...base, total: 1235 })).toBe(
+      "Showing 50 of 1,235 retained events",
+    )
+    expect(describeHistorySummary({ ...base, shown: 30, total: 30, sites: 1 })).toBe(
+      "Showing 30 of 30 retained events, filtered by 1 site",
+    )
+    expect(
+      describeHistorySummary({ ...base, total: 312, events: 2, sites: 3, period: "Last 7 days" }),
+    ).toBe("Showing 50 of 312 retained events, filtered by 2 events and 3 sites, last 7 days")
+    expect(describeHistorySummary({ ...base, total: 312, period: "Last 30 days" })).toBe(
+      "Showing 50 of 312 retained events, last 30 days",
+    )
+  })
+
+  it("falls back to today's wording without the site list", () => {
+    expect(describeHistorySummary({ ...base, total: null })).toBe(
+      "Showing 50 of 9,999 retained events",
+    )
+    expect(
+      describeHistorySummary({ ...base, shown: 1, total: null, events: 1, period: "Last 7 days" }),
+    ).toBe("1 event on this page, filtered by 1 event, last 7 days")
+  })
+
+  it("explains why the site control is unavailable", () => {
+    expect(siteListUnavailableReason(problem(404, "not_found"))).toBe(
+      "Filtering by site needs a newer kansoku",
+    )
+    expect(siteListUnsupported(problem(404, "not_found"))).toBe(true)
+    expect(siteListUnsupported(problem(404, "user_not_found"))).toBe(false)
+    expect(siteListUnsupported(null)).toBe(false)
+    expect(siteListUnavailableReason(problem(400, "user_hosts_too_large"))).toBe(
+      "This user has events on more than 1,000 sites",
+    )
+    expect(siteListUnavailableReason(new Error("network down"))).toBe("network down")
   })
 })

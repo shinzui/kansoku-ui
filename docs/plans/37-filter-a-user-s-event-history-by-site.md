@@ -61,9 +61,12 @@ watch the rows, the summary and the URL change.
   pass, `bun run check` passes; the fake's `user-003` lists docs (4), app (2), www (2) and
   null (11), each summing to the walked history in both cursor directions; the curl transcript
   matches, with kansoku's own validation messages.
-- [ ] Milestone 2: the Event history card has a working "Site" control and an exact
+- [x] Milestone 2 (2026-11-13): the Event history card has a working "Site" control and an exact
   "Showing N of M" total; `apps/web/e2e/users/profile.spec.ts` covers filtering, paging, the
-  URL, the absent-route state, and screenshots read in both themes.
+  URL, the absent-route state, and screenshots read in both themes. Evidence: the spec's 16
+  tests and all 40 Users e2e tests pass; `bun run test` (889 tests) and `bun run check` pass;
+  the light and dark screenshots of the open control were read: opaque popover, selected site
+  with a filled check on a highlighted row, hosts unclipped beside right-aligned counts.
 - [ ] Milestone 3: checked against a real kansoku that has kansoku plan 71 Milestone 2; the
   wire schema matches kansoku's `docs/api/openapi.json`; the real session's Users step filters
   by site; ADR-15 updated.
@@ -81,6 +84,16 @@ watch the rows, the summary and the URL change.
   values"; any OR group, even of one term, is "OR filters are not supported"; and a second or
   non-`event_name` term on `/hosts` is "hosts accepts one event_name eq/in term". The
   `UserHost`/`UserHosts` schemas in kansoku's `docs/api/openapi.json` match `userHosts` exactly.
+
+- A `sites` link opened against a kansoku without the site list would send a host term that
+  kansoku rejects, losing the history. So the history drops the selected sites whenever the site
+  list answers a 404 other than `user_not_found` (`siteListUnsupported` in
+  `apps/web/src/features/users/profile/describe.ts`), and the history renders unfiltered with the
+  control disabled, as acceptance item 5 asks.
+
+- React Aria rewrites a table row's `id`, so history rows now carry `data-event-id` for tests
+  that compare rows across pages; and the open popover must finish its fade-in
+  (`[data-entering]` gone) before a screenshot, or the table shows through it.
 
 
 ## Decision Log
@@ -112,6 +125,14 @@ watch the rows, the summary and the URL change.
   although kansoku accepts 100.
   Rationale: the same bound as the event filter keeps the URL short and the button label
   readable; nobody reads a history across more than 20 sites at once.
+  Date: 2026-11-13
+
+- Decision: The summary and site-list helpers (`historyTotal`, `describeHistorySummary`,
+  `siteListUnavailableReason`) live in `apps/web/src/features/users/profile/describe.ts` as pure
+  functions, and `MAX_HISTORY_SITES` is defined once in
+  `apps/web/src/features/users/profile/search.ts` and imported by the server function.
+  Rationale: the wording rules are unit-tested without rendering, and one constant keeps the URL
+  parser and the server validator from drifting.
   Date: 2026-11-13
 
 - Decision: When the site list cannot be read, the history still works: the control is disabled
