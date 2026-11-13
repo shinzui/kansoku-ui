@@ -71,6 +71,8 @@ export function segmentSelects(dimension: ReportDimension): string {
       return "visits whose first page was this page"
     case "route":
       return "views of this page"
+    case "host":
+      return "page views on this site, and visits that started on it"
     case "country_code":
       return "visits from this country"
     case "device_class":

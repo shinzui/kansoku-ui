@@ -31,19 +31,25 @@ both kinds of route. A page (`route`) belongs to one event; on sessions kansoku 
 ## Decision
 
 - **A report filter is an equality on one report dimension**, AND-ed with the others: `{dimension, value}` in the URL,
-  sent as kansoku's `eq`, or `unset` when the value is null. Report dimensions are of three kinds: *acquisition*
+  sent as kansoku's `eq`, or `unset` when the value is null. Report dimensions are of four kinds: *acquisition*
   (`channel`, `referrer_host`, `utm_source`, `utm_medium`, `utm_campaign`, `entry_page`), *visit* (`country_code`,
-  `device_class`, `browser_family`, `os_family`) and *page* (`route`).
+  `device_class`, `browser_family`, `os_family`), *page* (`route`) and *site* (`host`, labelled Site).
 - **Each figure declares its population**: `session` for the sessions and acquisition routes, `event` for page-views,
   users and custom, `both` for a figure that combines the two (views per session).
-- **A figure applies only the filters its population honours.** Visit and acquisition dimensions are honoured by
-  every population, page dimensions only by `event`; `both` honours what both honour. The rule is `honours` and
+- **A figure applies only the filters its population honours.** Visit, acquisition and site dimensions are honoured
+  by every population, page dimensions only by `event`; `both` honours what both honour. The rule is `honours` and
   `applyFilters` in `apps/web/src/features/reports/scope.ts`, the only place it is written.
 - **On page-views, users and custom, an acquisition filter is sent as the session-scoped dimension** (`channel` →
   `session:channel`, `entry_page` → `session:entry_page`), so a source filter selects whole visits on every route.
   The rewrite is per query, by route (`scopeQuery` in `scope.ts`), because one figure may combine routes (views per
   session asks page-views and sessions with the same filters), and sessions and acquisition reject the `session:`
   form. Visit dimensions stay per event: they are the same on every event of a visit.
+- **A site is an event's own host, and a session's first page's host.** A `host` filter is sent as `host` on every
+  route, never as `session:host`: page-views, users and custom count each event under its own site, and sessions and
+  acquisition count a visit under the site of its first page view, as kansoku attributes every session dimension. A
+  visit that crosses sites within one `source_service` therefore counts toward the first site only, and the
+  interface says so wherever a site filter or the Sites table is shown. Sessions are not blocked under a site
+  filter, unlike a page filter, because a reader of one site needs its visits, bounce rate and session length.
 - **A diagnostic count uses the route that honours a source, and one bot rule.** The Health tab counts `client_error`
   and `web_vital` through `custom`, because `events` rejects the session-scoped form and one route keeps one bot policy;
   every such query carries `is_bot:eq:false`, as a JSON Boolean, so bots a person never saw are left out.

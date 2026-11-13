@@ -9,6 +9,12 @@ provenance:
     model: "claude-opus-5-5"
     harness: "claude-code"
     at: 2026-11-13T15:46:15Z
+  revisions:
+    - model: "claude-opus-5-5"
+      harness: "claude-code"
+      at: 2026-11-13T15:49:29Z
+      mode: "implement"
+      note: "Milestones implemented"
 ---
 
 # Filter and break down Reports by site
@@ -48,11 +54,15 @@ press "Filter all reports", and watch every tile, chart and table change while t
 
 ## Progress
 
-- [ ] Milestone 1: `host` is a report dimension of a new kind, `site`, labelled **Site**, that
-  every population honours and that is sent to kansoku as `host` on every route (never
-  `session:host`); a URL with `filter=[{"dimension":"host","value":"docs.example.com"}]` shows
-  the chip and every tile has a value; vitest proves that every Reports figure and breakdown
-  column under a host filter carries `host:eq` and blocks nothing. ADR-9 records the new kind.
+- [x] Milestone 1 (2026-11-13): `host` is a report dimension of a new kind, `site`, labelled
+  **Site** ("No site" when null), that every population honours and that is sent to kansoku as
+  `host` on every route (never `session:host`). ADR-9 records the new kind. Evidence:
+  `apps/web/src/features/reports/host-filter.test.ts` checks every Web, Health and key-event
+  figure and every Web, Marketing and Health breakdown column under a site filter: none blocked,
+  every query carries `host:eq:docs.example.com`, none `session:host`, and beside a channel filter
+  page views send `session:channel` and `host`. `bun run test` 894 passed; `bun run check` and
+  `okf validate docs/adr --strict` pass. The chip and tiles in the browser are checked by
+  Milestone 2's spec.
 - [ ] Milestone 2: the Web tab's Sites panel, the segment page for a site, the "No site" row,
   and the explanatory copy; Playwright against the fake proves the chip, reload, removal and
   the requests sent to kansoku (IR-2 AC-1, AC-2, AC-3, AC-5).

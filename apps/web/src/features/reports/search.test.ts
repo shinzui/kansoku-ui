@@ -1,7 +1,7 @@
 import { parseDate } from "@internationalized/date"
 import { describe, expect, it } from "vitest"
 
-import { grainFor, reportSearchSchema, resolvePeriod, valueLabel } from "./search"
+import { filterLabel, grainFor, reportSearchSchema, resolvePeriod, valueLabel } from "./search"
 
 const today = parseDate("2026-11-06")
 const range = (period: { from: { toString(): string }; to: { toString(): string } }) =>
@@ -82,6 +82,16 @@ describe("valueLabel", () => {
     expect(valueLabel("referrer_host", null)).toBe("Direct / none")
     expect(valueLabel("utm_source", null)).toBe("None")
     expect(valueLabel("route", "/pricing")).toBe("/pricing")
+    expect(valueLabel("host", "docs.example.com")).toBe("docs.example.com")
+    expect(valueLabel("host", null)).toBe("No site")
+  })
+
+  it("reads a site filter from the URL and labels its chip", () => {
+    const filter = [{ dimension: "host", value: "docs.example.com" }]
+    expect(reportSearchSchema.parse({ filter }).filter).toEqual(filter)
+    expect(filterLabel({ dimension: "host", value: "docs.example.com" })).toBe(
+      "Site: docs.example.com",
+    )
   })
 })
 

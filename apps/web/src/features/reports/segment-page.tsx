@@ -71,6 +71,15 @@ function SegmentExplanation({ kind }: { kind: DimensionKind }) {
           there.
         </p>
       ) : null}
+      {kind === "site" ? (
+        <p className="text-muted-foreground" data-testid="segment-site-explanation">
+          Page views, visitors and the pages listed are those on this site. Sessions, bounce rate,
+          session length and key events count a visit under the site of its first page, so a visit
+          that moves to another site of the same application counts toward the first one only. A
+          person active on several sites is a visitor of each, so the sites&apos; visitors do not
+          add up to the account&apos;s.
+        </p>
+      ) : null}
     </div>
   )
 }
@@ -96,13 +105,13 @@ function SegmentBody({ segment }: { segment: Segment }) {
       search: { ...outer.search, filter: withFilter(outer.filters, segment.filter) },
     } as never)
   const explore = () => {
-    // A page is counted in page views; anything else in the visits it selects.
-    const population = kind === "page" ? "event" : "session"
+    // A page or a site is counted in page views; anything else in the visits it selects.
+    const byPageViews = kind === "page" || kind === "site"
+    const population = byPageViews ? "event" : "session"
     const { filters } = applyFilters(population, report.filters)
-    const query =
-      kind === "page"
-        ? pageViewsQuery(report.current, filters, report.grain)
-        : sessionsQuery(report.current, filters, report.grain)
+    const query = byPageViews
+      ? pageViewsQuery(report.current, filters, report.grain)
+      : sessionsQuery(report.current, filters, report.grain)
     open(scopeQuery(query), "line", `${label}: ${title}`)
   }
 

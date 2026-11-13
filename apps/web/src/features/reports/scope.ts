@@ -23,12 +23,15 @@ export type Population = "session" | "event" | "both" | "conversion"
  * them. A source (channel, referrer, UTM, entry page) is a session's first touch: sessions honour
  * it directly, and events through kansoku's session-scoped form (`session:channel`, IR-9), which
  * `scopeQuery` sends. A page (`route`) is an event's own; on sessions kansoku would read it as the
- * first page, which `entry_page` already says.
+ * first page, which `entry_page` already says. A site (`host`) is honoured everywhere: an event is
+ * counted under its own site and a session under the site of its first page, which is what a reader
+ * of one site means, though a visit that crosses sites counts toward the first only.
  */
 export function honours(population: Population, dimension: ReportDimension): boolean {
   switch (REPORT_DIMENSIONS[dimension].kind) {
     case "visit":
     case "acquisition":
+    case "site":
       return true
     case "page":
       return population === "event"
@@ -43,7 +46,8 @@ const isAcquisition = (dimension: string) =>
  * A query as kansoku must receive it: on page views, users and custom, a filter on a source
  * becomes the same filter on the visit (`channel` → `session:channel`), so it selects every event
  * of the visits from that source rather than only their landing page. The sessions and
- * acquisition routes already read a source as the visit's, and reject the `session:` form.
+ * acquisition routes already read a source as the visit's, and reject the `session:` form. A site
+ * stays the event's own (`host`, never `session:host`), so page views count where they happened.
  */
 export function scopeQuery(query: MetricQuery): MetricQuery {
   if (!acceptsSessionDimensions(query.route)) return query

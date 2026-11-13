@@ -8,11 +8,11 @@ import { REPORT_DIMENSION_IDS, REPORT_DIMENSIONS } from "./search"
 const POPULATIONS: Population[] = ["session", "event", "both"]
 
 describe("honours", () => {
-  it("honours visit and source dimensions everywhere, pages only on events", () => {
+  it("honours visit, source and site dimensions everywhere, pages only on events", () => {
     for (const dimension of REPORT_DIMENSION_IDS) {
       const kind = REPORT_DIMENSIONS[dimension].kind
       for (const population of POPULATIONS) {
-        const expected = kind === "visit" || kind === "acquisition" || population === "event"
+        const expected = kind !== "page" || population === "event"
         expect(honours(population, dimension), `${dimension} on ${population}`).toBe(expected)
       }
     }

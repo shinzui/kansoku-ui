@@ -13,6 +13,7 @@ export const REPORT_DIMENSION_IDS = [
   "utm_medium",
   "utm_campaign",
   "entry_page",
+  "host",
   "route",
   "country_code",
   "device_class",
@@ -24,9 +25,11 @@ export type ReportDimension = (typeof REPORT_DIMENSION_IDS)[number]
 /**
  * How kansoku attributes a dimension. `acquisition` is a session's first touch, known only to the
  * sessions and acquisition routes; `visit` is the same on every event of a visit (the device and
- * where it came from); `page` is the page of one event.
+ * where it came from); `page` is the page of one event. `site` is the URL host: an event's own,
+ * and on the sessions and acquisition routes the host of the session's first page, so a visit that
+ * crosses sites counts under the one it started on.
  */
-export type DimensionKind = "acquisition" | "visit" | "page"
+export type DimensionKind = "acquisition" | "visit" | "page" | "site"
 
 export const REPORT_DIMENSIONS: Record<ReportDimension, { label: string; kind: DimensionKind }> = {
   channel: { label: "Channel", kind: "acquisition" },
@@ -35,6 +38,7 @@ export const REPORT_DIMENSIONS: Record<ReportDimension, { label: string; kind: D
   utm_medium: { label: "UTM medium", kind: "acquisition" },
   utm_campaign: { label: "UTM campaign", kind: "acquisition" },
   entry_page: { label: "Entry page", kind: "acquisition" },
+  host: { label: "Site", kind: "site" },
   route: { label: "Page", kind: "page" },
   country_code: { label: "Country", kind: "visit" },
   device_class: { label: "Device", kind: "visit" },
@@ -183,6 +187,8 @@ export function valueLabel(dimension: ReportDimension | string, value: string | 
   if (value === null) {
     // A visit with no referrer typed the address or followed a link that sent none.
     if (dimension === "referrer_host") return "Direct / none"
+    // kansoku has no host for an event without a URL, such as one sent from a server.
+    if (dimension === "host") return "No site"
     return NONE_WHEN_UNSET.has(dimension as ReportDimension) ? "None" : "Unknown"
   }
   if (dimension === "channel") return CHANNEL_LABELS[value] ?? value
