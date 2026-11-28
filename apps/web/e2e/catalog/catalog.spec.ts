@@ -3,13 +3,14 @@ import { expect, gotoShell, test } from "../shell/fixtures"
 test("lists the registered events, and search narrows them", async ({ page }) => {
   await gotoShell(page, "/events")
   const table = page.getByTestId("catalog-table")
-  await expect(table.getByRole("row")).toHaveCount(15)
+  await expect(table.getByRole("row")).toHaveCount(20)
   await page.getByLabel("Search events").fill("page")
   await expect(table.getByRole("row")).toHaveCount(3)
   await expect(table.getByRole("link", { name: "page_view" })).toBeVisible()
   await page.getByLabel("Search events").fill("durationMs")
-  await expect(table.getByRole("row")).toHaveCount(2)
+  await expect(table.getByRole("row")).toHaveCount(3)
   await expect(table.getByRole("link", { name: "page_leave" })).toBeVisible()
+  await expect(table.getByRole("link", { name: "mcp_tool_call" })).toBeVisible()
 })
 
 test("the list is server-rendered", async ({ page }) => {
