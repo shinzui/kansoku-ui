@@ -29,7 +29,7 @@ export function McpRequestError({
   const limit = code === "mcp_breakdown_too_large"
   const cursor = code === "invalid_cursor" && restart !== undefined
   const missing = code === "mcp_session_not_found"
-  const credentials = status === 401 || status === 403
+  const credentials = status === 401 || status === 403 || code === "unknown_connection"
   const unsupported = (status === 404 || status === 405) && !missing
   let message = "MCP analytics is unavailable. Retry in a moment."
   if (limit)
