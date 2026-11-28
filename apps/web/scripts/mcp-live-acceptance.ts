@@ -60,6 +60,15 @@ async function command(args: string[], cwd: string, env = cleanEnv, timeoutMs = 
   return output
 }
 
+const boundedFetch = ((input, init) =>
+  fetch(input, { ...init, signal: AbortSignal.timeout(5_000) })) as typeof fetch
+
+const revisions: Record<string, string> = {}
+async function recordRevision(project: string, path: string) {
+  revisions[project] = (await command(["git", "rev-parse", "HEAD"], path)).trim()
+  writeFileSync(join(evidence, "revisions.json"), JSON.stringify(revisions, null, 2))
+}
+
 async function ready(child: ReturnType<typeof start>) {
   const reader = (child.stdout as ReadableStream<Uint8Array>).getReader()
   const deadline = setTimeout(() => {
@@ -104,7 +113,7 @@ async function settled<T>(read: () => Promise<T>, matches: (value: T) => boolean
 }
 
 async function verifySeed(baseUrl: string, write: string, service: string) {
-  const client = createKansokuClient({ baseUrl, token: service })
+  const client = createKansokuClient({ baseUrl, token: service, fetch: boundedFetch })
   const date = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10)
   const selection = { from: date(-2), to: date(0), server: "decoder-fixture" }
   const a = crypto.randomUUID()
@@ -130,7 +139,7 @@ async function verifySeed(baseUrl: string, write: string, service: string) {
     userId: index < 2 ? "decoder-test-user" : undefined,
     properties: { durationMs, toolName: "search", outcome: index === 1 ? "tool_error" : "success" },
   }))
-  const response = await fetch(baseUrl + "/v1/batch", {
+  const response = await boundedFetch(baseUrl + "/v1/batch", {
     method: "POST",
     headers: { Authorization: "Bearer " + write, "Content-Type": "application/json" },
     body: JSON.stringify(events),
@@ -185,7 +194,7 @@ async function verifySeed(baseUrl: string, write: string, service: string) {
     client.mcp.overview({ ...selection, to: selection.from }),
     (error) => error instanceof KansokuError && error.status === 400,
   )
-  const rejected = await fetch(
+  const rejected = await boundedFetch(
     baseUrl + `/mcp/overview?from=${selection.from}&to=${selection.from}`,
     {
       headers: { Authorization: "Bearer " + service },
@@ -205,6 +214,7 @@ const sampleServer = "example-docs"
 
 async function produceFromPack(baseUrl: string, write: string) {
   // mori://shinzui/kansoku-ts (examples/mcp-server/probe.ts and sample.ts; artifact-level URIs pending).
+  await recordRevision("sdk", sdk)
   await command(["nix", "develop", "-c", "just", "build"], sdk)
   const archive = join(evidence, "kansoku-mcp.tgz")
   await command(["bun", "pm", "pack", "--filename", archive], join(sdk, "packages/kansoku-mcp"))
@@ -243,14 +253,14 @@ async function verifyJourney(baseUrl: string, token: string, emptyToken: string,
   const from = day
   const to = new Date(Date.parse(day) + 86_400_000).toISOString().slice(0, 10)
   const selection = { from, to, server: sampleServer }
-  const client = createKansokuClient({ baseUrl, token })
+  const client = createKansokuClient({ baseUrl, token, fetch: boundedFetch })
   await settled(
     () => client.mcp.overview(selection),
     (value) => value.totals.calls === 3,
   )
   const path = new URL("/mcp/overview", baseUrl)
   path.search = new URLSearchParams(selection).toString()
-  const res = await fetch(path, { headers: { Authorization: "Bearer " + token } })
+  const res = await boundedFetch(path, { headers: { Authorization: "Bearer " + token } })
   assert.equal(res.status, 200)
   assert.match(res.headers.get("Content-Type") ?? "", /^application\/json/)
   const overview = await res.json()
@@ -284,7 +294,7 @@ async function verifyJourney(baseUrl: string, token: string, emptyToken: string,
   assert.equal(failure.groups.length, 1)
   assert.equal(failure.groups[0]?.label, null)
   assert.equal(failure.groups[0]?.count, 1)
-  const emptyClient = createKansokuClient({ baseUrl, token: emptyToken })
+  const emptyClient = createKansokuClient({ baseUrl, token: emptyToken, fetch: boundedFetch })
   const empty = await emptyClient.mcp.overview(selection)
   assert.equal(empty.totals.calls, 0)
   assert.equal(empty.totals.failureRate, null)
@@ -322,6 +332,7 @@ async function availablePort() {
 
 async function runBrowser(baseUrl: string, token: string, empty: string, sessionId: string) {
   const uiRoot = resolve(web, "../..")
+  await recordRevision("dashboard", uiRoot)
   await command(["bun", "run", "build"], uiRoot)
   const port = await availablePort()
   const ui = `http://127.0.0.1:${port}`
@@ -418,6 +429,7 @@ process.once("SIGTERM", onSignal)
 process.once("SIGINT", onSignal)
 
 try {
+  await recordRevision("server", checkout)
   const binAt = process.argv.indexOf("--bin")
   const binaries =
     binAt >= 0
@@ -452,15 +464,6 @@ try {
     const sessionId = await verifyJourney(baseUrl, token, empty, day)
     await runBrowser(baseUrl, token, empty, sessionId)
   }
-  const revisions = Object.fromEntries(
-    await Promise.all(
-      Object.entries({ server: checkout, sdk, dashboard: web }).map(async ([key, path]) => [
-        key,
-        (await command(["git", "rev-parse", "HEAD"], path)).trim(),
-      ]),
-    ),
-  )
-  writeFileSync(join(evidence, "revisions.json"), JSON.stringify(revisions, null, 2))
 } finally {
   for (const child of children.reverse()) {
     if (child.exitCode !== null) continue
