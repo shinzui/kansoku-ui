@@ -27,6 +27,15 @@ import {
   savedMetric as savedMetricSchema,
 } from "./wire/definition"
 import { type Health, health as healthSchema } from "./wire/health"
+import {
+  mcpBreakdown,
+  type McpBreakdownSelection,
+  mcpObservationPage,
+  mcpOverview,
+  type McpSelection,
+  mcpSessionPage,
+  type McpSessionSelection,
+} from "./wire/mcp"
 import { type MetricResult, metricResult as metricResultSchema } from "./wire/metric-result"
 import { problemDetails, relayPageError } from "./wire/problem"
 import { connectionOf, type RelayConnection } from "./wire/relay"
@@ -130,6 +139,12 @@ function rangeParams({ from, to }: DateRange): URLSearchParams {
 
 function setOptional(params: URLSearchParams, name: string, value: string | undefined) {
   if (value !== undefined) params.set(name, value)
+}
+
+function mcpParams({ from, to, server }: McpSelection): URLSearchParams {
+  const params = new URLSearchParams({ from, to })
+  setOptional(params, "server", server)
+  return params
 }
 
 const ORDER_PARAM = { last_seen: "lastActivity", first_seen: "firstActivity" } as const
@@ -368,6 +383,25 @@ export function createKansokuClient({
       /** Exact distinct identified and anonymous-only subjects active in the range. */
       counts: (range: DateRange): Promise<UserCounts> =>
         request(userCountsSchema, "GET", "/users/activity-counts", rangeParams(range)),
+    },
+    mcp: {
+      overview: (input: McpSelection) =>
+        request(mcpOverview, "GET", "/mcp/overview", mcpParams(input)),
+      breakdown: (input: McpBreakdownSelection) => {
+        const params = mcpParams(input)
+        params.set("by", input.by)
+        setOptional(params, "tool", input.tool)
+        return request(mcpBreakdown, "GET", "/mcp/breakdown", params)
+      },
+      sessions: (input: McpSelection & PageArgs) =>
+        request(mcpSessionPage, "GET", "/mcp/sessions", appendPage(mcpParams(input), input)),
+      sessionEvents: (sessionId: string, input: McpSessionSelection & PageArgs) =>
+        request(
+          mcpObservationPage,
+          "GET",
+          `/mcp/sessions/${encodeURIComponent(sessionId)}/events`,
+          appendPage(mcpParams(input), input),
+        ),
     },
     schemas: {
       catalog: (): Promise<SchemaCatalog> => request(schemaCatalogSchema, "GET", "/v1/schemas"),

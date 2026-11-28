@@ -1,6 +1,7 @@
 import {
   Bookmark,
   ChartColumn,
+  Cable,
   Compass,
   LayoutDashboard,
   Lightbulb,
@@ -14,6 +15,7 @@ import {
 export type SectionId =
   | "overview"
   | "reports"
+  | "mcp-analytics"
   | "insights"
   | "explore"
   | "users"
@@ -33,6 +35,7 @@ export interface Section {
 export const sections: readonly Section[] = [
   { id: "overview", title: "Overview", href: "/", icon: LayoutDashboard },
   { id: "reports", title: "Reports", href: "/reports", icon: ChartColumn },
+  { id: "mcp-analytics", title: "MCP Analytics", href: "/mcp-analytics", icon: Cable },
   { id: "insights", title: "Insights", href: "/insights", icon: Lightbulb },
   { id: "explore", title: "Explore", href: "/explore", icon: Compass },
   { id: "users", title: "Users", href: "/users", icon: UserRound },

@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as ShellRouteImport } from './routes/_shell'
 import { Route as HealthzRouteImport } from './routes/healthz'
 import { Route as ShellIndexRouteImport } from './routes/_shell/index'
+import { Route as ShellMcpAnalyticsRouteImport } from './routes/_shell/mcp-analytics'
 import { Route as ShellReportsRouteImport } from './routes/_shell/reports'
 import { Route as ShellSettingsRouteImport } from './routes/_shell/settings'
 import { Route as DevApiRouteImport } from './routes/dev/api'
@@ -46,6 +47,11 @@ const HealthzRoute = HealthzRouteImport.update({
 const ShellIndexRoute = ShellIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellMcpAnalyticsRoute = ShellMcpAnalyticsRouteImport.update({
+  id: '/mcp-analytics',
+  path: '/mcp-analytics',
   getParentRoute: () => ShellRoute,
 } as any)
 const ShellReportsRoute = ShellReportsRouteImport.update({
@@ -157,6 +163,7 @@ const ShellUsersUserIdRoute = ShellUsersUserIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof ShellIndexRoute
   '/healthz': typeof HealthzRoute
+  '/mcp-analytics': typeof ShellMcpAnalyticsRoute
   '/reports': typeof ShellReportsRouteWithChildren
   '/settings': typeof ShellSettingsRoute
   '/dev/api': typeof DevApiRoute
@@ -181,6 +188,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/healthz': typeof HealthzRoute
+  '/mcp-analytics': typeof ShellMcpAnalyticsRoute
   '/settings': typeof ShellSettingsRoute
   '/dev/api': typeof DevApiRoute
   '/dev/charts': typeof DevChartsRoute
@@ -207,6 +215,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_shell': typeof ShellRouteWithChildren
   '/healthz': typeof HealthzRoute
+  '/_shell/mcp-analytics': typeof ShellMcpAnalyticsRoute
   '/_shell/reports': typeof ShellReportsRouteWithChildren
   '/_shell/settings': typeof ShellSettingsRoute
   '/dev/api': typeof DevApiRoute
@@ -235,6 +244,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/healthz'
+    | '/mcp-analytics'
     | '/reports'
     | '/settings'
     | '/dev/api'
@@ -259,6 +269,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/healthz'
+    | '/mcp-analytics'
     | '/settings'
     | '/dev/api'
     | '/dev/charts'
@@ -284,6 +295,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_shell'
     | '/healthz'
+    | '/_shell/mcp-analytics'
     | '/_shell/reports'
     | '/_shell/settings'
     | '/dev/api'
@@ -336,6 +348,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof ShellIndexRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/mcp-analytics': {
+      id: '/_shell/mcp-analytics'
+      path: '/mcp-analytics'
+      fullPath: '/mcp-analytics'
+      preLoaderRoute: typeof ShellMcpAnalyticsRouteImport
       parentRoute: typeof ShellRoute
     }
     '/_shell/reports': {
@@ -507,6 +526,7 @@ const ShellReportsRouteWithChildren = ShellReportsRoute._addFileChildren(
 )
 
 interface ShellRouteChildren {
+  ShellMcpAnalyticsRoute: typeof ShellMcpAnalyticsRoute
   ShellReportsRoute: typeof ShellReportsRouteWithChildren
   ShellSettingsRoute: typeof ShellSettingsRoute
   ShellIndexRoute: typeof ShellIndexRoute
@@ -526,6 +546,7 @@ interface ShellRouteChildren {
 }
 
 const ShellRouteChildren: ShellRouteChildren = {
+  ShellMcpAnalyticsRoute: ShellMcpAnalyticsRoute,
   ShellReportsRoute: ShellReportsRouteWithChildren,
   ShellSettingsRoute: ShellSettingsRoute,
   ShellIndexRoute: ShellIndexRoute,

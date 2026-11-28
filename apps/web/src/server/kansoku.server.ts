@@ -31,3 +31,31 @@ export async function attempt<Data>(run: () => Promise<Data>): Promise<KansokuRe
     return { ok: false, error: toKansokuError(error).toJSON() }
   }
 }
+
+const mcpPublicCodes = new Set([
+  "mcp_breakdown_too_large",
+  "mcp_session_not_found",
+  "invalid_cursor",
+  "unknown_connection",
+  "clickhouse_unavailable",
+  "maintenance_unavailable",
+])
+
+/** A faulty or older backend can return arbitrary diagnostics. Cross the browser boundary with
+ * only a known code and the status needed for the report's recovery states. */
+export async function attemptMcp<Data>(run: () => Promise<Data>): Promise<KansokuResult<Data>> {
+  const result = await attempt(run)
+  if (result.ok) return result
+  const { status, code, retryable } = result.error
+  return {
+    ok: false,
+    error: {
+      kind: "kansoku",
+      status,
+      code: mcpPublicCodes.has(code) ? code : "mcp_request_failed",
+      retryable,
+      title: "MCP report request failed",
+      detail: "The connection could not load this MCP report selection.",
+    },
+  }
+}

@@ -1,5 +1,9 @@
 # Bundle Update Log
 
+## 2026-11-28
+
+* **Update**: ADR-12 records the explicit Today so far selection and concrete UTC dates for MCP Analytics.
+
 ## 2026-11-13
 
 * **Update**: ADR-15: add /users/{id}/hosts and users.hosts, filter a history only by kansoku's event_name and host terms, and take its total from the site list's sum

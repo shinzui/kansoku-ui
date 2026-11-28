@@ -9,6 +9,9 @@ import {
   isCanonicalHost,
   type KansokuClient,
   KansokuError,
+  mcpBreakdownSelection,
+  mcpSelection,
+  mcpSessionSelection,
   MAX_USER_SEARCH_LENGTH,
   MAX_USER_TRAIT_FILTERS,
   metricFilterTerm,
@@ -27,7 +30,7 @@ import { z } from "zod"
 
 import { MAX_HISTORY_SITES } from "@/features/users/profile/search"
 
-import { attempt, clientFor } from "./kansoku.server"
+import { attempt, attemptMcp, clientFor } from "./kansoku.server"
 
 export const CONNECTION_COOKIE = "kansoku-ui.connection"
 
@@ -59,6 +62,37 @@ export const runMetric = createServerFn({ method: "POST" })
   .validator(withConnection.extend({ query: metricQuerySearchSchema }))
   .handler(({ data }) =>
     attempt(() => clientFor(data.connectionId).metrics.run(fromSearch(data.query))),
+  )
+
+export const readMcpOverview = createServerFn({ method: "GET" })
+  .validator(withConnection.extend({ selection: mcpSelection }))
+  .handler(({ data }) =>
+    attemptMcp(() => clientFor(data.connectionId).mcp.overview(data.selection)),
+  )
+
+export const readMcpBreakdown = createServerFn({ method: "GET" })
+  .validator(withConnection.extend({ selection: mcpBreakdownSelection }))
+  .handler(({ data }) =>
+    attemptMcp(() => clientFor(data.connectionId).mcp.breakdown(data.selection)),
+  )
+
+export const readMcpSessions = createServerFn({ method: "GET" })
+  .validator(withPage.extend({ selection: mcpSelection }))
+  .handler(({ data }) =>
+    attemptMcp(() =>
+      clientFor(data.connectionId).mcp.sessions({ ...data.selection, ...data.page }),
+    ),
+  )
+
+export const readMcpSessionEvents = createServerFn({ method: "GET" })
+  .validator(withPage.extend({ selection: mcpSessionSelection, sessionId: z.guid() }))
+  .handler(({ data }) =>
+    attemptMcp(() =>
+      clientFor(data.connectionId).mcp.sessionEvents(data.sessionId, {
+        ...data.selection,
+        ...data.page,
+      }),
+    ),
   )
 
 export const listCohorts = createServerFn({ method: "GET" })

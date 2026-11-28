@@ -25,3 +25,5 @@ apps/web/public/.vite/
 
 # The `result-*` above is for `nix build` links; it must not swallow source files such as result-table.tsx.
 !**/src/**/result-*
+
+.mcp-acceptance/

@@ -818,7 +818,7 @@ describe("schema catalog", () => {
     expect(response.status).toBe(200)
     expect(response.headers.get("content-type")).toBe("application/json;charset=utf-8")
     const catalog = schemaCatalog.parse(await response.json())
-    expect(catalog.catalogVersion).toBe(5)
+    expect(catalog.catalogVersion).toBe(6)
     expect(Object.keys(catalog.events)).toContain("page_view")
   })
 })

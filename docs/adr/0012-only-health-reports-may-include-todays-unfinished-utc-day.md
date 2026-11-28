@@ -1,7 +1,7 @@
 ---
 type: Architecture Decision Record
-title: Only Health reports may include today's unfinished UTC day
-description: Health explicitly opts into today's partial UTC diagnostics, suppresses period comparisons, and preserves concrete requested dates when complete-day destinations clamp or fall back.
+title: Health and MCP Analytics can include today's unfinished UTC day
+description: Health and MCP Analytics support partial UTC reporting by explicit selection. They preserve concrete dates and label the unfinished day.
 docId: ADR-12
 status: Accepted
 date: 2026-11-08
@@ -11,7 +11,7 @@ generated:
   at: 2026-11-08T18:30:00Z
 ---
 
-# Only Health reports may include today's unfinished UTC day
+# Health and MCP Analytics can include today's unfinished UTC day
 
 ## Context
 
@@ -24,7 +24,7 @@ an elapsed-time comparison between today's partial data and a completed period.
 ## Decision
 
 Report periods are half-open UTC dates, `[from, to)`. `resolvePeriod` defaults to `closed-days`;
-only the exact `/reports/health` route opts into `include-today` through `reportPeriodPolicy`.
+the exact `/reports/health` route opts into `include-today` through `reportPeriodPolicy` within the Reports family.
 Health allows tomorrow as the exclusive end, never a future calendar day, and retains the
 1–366-day bound. The default and existing presets remain complete-day ranges.
 
@@ -48,6 +48,13 @@ partial range ends at today's midnight; a Today-only request falls back to the l
 complete days. The destination explains the adjustment and displays its actual effective
 dates while retaining the original dates for the return to Health. No hidden second date
 range or relative Today token is stored.
+
+MCP Analytics starts with complete UTC days. Its **Today so far** action writes today's
+UTC start and tomorrow's exclusive end to the URL and labels that day partial. A bookmark
+keeps its dates and becomes a complete report when that UTC day closes. MCP Analytics
+shows the backend's whole-range counts, failure fraction and percentiles for the selected
+facts. The session directory and its activity sheet carry the same dates and the active
+connection. [MCP read contract](mori://shinzui/kansoku/plans/79-serve-mcp-tool-quality-and-session-analytics)
 
 ## Consequences
 

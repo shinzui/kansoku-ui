@@ -3,6 +3,7 @@ import { createServer } from "node:http"
 import { METRIC_ROUTES, type MetricRoute, type SavedAnalysis } from "@kansoku-ui/api"
 
 import { AnalysisLibrary } from "./analyses"
+import { dispatchMcp, isMcpRoute } from "./mcp"
 import { answerMetric } from "./metrics"
 import { badRequest, json, Problem, RelayFault } from "./problems"
 import { parseQuery, referencedCohorts } from "./query"
@@ -381,6 +382,15 @@ export function createFakeHandler(
           cohortMembers: members,
         }),
       )
+    }
+
+    if (isMcpRoute(pathname)) {
+      if (method !== "GET") throw new Problem(405, "method_not_allowed", `${method} ${pathname}`)
+      assertServiceToken(request)
+      if (failing.has(pathname)) {
+        throw new Problem(503, "clickhouse_unavailable", "MCP query is unavailable.", true)
+      }
+      return dispatchMcp(pathname, url.searchParams, clock(), credentialOf(request))
     }
 
     const users = usersRoute(pathname)

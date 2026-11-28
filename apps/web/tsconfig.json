@@ -2,10 +2,10 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "verbatimModuleSyntax": false,
-    "types": ["vite/client", "node"],
+    "types": ["vite/client", "node", "bun"],
     "paths": {
       "@/*": ["./src/*"]
     }
   },
-  "include": ["src", "e2e", "*.ts"]
+  "include": ["src", "e2e", "scripts", "*.ts"]
 }
