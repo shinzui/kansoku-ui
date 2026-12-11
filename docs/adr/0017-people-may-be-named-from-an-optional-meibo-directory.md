@@ -1,0 +1,57 @@
+---
+type: Architecture Decision Record
+title: People may be named from an optional Meibo directory
+description: When an operator configures a Meibo directory, the server names analytics IDs that are Shōmei subjects of one organization's active members (name, avatar, teams) and filters the Users list by a Meibo team; other IDs are never sent to Meibo, kansoku learns nothing of people or teams, and an unconfigured or unreadable directory leaves every screen as it was.
+docId: ADR-17
+status: Accepted
+date: 2026-12-11
+timestamp: "2026-12-11T22:15:00Z"
+generated:
+  by: claude-code/claude-opus-5-5
+  at: "2026-12-11T22:15:00Z"
+---
+
+# People may be named from an optional Meibo directory
+
+## Context
+
+On TAN Labs, the analytics user ID of an intranet visitor is their Shōmei subject (`user_…`), so
+the Users list, a profile and a cohort's members show opaque IDs. TAN's directory of people and
+teams is Meibo (`mori://shinzui/meibo`). The work is
+`mori://tan/tan-ng-labs/plans/37-show-meibo-people-in-kansoku-ui`, under
+`mori://tan/tan-ng-labs/masterplans/3-grow-meibo-into-the-tan-directory-on-labs`.
+[ADR-15](0015-a-person-view-reads-only-kansokus-users-resource.md) keeps person views to kansoku's
+users resource, and [ADR-7](0007-what-the-ui-deliberately-does-not-do.md) keeps kansoku's
+endpoints unchanged. Kansoku serves several products, whose end users are not directory members.
+
+## Decision
+
+- **Optional and server-side.** Five `KANSOKU_UI_MEIBO_*` settings switch it on; with none set,
+  no Meibo request is ever made. Some but not all set is a startup configuration error. Like
+  kansoku's tokens ([ADR-1](0001-the-start-server-is-the-only-kansoku-caller.md)), the Meibo
+  client secret and bearer stay on the server; avatars are proxied at
+  `/api/meibo/avatar/<principal id>`.
+- **Only Shōmei subjects are looked up.** An ID matching `^user_[0-9a-hjkmnp-tv-z]{26}$` may be
+  sent to Meibo; no other ID ever is, so other products' user IDs never reach the directory.
+- **One organization.** Only the configured organization's active members (its scope snapshot)
+  are named, teams included; avatars are served only for them. Anyone else reads as before.
+- **Additive.** Kansoku's users resource still decides who is listed and what is shown about
+  their activity; the directory adds a name, an avatar and teams beside the ID, which stays
+  visible. The monogram remains the fallback, and an unreadable directory leaves bare IDs.
+- **The team filter stays in this server.** Kansoku's `/users` takes no user-ID filter, and it must
+  not learn about teams. The server expands the team to its members' subjects (at most 100) and asks
+  `/users` once per subject with `search` set to it and every other filter unchanged, then orders
+  the union as kansoku orders a page. The answer is one unpaged page; a larger team says that some
+  members are not shown.
+
+This narrows ADR-15: a person view may show directory facts about an ID, but never builds a person
+from anything but kansoku's users resource.
+
+## Consequences
+
+- A filtered page costs one kansoku request per team member; acceptable for a team, not for a
+  large population. A user-ID filter on kansoku's `/users` would replace it, as a request to
+  kansoku.
+- Names are shown to whoever the operator's gateway lets reach the UI.
+- The fake Meibo in `@kansoku-ui/testing` follows Meibo's OpenAPI document; memberships list teams
+  and roles only, so organization membership comes from the scope snapshot.

@@ -59,6 +59,12 @@ export const usersSearchSchema = z.object({
   order: z.enum(USER_ORDERS).optional().catch(undefined),
   cohort: z.string().max(128).optional().catch(undefined),
   cohortOp: z.enum(["in", "not_in"]).optional().catch(undefined),
+  /** A Meibo team's principal ID (ADR-17); only a server with a directory offers it. */
+  team: z
+    .string()
+    .regex(/^[a-z]+_[0-9a-z]{1,64}$/)
+    .optional()
+    .catch(undefined),
   first: pageSize,
   after: cursor,
   last: pageSize,
@@ -244,5 +250,7 @@ export function directoryInputOf(
 
 /** Whether anything narrows the directory beyond its period. */
 export function hasDirectoryFilters(search: UsersSearch, traits: readonly TraitFilter[]): boolean {
-  return traits.length > 0 || Boolean(search.q?.trim()) || Boolean(search.cohort)
+  return (
+    traits.length > 0 || Boolean(search.q?.trim()) || Boolean(search.cohort) || Boolean(search.team)
+  )
 }

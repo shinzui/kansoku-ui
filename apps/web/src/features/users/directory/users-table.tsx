@@ -21,10 +21,12 @@ import type { Period } from "@/features/reports/search"
 import { useConnection } from "@/lib/connection"
 import { formatDateRange, formatInstant, formatRelativeTime } from "@/lib/format"
 import { links } from "@/lib/links"
-import { cohortsQuery, usersQuery } from "@/lib/queries"
+import { cohortsQuery, meiboTeamsQuery, usersQuery } from "@/lib/queries"
 import { PageControls, pageFromSearch, type RelaySearch } from "@/lib/relay"
+import type { TeamUsersPage } from "@/server/team-users"
 
 import { UserAvatar } from "../avatar"
+import { PersonName, personOf, usePeople } from "../people"
 import { useUsersNavigate } from "./navigate"
 import {
   DIRECTORY_PAGE_SIZE,
@@ -43,6 +45,7 @@ import {
 
 const SEARCH_DEBOUNCE_MS = 300
 const ANY_COHORT = "any"
+const ANY_TEAM = "any"
 
 const ORDER_LABELS: Record<UserOrder, string> = {
   last_seen: "Most recently active",
@@ -149,6 +152,39 @@ function CohortSelect({ search }: { search: UsersSearch }) {
   )
 }
 
+/**
+ * The Meibo team filter (ADR-17), shown only when this server has a directory it could read, or
+ * when the URL already names a team.
+ */
+function TeamSelect({ search }: { search: UsersSearch }) {
+  const navigate = useUsersNavigate()
+  const teams = useQuery(meiboTeamsQuery())
+  const listed = teams.data?.state === "ok" ? teams.data.teams : []
+  if (teams.data?.state !== "ok" && !search.team) return null
+  const options: SelectOption[] = [
+    { id: ANY_TEAM, label: "Any team" },
+    ...listed.map((team) => ({ id: team.id, label: team.displayName })),
+  ]
+  if (search.team && !options.some((option) => option.id === search.team)) {
+    options.push({ id: search.team, label: "A team not listed", disabled: true })
+  }
+  return (
+    <SimpleSelect
+      label="Meibo team"
+      value={search.team ?? ANY_TEAM}
+      options={options}
+      className="w-auto min-w-40"
+      testId="users-team"
+      onChange={(id) =>
+        navigate((previous) => ({
+          ...withoutPage(previous),
+          team: id === ANY_TEAM ? undefined : id,
+        }))
+      }
+    />
+  )
+}
+
 function TraitCell({
   trait,
   value,
@@ -221,13 +257,23 @@ export function UsersTable({
     [search],
   )
   const users = useQuery({
-    ...usersQuery(active.id, { ...input, page }),
+    ...usersQuery(active.id, {
+      ...input,
+      page,
+      ...(search.team === undefined ? {} : { team: search.team }),
+    }),
     enabled: unsupported.length === 0,
   })
   const rows: UserSummary[] = useMemo(
     () => users.data?.edges.map((edge) => edge.node) ?? [],
     [users.data],
   )
+  const people = usePeople(rows.map((row) => row.userId))
+  // A team-filtered answer is one unpaged page that names its team (ADR-17).
+  const team =
+    users.data && "team" in users.data
+      ? (users.data as Pick<TeamUsersPage, "team">).team
+      : undefined
   const columns = COLUMN_ORDER.filter((trait) =>
     rows.some((row) => row.traits[trait] !== undefined),
   )
@@ -260,6 +306,7 @@ export function UsersTable({
               q: undefined,
               cohort: undefined,
               cohortOp: undefined,
+              team: undefined,
             }))
           }
         >
@@ -289,34 +336,49 @@ export function UsersTable({
             <TableHead id="last">Last seen</TableHead>
           </TableHeader>
           <TableBody>
-            {rows.map((row) => (
-              <TableRow key={row.userId} id={row.userId} data-testid="users-row">
-                <TableCell>
-                  <Link
-                    {...links.user(row.userId)}
-                    className="flex items-center gap-2 underline-offset-2 hover:underline"
-                    data-testid="users-row-link"
-                  >
-                    <UserAvatar userId={row.userId} />
-                    <span className="max-w-64 truncate">{row.userId}</span>
-                  </Link>
-                </TableCell>
-                {columns.map((trait) => (
-                  <TableCell key={trait}>
-                    <TraitCell trait={trait} value={row.traits[trait]} traits={traits} />
+            {rows.map((row) => {
+              const person = personOf(people, row.userId)
+              return (
+                <TableRow key={row.userId} id={row.userId} data-testid="users-row">
+                  <TableCell>
+                    <Link
+                      {...links.user(row.userId)}
+                      className="flex items-center gap-2 underline-offset-2 hover:underline"
+                      data-testid="users-row-link"
+                    >
+                      <UserAvatar userId={row.userId} {...(person ? { person } : {})} />
+                      {person ? (
+                        <span className="max-w-64">
+                          <PersonName person={person} userId={row.userId} />
+                        </span>
+                      ) : (
+                        <span className="max-w-64 truncate">{row.userId}</span>
+                      )}
+                    </Link>
                   </TableCell>
-                ))}
-                <TableCell>
-                  <SeenCell instant={row.firstSeenAt} relative={false} />
-                </TableCell>
-                <TableCell>
-                  <SeenCell instant={row.lastSeenAt} relative />
-                </TableCell>
-              </TableRow>
-            ))}
+                  {columns.map((trait) => (
+                    <TableCell key={trait}>
+                      <TraitCell trait={trait} value={row.traits[trait]} traits={traits} />
+                    </TableCell>
+                  ))}
+                  <TableCell>
+                    <SeenCell instant={row.firstSeenAt} relative={false} />
+                  </TableCell>
+                  <TableCell>
+                    <SeenCell instant={row.lastSeenAt} relative />
+                  </TableCell>
+                </TableRow>
+              )
+            })}
           </TableBody>
         </Table>
-        {users.data ? (
+        {team?.truncated ? (
+          <p className="text-xs text-muted-foreground" data-testid="users-team-truncated">
+            {team.displayName} has more members than the filter can list, so only some of them are
+            shown.
+          </p>
+        ) : null}
+        {users.data && team === undefined ? (
           <PageControls
             pageInfo={users.data.pageInfo}
             size={DIRECTORY_PAGE_SIZE}
@@ -362,6 +424,7 @@ export function UsersTable({
           }
         />
         <CohortSelect search={search} />
+        <TeamSelect search={search} />
       </div>
       {body}
     </section>

@@ -1,4 +1,5 @@
 import { cn } from "cn"
+import { useState } from "react"
 
 /**
  * Two characters that tell IDs apart: the trailing two of a numbered ID (`user-042` → `42`, since
@@ -21,9 +22,57 @@ export function hueOf(userId: string): number {
   return hash % 360
 }
 
-/** A monogram on a tinted disc; decorative, since the ID is always written beside it. */
-export function UserAvatar({ userId, size = "sm" }: { userId: string; size?: "sm" | "lg" }) {
+/** Up to two initials of a display name, or the handle's first two letters. */
+export function initialsOf(displayName: string, handle: string): string {
+  const initials = displayName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => [...word][0]?.toUpperCase() ?? "")
+    .join("")
+  return initials || handle.slice(0, 2).toUpperCase()
+}
+
+/** What the directory says about the user, when it knows them (ADR-17). */
+interface AvatarPerson {
+  principalId: string
+  displayName: string
+  handle: string
+  avatar: "none" | "present"
+}
+
+/**
+ * A monogram on a tinted disc; decorative, since the ID is always written beside it. For a
+ * directory person it shows their avatar through this server's proxy, or their initials; the
+ * monogram stays the fallback when the image cannot load.
+ */
+export function UserAvatar({
+  userId,
+  size = "sm",
+  person,
+}: {
+  userId: string
+  size?: "sm" | "lg"
+  person?: AvatarPerson
+}) {
+  const [failed, setFailed] = useState(false)
   const hue = hueOf(userId)
+  if (person?.avatar === "present" && !failed) {
+    return (
+      <img
+        aria-hidden="true"
+        alt=""
+        data-testid="user-avatar"
+        src={`/api/meibo/avatar/${encodeURIComponent(person.principalId)}`}
+        loading="lazy"
+        onError={() => setFailed(true)}
+        className={cn(
+          "shrink-0 rounded-full bg-muted object-cover",
+          size === "lg" ? "size-12" : "size-6",
+        )}
+      />
+    )
+  }
   return (
     <span
       aria-hidden="true"
@@ -37,7 +86,7 @@ export function UserAvatar({ userId, size = "sm" }: { userId: string; size?: "sm
         size === "lg" ? "size-12 text-base" : "size-6 text-[0.625rem]",
       )}
     >
-      {monogramOf(userId)}
+      {person ? initialsOf(person.displayName, person.handle) : monogramOf(userId)}
     </span>
   )
 }

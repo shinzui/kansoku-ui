@@ -48,3 +48,6 @@ A connection is a named kansoku account. Connections are server-side configurati
 
 For development against the fake server, use `KANSOKU_BASE_URL=http://127.0.0.1:8090` and any
 `KANSOKU_SERVICE_TOKEN`.
+
+Optionally, `KANSOKU_UI_MEIBO_*` names users whose IDs are Shōmei subjects from a Meibo directory;
+see "People from a Meibo directory" in [`docs/user/deployment.md`](docs/user/deployment.md).

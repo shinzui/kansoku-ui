@@ -1,5 +1,9 @@
 # Bundle Update Log
 
+## 2026-12-11
+
+* **Addition**: ADR-17: People may be named from an optional Meibo directory, which narrows ADR-15
+
 ## 2026-11-28
 
 * **Update**: ADR-12 records the explicit Today so far selection and concrete UTC dates for MCP Analytics.

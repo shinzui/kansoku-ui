@@ -45,6 +45,7 @@ import {
   updateCohort,
   updateDefinition,
 } from "@/server/kansoku"
+import { listMeiboTeams, lookupPeople } from "@/server/meibo"
 
 import { unwrap } from "./result"
 
@@ -196,11 +197,40 @@ export const analysisQuery = (connectionId: string, id: string) =>
 /** One directory page; the input is kansoku's `/users` selection (EP-29). */
 export const usersQuery = (
   connectionId: string,
-  { page = {}, ...input }: UserDirectoryInput & { page?: PageInput },
+  { page = {}, team, ...input }: UserDirectoryInput & { page?: PageInput; team?: string },
 ) =>
   queryOptions({
-    queryKey: [...connectionKey(connectionId), "users", "list", input, page],
-    queryFn: async () => unwrap(await listUsers({ data: { connectionId, input, page } })),
+    queryKey: [...connectionKey(connectionId), "users", "list", input, page, team ?? null],
+    queryFn: async () =>
+      unwrap(
+        await listUsers({
+          data: { connectionId, input, page, ...(team === undefined ? {} : { team }) },
+        }),
+      ),
+    staleTime: 60_000,
+  })
+
+/** Shōmei-shaped analytics IDs: the only ones the directory is ever asked about (ADR-17). */
+const SHOMEI_SUBJECT = /^user_[0-9a-hjkmnp-tv-z]{26}$/
+
+/**
+ * Who analytics IDs are in the Meibo directory. Not per connection: the directory is the
+ * server's. Disabled when no ID could name a person, so other products' users cost nothing.
+ */
+export const peopleQuery = (ids: readonly string[]) => {
+  const wanted = [...new Set(ids.filter((id) => SHOMEI_SUBJECT.test(id)))].toSorted().slice(0, 500)
+  return queryOptions({
+    queryKey: ["meibo", "people", wanted],
+    queryFn: () => lookupPeople({ data: { ids: wanted } }),
+    staleTime: 60_000,
+    enabled: wanted.length > 0,
+  })
+}
+
+export const meiboTeamsQuery = () =>
+  queryOptions({
+    queryKey: ["meibo", "teams"],
+    queryFn: () => listMeiboTeams(),
     staleTime: 60_000,
   })
 

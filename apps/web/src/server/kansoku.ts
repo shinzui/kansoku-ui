@@ -31,6 +31,8 @@ import { z } from "zod"
 import { MAX_HISTORY_SITES } from "@/features/users/profile/search"
 
 import { attempt, attemptMcp, clientFor } from "./kansoku.server"
+import { meiboDirectory } from "./meibo.server"
+import { listTeamUsers } from "./team-users"
 
 export const CONNECTION_COOKIE = "kansoku-ui.connection"
 
@@ -158,9 +160,24 @@ export const MAX_HISTORY_EVENT_NAMES = 20
 const withUser = withConnection.extend({ userId: z.string().min(1) })
 
 export const listUsers = createServerFn({ method: "GET" })
-  .validator(withConnection.extend({ input: userDirectoryInput, page: pageSchema.default({}) }))
+  .validator(
+    withConnection.extend({
+      input: userDirectoryInput,
+      page: pageSchema.default({}),
+      /** A Meibo team (ADR-17): the page lists only its members' subjects, unpaged. */
+      team: z
+        .string()
+        .regex(/^[a-z]+_[0-9a-z]{1,64}$/)
+        .optional(),
+    }),
+  )
   .handler(({ data }) =>
-    attempt(() => clientFor(data.connectionId).users.list({ ...data.input, ...data.page })),
+    attempt(() => {
+      const client = clientFor(data.connectionId)
+      return data.team === undefined
+        ? client.users.list({ ...data.input, ...data.page })
+        : listTeamUsers(client, meiboDirectory(), data.input, data.team)
+    }),
   )
 
 export const getUser = createServerFn({ method: "GET" })

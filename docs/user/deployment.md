@@ -30,6 +30,7 @@ All of this is read from the environment of the running server.
 | `PORT`                                       | The listening port. The image sets 3000.                                  |
 | `KANSOKU_UI_PUBLIC_ORIGIN`                   | The origin browsers use, when a gateway makes it differ from what the server sees |
 | `KANSOKU_UI_KEEP_ALIVE_TIMEOUT_MS`            | Production HTTP idle timeout in milliseconds; default `95000`, range `1000`–`295000` inclusive |
+| `KANSOKU_UI_MEIBO_*`                         | Optional: name users from a Meibo directory; see "People from a Meibo directory" |
 
 Use one of the three connection forms. A connection `id` is lowercase letters, digits, and dashes;
 a `baseUrl` is `http` or `https` with no path.
@@ -53,6 +54,38 @@ origin from the browser's and refuses the request, unless
 `KANSOKU_UI_PUBLIC_ORIGIN=https://analytics.example.com` names the browser's origin. Set it behind a
 gateway. Because browsers do not exercise it, a wrong value will not show in one; to check it, send
 a server-function request with `Origin` and no `Sec-Fetch-Site`: a wrong origin answers 403.
+
+### People from a Meibo directory
+
+Optional, and off unless configured. When your users' analytics IDs are Shōmei subjects
+(`user_` and 26 lowercase Crockford base32 characters), the Users list, a user's profile and a
+cohort's members can show each person's name, avatar and teams from a
+Meibo directory (`mori://shinzui/meibo`), and the Users list gains a "Meibo team"
+filter. Any other ID is shown as before and is never sent to Meibo. Set all five, or none:
+
+| Variable                          | Meaning                                                                 |
+| --------------------------------- | ----------------------------------------------------------------------- |
+| `KANSOKU_UI_MEIBO_URL`            | Meibo's base URL, e.g. `http://meibo.personal.svc.cluster.local`        |
+| `KANSOKU_UI_MEIBO_TOKEN_URL`      | The OAuth token endpoint that issues Meibo's bearer tokens              |
+| `KANSOKU_UI_MEIBO_CLIENT_ID`      | A `client_credentials` client allowed the scope `meibo:read`             |
+| `KANSOKU_UI_MEIBO_CLIENT_SECRET`  | Its secret; keep it in the same secret store as the connection tokens    |
+| `KANSOKU_UI_MEIBO_ORGANIZATION`   | The handle of the organization whose members may be named, e.g. `tan`   |
+
+The client's subject must be linked in Meibo (as a service) and be a member of that
+organization, because Meibo serves avatars only to a linked caller sharing an organization with the
+subject. Only the organization's active members are named; everyone else, including paused people,
+reads as before. Some but not all of the five set is a configuration error: production answers 503
+and names the missing settings. The server reads Meibo with these Meibo routes: `by-handle`,
+`by-credential`, `memberships`, `{id}`, `{id}/credential`, `{id}/avatar/content`,
+`teams/{id}/members?expand=true`, `principals?kind=team` and the organization's `scope-snapshot`.
+Answers are cached for a minute in each server process. If Meibo cannot be read, pages show bare IDs.
+Avatars are served by this server at `/api/meibo/avatar/<principal id>`, so browsers never hold a
+Meibo token.
+
+The team filter lists at most 100 people (the rest are noted as not shown) on one unpaged page.
+Kansoku's users resource takes no user-ID filter, so the server asks it once per member with that
+member's ID as the search and every other filter unchanged. [ADR-17](../adr/0017-people-may-be-named-from-an-optional-meibo-directory.md)
+records the decision.
 
 ### Gateway connection reuse
 

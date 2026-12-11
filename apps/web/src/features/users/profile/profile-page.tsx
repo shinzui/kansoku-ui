@@ -28,6 +28,7 @@ import { links } from "@/lib/links"
 import { userQuery } from "@/lib/queries"
 
 import { UserAvatar } from "../avatar"
+import { personDetail, personOf, usePeople } from "../people"
 import { describeEvidence, describeStitching } from "./describe"
 import { EventHistory } from "./history"
 import { ProfileInsights } from "./insights"
@@ -67,13 +68,30 @@ async function copy(userId: string) {
 }
 
 function ProfileHeader({ profile }: { profile: UserProfile }) {
+  // The Meibo directory's name for a Shōmei-shaped ID, when this server has one (ADR-17).
+  const person = personOf(usePeople([profile.userId]), profile.userId)
   return (
     <header data-testid="profile-header" className="flex flex-wrap items-center gap-3">
-      <UserAvatar userId={profile.userId} size="lg" />
+      <UserAvatar userId={profile.userId} size="lg" {...(person ? { person } : {})} />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <h1 className="text-lg font-semibold break-all" data-testid="profile-user-id">
-          {profile.userId}
-        </h1>
+        {person ? (
+          <>
+            <h1 className="text-lg font-semibold" data-testid="profile-person-name">
+              {person.displayName}
+            </h1>
+            <p className="text-xs text-muted-foreground" data-testid="profile-person-detail">
+              {personDetail(person)}
+              {person.lifecycle === "active" ? "" : ` · ${person.lifecycle}`}
+            </p>
+            <p className="text-xs break-all text-muted-foreground" data-testid="profile-user-id">
+              {profile.userId}
+            </p>
+          </>
+        ) : (
+          <h1 className="text-lg font-semibold break-all" data-testid="profile-user-id">
+            {profile.userId}
+          </h1>
+        )}
         <p className="text-xs text-muted-foreground" data-testid="profile-activity">
           {activityLine(profile)}
         </p>

@@ -5,6 +5,8 @@ import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { useMemo, useState } from "react"
 
+import { UserAvatar } from "@/features/users/avatar"
+import { PersonName, personOf, usePeople } from "@/features/users/people"
 import { useConnection } from "@/lib/connection"
 import { formatNumber } from "@/lib/format"
 import { links } from "@/lib/links"
@@ -27,6 +29,7 @@ export function MembersPreview({ id, range }: { id: string; range: { from: strin
   }
   const size = useQuery(cohortSizeQuery(active.id, id, range))
   const members = useQuery(cohortMembersQuery(active.id, id, { ...range, page }))
+  const people = usePeople(members.data?.edges.map((edge) => edge.node) ?? [])
   return (
     <section className="flex flex-col gap-3" aria-labelledby="members-heading">
       <h2 id="members-heading" className="text-sm font-medium">
@@ -41,17 +44,27 @@ export function MembersPreview({ id, range }: { id: string; range: { from: strin
       {members.data ? (
         <>
           <ul className="flex max-w-sm flex-col text-sm" data-testid="members-list">
-            {members.data.edges.map((edge) => (
-              <li key={edge.cursor} className="border-b py-1">
-                <Link
-                  {...links.user(edge.node)}
-                  className="break-all underline-offset-2 hover:underline"
-                  data-testid="member-link"
-                >
-                  {edge.node}
-                </Link>
-              </li>
-            ))}
+            {members.data.edges.map((edge) => {
+              const person = personOf(people, edge.node)
+              return (
+                <li key={edge.cursor} className="border-b py-1">
+                  <Link
+                    {...links.user(edge.node)}
+                    className="break-all underline-offset-2 hover:underline"
+                    data-testid="member-link"
+                  >
+                    {person ? (
+                      <span className="flex items-center gap-2">
+                        <UserAvatar userId={edge.node} person={person} />
+                        <PersonName person={person} userId={edge.node} />
+                      </span>
+                    ) : (
+                      edge.node
+                    )}
+                  </Link>
+                </li>
+              )
+            })}
           </ul>
           {members.data.edges.length === 0 ? (
             <p className="text-sm text-muted-foreground">No members in this range.</p>

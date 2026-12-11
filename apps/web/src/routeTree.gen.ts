@@ -34,6 +34,7 @@ import { Route as ShellSavedMetricsIdRouteImport } from './routes/_shell/saved-m
 import { Route as ShellSavedMetricsNewRouteImport } from './routes/_shell/saved-metrics/new'
 import { Route as ShellUsersIndexRouteImport } from './routes/_shell/users/index'
 import { Route as ShellUsersUserIdRouteImport } from './routes/_shell/users/$userId'
+import { Route as ApiMeiboAvatarPrincipalIdRouteImport } from './routes/api/meibo/avatar/$principalId'
 
 const ShellRoute = ShellRouteImport.update({
   id: '/_shell',
@@ -159,6 +160,12 @@ const ShellUsersUserIdRoute = ShellUsersUserIdRouteImport.update({
   path: '/users/$userId',
   getParentRoute: () => ShellRoute,
 } as any)
+const ApiMeiboAvatarPrincipalIdRoute =
+  ApiMeiboAvatarPrincipalIdRouteImport.update({
+    id: '/api/meibo/avatar/$principalId',
+    path: '/api/meibo/avatar/$principalId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof ShellIndexRoute
@@ -185,6 +192,7 @@ export interface FileRoutesByFullPath {
   '/reports/': typeof ShellReportsIndexRoute
   '/saved-metrics/': typeof ShellSavedMetricsIndexRoute
   '/users/': typeof ShellUsersIndexRoute
+  '/api/meibo/avatar/$principalId': typeof ApiMeiboAvatarPrincipalIdRoute
 }
 export interface FileRoutesByTo {
   '/healthz': typeof HealthzRoute
@@ -210,6 +218,7 @@ export interface FileRoutesByTo {
   '/reports': typeof ShellReportsIndexRoute
   '/saved-metrics': typeof ShellSavedMetricsIndexRoute
   '/users': typeof ShellUsersIndexRoute
+  '/api/meibo/avatar/$principalId': typeof ApiMeiboAvatarPrincipalIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -238,6 +247,7 @@ export interface FileRoutesById {
   '/_shell/reports/': typeof ShellReportsIndexRoute
   '/_shell/saved-metrics/': typeof ShellSavedMetricsIndexRoute
   '/_shell/users/': typeof ShellUsersIndexRoute
+  '/api/meibo/avatar/$principalId': typeof ApiMeiboAvatarPrincipalIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -266,6 +276,7 @@ export interface FileRouteTypes {
     | '/reports/'
     | '/saved-metrics/'
     | '/users/'
+    | '/api/meibo/avatar/$principalId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/healthz'
@@ -291,6 +302,7 @@ export interface FileRouteTypes {
     | '/reports'
     | '/saved-metrics'
     | '/users'
+    | '/api/meibo/avatar/$principalId'
   id:
     | '__root__'
     | '/_shell'
@@ -318,6 +330,7 @@ export interface FileRouteTypes {
     | '/_shell/reports/'
     | '/_shell/saved-metrics/'
     | '/_shell/users/'
+    | '/api/meibo/avatar/$principalId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -325,6 +338,7 @@ export interface RootRouteChildren {
   HealthzRoute: typeof HealthzRoute
   DevApiRoute: typeof DevApiRoute
   DevChartsRoute: typeof DevChartsRoute
+  ApiMeiboAvatarPrincipalIdRoute: typeof ApiMeiboAvatarPrincipalIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -504,6 +518,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShellUsersUserIdRouteImport
       parentRoute: typeof ShellRoute
     }
+    '/api/meibo/avatar/$principalId': {
+      id: '/api/meibo/avatar/$principalId'
+      path: '/api/meibo/avatar/$principalId'
+      fullPath: '/api/meibo/avatar/$principalId'
+      preLoaderRoute: typeof ApiMeiboAvatarPrincipalIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -572,6 +593,7 @@ const rootRouteChildren: RootRouteChildren = {
   HealthzRoute: HealthzRoute,
   DevApiRoute: DevApiRoute,
   DevChartsRoute: DevChartsRoute,
+  ApiMeiboAvatarPrincipalIdRoute: ApiMeiboAvatarPrincipalIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
