@@ -45,6 +45,56 @@ function compareUsers(order: UserDirectoryInput["order"]) {
   }
 }
 
+/**
+ * The kansoku users among `subjects`, under every other page filter: one `/users` request per
+ * subject, `search` set to it, exact matches kept, in kansoku's page order.
+ */
+async function usersOf(
+  client: KansokuClient,
+  filters: Omit<UserDirectoryInput, "search">,
+  subjects: readonly string[],
+  concurrency: number,
+): Promise<UserSummary[]> {
+  const found: UserSummary[] = []
+  let next = 0
+  const lane = async () => {
+    while (next < subjects.length) {
+      const subject = subjects[next++] as string
+      // oxlint-disable-next-line eslint/no-await-in-loop -- each lane takes its next subject in turn
+      const page = await client.users.list({ ...filters, search: subject, first: 5 })
+      found.push(...page.edges.map((edge) => edge.node).filter((user) => user.userId === subject))
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(concurrency, subjects.length) }, lane))
+  return found.toSorted(compareUsers(filters.order))
+}
+
+/**
+ * The users the page's search names (ADR-17): `off` without a directory, `unavailable` when it
+ * could not be read, in which case the page keeps kansoku's own matches. Otherwise the
+ * directory's members whose name starts with the text, that kansoku lists under every other
+ * page filter. The search text itself is not sent to kansoku.
+ */
+export type UsersByNameAnswer =
+  | { state: "off" }
+  | { state: "unavailable" }
+  | { state: "ok"; users: UserSummary[] }
+
+export async function listUsersByName(
+  client: KansokuClient,
+  directory: MeiboDirectory | null,
+  input: UserDirectoryInput,
+  text: string,
+  concurrency = 8,
+): Promise<UsersByNameAnswer> {
+  if (directory === null) return { state: "off" }
+  const answer = await directory.searchPeople(text)
+  if (answer.state !== "ok") return { state: "unavailable" }
+  const { search: _search, ...filters } = input
+  const subjects = [...new Set(answer.matches.map((match) => match.subject))]
+  return { state: "ok", users: await usersOf(client, filters, subjects, concurrency) }
+}
+
 export async function listTeamUsers(
   client: KansokuClient,
   directory: MeiboDirectory | null,
@@ -78,18 +128,7 @@ export async function listTeamUsers(
   const subjects = answer.subjects.filter(
     (subject) => needle === undefined || subject.toLowerCase().includes(needle),
   )
-  const found: UserSummary[] = []
-  let next = 0
-  const lane = async () => {
-    while (next < subjects.length) {
-      const subject = subjects[next++] as string
-      // oxlint-disable-next-line eslint/no-await-in-loop -- each lane takes its next subject in turn
-      const page = await client.users.list({ ...filters, search: subject, first: 5 })
-      found.push(...page.edges.map((edge) => edge.node).filter((user) => user.userId === subject))
-    }
-  }
-  await Promise.all(Array.from({ length: Math.min(concurrency, subjects.length) }, lane))
-  const rows = found.toSorted(compareUsers(input.order))
+  const rows = await usersOf(client, filters, subjects, concurrency)
   return {
     edges: rows.map((node) => ({ node, cursor: node.userId })),
     pageInfo: { hasNextPage: false, hasPreviousPage: false, startCursor: null, endCursor: null },

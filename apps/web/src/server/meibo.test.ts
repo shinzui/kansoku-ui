@@ -3,6 +3,7 @@ import type { KansokuClient, UserDirectoryInput, UserSummary } from "@kansoku-ui
 import {
   createMeiboDirectory,
   loadMeiboConfig,
+  peopleSearchText,
   type MeiboConfig,
   type MeiboDirectory,
 } from "@kansoku-ui/api/server"
@@ -11,7 +12,7 @@ import { beforeEach, describe, expect, it } from "vitest"
 
 import { meiboDirectory, resetMeiboDirectoryForTests } from "./meibo.server"
 import { configurationProblem, resetConfigurationCheckForTests } from "./startup"
-import { listTeamUsers } from "./team-users"
+import { listTeamUsers, listUsersByName } from "./team-users"
 
 let failing = false
 let fake = createFakeMeibo({ failing: () => failing })
@@ -168,6 +169,57 @@ describe("people", () => {
   })
 })
 
+describe("searchPeople", () => {
+  const searches = () => fake.requests.filter((line) => line === "GET /v1/principals").length
+  const handles = async (text: string, people = directory()) => {
+    const answer = await people.searchPeople(text)
+    return answer.state === "ok" ? answer.matches.map((match) => match.person.handle) : answer
+  }
+
+  it("finds members by the start of their handle or display name, mapped to subjects", async () => {
+    const people = directory()
+    const answer = await people.searchPeople("ada")
+    expect(answer).toMatchObject({
+      state: "ok",
+      matches: [{ subject: MEIBO_SUBJECTS.ada, person: { displayName: "Ada Lovelace" } }],
+    })
+    expect(await handles("Grace H", people)).toEqual(["grace"])
+    // Meibo matches the start of the whole name, not of a later word.
+    expect(await handles("lovelace", people)).toEqual([])
+  })
+
+  it("keeps only the organization's active, linked members", async () => {
+    expect(await handles("out")).toEqual([])
+    expect(await handles("paused")).toEqual([])
+    expect(await handles("nolink")).toEqual([])
+  })
+
+  it("sends nothing for short, wildcard-only or ID-shaped text", async () => {
+    const people = directory()
+    expect(await handles("a", people)).toEqual([])
+    expect(await handles("%_", people)).toEqual([])
+    expect(await handles(MEIBO_SUBJECTS.ada, people)).toEqual([])
+    expect(searches()).toBe(0)
+    expect(peopleSearchText("  Ad%a_  ")).toBe("ada")
+    expect(peopleSearchText("a\\")).toBeNull()
+  })
+
+  it("asks Meibo once per text while the answer is fresh", async () => {
+    const people = directory()
+    await people.searchPeople("ada")
+    await people.searchPeople(" ADA ")
+    expect(searches()).toBe(1)
+    clock += 61_000
+    await people.searchPeople("ada")
+    expect(searches()).toBe(2)
+  })
+
+  it("is unavailable when Meibo fails", async () => {
+    failing = true
+    expect(await directory().searchPeople("ada")).toEqual({ state: "unavailable" })
+  })
+})
+
 describe("teams", () => {
   it("lists only the organization's active teams, by name", async () => {
     expect(await directory().teams()).toEqual({
@@ -282,5 +334,50 @@ describe("listTeamUsers", () => {
     await expect(listTeamUsers(client, directory(), {}, "team_00secret")).rejects.toMatchObject({
       code: "team_not_found",
     })
+  })
+})
+
+describe("listUsersByName", () => {
+  const summary = (userId: string): UserSummary => ({
+    userId,
+    traits: {},
+    firstSeenAt: "2026-12-01T00:00:00Z",
+    lastSeenAt: "2026-12-01T00:00:00Z",
+  })
+  function clientWith(users: UserSummary[]) {
+    const calls: UserDirectoryInput[] = []
+    const client = {
+      users: {
+        list: async (input: UserDirectoryInput) => {
+          calls.push(input)
+          const rows = users.filter((user) => user.userId.includes(input.search ?? ""))
+          return {
+            edges: rows.map((node) => ({ node, cursor: node.userId })),
+            pageInfo: { hasNextPage: false, hasPreviousPage: false },
+          }
+        },
+      },
+    } as unknown as KansokuClient
+    return { client, calls }
+  }
+
+  it("lists the kansoku users the directory names, under the other filters", async () => {
+    const { client, calls } = clientWith([summary(MEIBO_SUBJECTS.ada), summary("user-001")])
+    const input = { from: "2026-11-01", to: "2026-12-01", search: "ada" }
+    const answer = await listUsersByName(client, directory(), input, "ada")
+    expect(answer).toEqual({ state: "ok", users: [summary(MEIBO_SUBJECTS.ada)] })
+    expect(calls).toEqual([
+      expect.objectContaining({ from: "2026-11-01", search: MEIBO_SUBJECTS.ada }),
+    ])
+  })
+
+  it("is off without a directory and unavailable when it is down, asking kansoku nothing", async () => {
+    const { client, calls } = clientWith([summary(MEIBO_SUBJECTS.ada)])
+    expect(await listUsersByName(client, null, {}, "ada")).toEqual({ state: "off" })
+    failing = true
+    expect(await listUsersByName(client, directory(), {}, "ada")).toEqual({
+      state: "unavailable",
+    })
+    expect(calls).toHaveLength(0)
   })
 })

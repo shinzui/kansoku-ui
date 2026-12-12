@@ -58,10 +58,20 @@ a server-function request with `Origin` and no `Sec-Fetch-Site`: a wrong origin 
 ### People from a Meibo directory
 
 Optional, and off unless configured. When your users' analytics IDs are Shōmei subjects
-(`user_` and 26 lowercase Crockford base32 characters), the Users list, a user's profile and a
-cohort's members can show each person's name, avatar and teams from a
-Meibo directory (`mori://shinzui/meibo`), and the Users list gains a "Meibo team"
-filter. Any other ID is shown as before and is never sent to Meibo. Set all five, or none:
+(`user_` and 26 lowercase Crockford base32 characters), every place that shows such an ID can
+show the person's name, avatar and teams from a Meibo directory (`mori://shinzui/meibo`):
+- the Users list;
+- a user's profile, which also shows their handle and directory description;
+- a cohort's members;
+- Explore's `user_id` filter.
+
+People can also be found by name:
+- the Users search also lists people whose name or handle starts with the text, marked
+  "matched by name";
+- Explore's `user_id` filter and a static cohort's member editor gain a person picker.
+
+The Users list also gains a "Meibo team" filter. Any other ID is shown as before and is never
+sent to Meibo. Set all five, or none:
 
 | Variable                          | Meaning                                                                 |
 | --------------------------------- | ----------------------------------------------------------------------- |
@@ -77,14 +87,18 @@ subject. Only the organization's active members are named; everyone else, includ
 reads as before. Some but not all of the five set is a configuration error: production answers 503
 and names the missing settings. The server reads Meibo with these Meibo routes: `by-handle`,
 `by-credential`, `memberships`, `{id}`, `{id}/credential`, `{id}/avatar/content`,
-`teams/{id}/members?expand=true`, `principals?kind=team` and the organization's `scope-snapshot`.
+`teams/{id}/members?expand=true`, `principals?kind=team`, `principals?q=` (name search) and the
+organization's `scope-snapshot`.
 Answers are cached for a minute in each server process. If Meibo cannot be read, pages show bare IDs.
 Avatars are served by this server at `/api/meibo/avatar/<principal id>`, so browsers never hold a
 Meibo token.
 
 The team filter lists at most 100 people (the rest are noted as not shown) on one unpaged page.
 Kansoku's users resource takes no user-ID filter, so the server asks it once per member with that
-member's ID as the search and every other filter unchanged. [ADR-17](../adr/0017-people-may-be-named-from-an-optional-meibo-directory.md)
+member's ID as the search and every other filter unchanged. Name search works the same way for up
+to 20 matches. It sends Meibo only the typed text: 2 to 64 characters, not an ID, with `%`, `_`
+and `\` removed. Meibo matches the start of a handle or of the whole display name, so "ada" finds
+Ada Lovelace but "lovelace" does not. [ADR-17](../adr/0017-people-may-be-named-from-an-optional-meibo-directory.md)
 records the decision.
 
 ### Gateway connection reuse

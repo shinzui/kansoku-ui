@@ -1,11 +1,11 @@
 ---
 type: Architecture Decision Record
 title: People may be named from an optional Meibo directory
-description: When an operator configures a Meibo directory, the server names analytics IDs that are Shōmei subjects of one organization's active members (name, avatar, teams) and filters the Users list by a Meibo team; other IDs are never sent to Meibo, kansoku learns nothing of people or teams, and an unconfigured or unreadable directory leaves every screen as it was.
+description: When an operator configures a Meibo directory, the server names analytics IDs that are Shōmei subjects of one organization's active members (name, avatar, teams), finds those members by name, and filters the Users list by a Meibo team; other IDs are never sent to Meibo, kansoku learns nothing of people or teams, and an unconfigured or unreadable directory leaves every screen as it was.
 docId: ADR-17
 status: Accepted
 date: 2026-12-11
-timestamp: "2026-12-11T22:15:00Z"
+timestamp: "2026-12-12T01:00:00Z"
 generated:
   by: claude-code/claude-opus-5-5
   at: "2026-12-11T22:15:00Z"
@@ -33,6 +33,14 @@ endpoints unchanged. Kansoku serves several products, whose end users are not di
   `/api/meibo/avatar/<principal id>`.
 - **Only Shōmei subjects are looked up.** An ID matching `^user_[0-9a-hjkmnp-tv-z]{26}$` may be
   sent to Meibo; no other ID ever is, so other products' user IDs never reach the directory.
+- **Name search sends typed text, never an ID.** Users search, the Explore `user_id` picker and
+  the static cohort editor send text a person typed (2 to 64 characters, not itself a Shōmei
+  subject) to Meibo's prefix search. `%`, `_` and `\` are removed first, because Meibo passes the
+  text to SQL `LIKE` unescaped. Matches are kept only when they are the organization's active
+  members with a Shōmei subject, and they come back as those subjects. Kansoku still decides
+  who is listed: the Users list asks `/users` once per matched subject under the page's other
+  filters, as the team filter does, and marks the rows kansoku's own search did not find as
+  "matched by name". The search text never reaches kansoku.
 - **One organization.** Only the configured organization's active members (its scope snapshot)
   are named, teams included; avatars are served only for them. Anyone else reads as before.
 - **Additive.** Kansoku's users resource still decides who is listed and what is shown about
@@ -48,6 +56,9 @@ This narrows ADR-15: a person view may show directory facts about an ID, but nev
 from anything but kansoku's users resource.
 
 ## Consequences
+
+- Name search matches the start of a handle or of the whole display name, as Meibo does:
+  "ada" finds Ada Lovelace, "lovelace" does not.
 
 - A filtered page costs one kansoku request per team member; acceptable for a team, not for a
   large population. A user-ID filter on kansoku's `/users` would replace it, as a request to

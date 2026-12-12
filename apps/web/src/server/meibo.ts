@@ -1,4 +1,4 @@
-import type { PeopleAnswer, TeamsAnswer } from "@kansoku-ui/api/server"
+import type { PeopleAnswer, PeopleSearchAnswer, TeamsAnswer } from "@kansoku-ui/api/server"
 import { createServerFn } from "@tanstack/react-start"
 import { z } from "zod"
 
@@ -35,3 +35,19 @@ export const listMeiboTeams = createServerFn({ method: "GET" }).handler(
     }
   },
 )
+
+/**
+ * The organization's members whose handle or display name starts with the typed text (ADR-17).
+ * The text goes to Meibo only; kansoku still decides which of those people are analytics users.
+ */
+export const searchMeiboPeople = createServerFn({ method: "GET" })
+  .validator(z.object({ text: z.string().max(256) }))
+  .handler(async ({ data }): Promise<PeopleSearchAnswer> => {
+    const directory = meiboDirectory()
+    if (directory === null) return { state: "off" }
+    try {
+      return await directory.searchPeople(data.text)
+    } catch {
+      return { state: "unavailable" }
+    }
+  })

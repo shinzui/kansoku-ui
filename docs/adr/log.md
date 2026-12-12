@@ -1,5 +1,8 @@
 # Bundle Update Log
 
+## 2026-12-12
+* **Update**: ADR-17: the directory also finds an organization's members by name; typed text, never an ID, goes to Meibo, and kansoku still decides who is listed
+
 ## 2026-12-11
 
 * **Addition**: ADR-17: People may be named from an optional Meibo directory, which narrows ADR-15

@@ -117,8 +117,24 @@ export type TeamSubjectsAnswer =
   | { state: "not_found" }
   | { state: "ok"; team: MeiboTeam; subjects: string[]; truncated: boolean }
 
+/** A directory member found by name, and the analytics ID (Shōmei subject) they go by. */
+export interface PersonMatch {
+  subject: string
+  person: MeiboPerson
+}
+
+export type PeopleSearchAnswer =
+  | { state: "off" }
+  | { state: "unavailable" }
+  | { state: "ok"; matches: PersonMatch[] }
+
 export interface MeiboDirectory {
   people(ids: readonly string[]): Promise<PeopleAnswer>
+  /**
+   * The organization's members whose handle or display name starts with `text` (Meibo's prefix
+   * search), at most `MAX_PEOPLE_MATCHES`. Text `peopleSearchText` rejects is never sent.
+   */
+  searchPeople(text: string): Promise<PeopleSearchAnswer>
   teams(): Promise<TeamsAnswer>
   /** The Shōmei subjects of a team's organization members, nested teams flattened. */
   teamSubjects(teamId: string): Promise<TeamSubjectsAnswer>
@@ -130,6 +146,27 @@ export interface MeiboDirectory {
 export const MAX_PEOPLE_IDS = 500
 /** The most subjects a team filter selects; a larger team is marked truncated. */
 export const MAX_TEAM_SUBJECTS = 100
+/** The most people one name search returns. */
+export const MAX_PEOPLE_MATCHES = 20
+/** How much of a name a search sends, in code points. */
+export const MIN_PEOPLE_SEARCH = 2
+export const MAX_PEOPLE_SEARCH = 64
+
+/**
+ * What a name search sends to Meibo, or null to send nothing. Meibo matches the start of the
+ * lower-cased handle or display name with SQL `LIKE` and does not escape the text, so `%`, `_`
+ * and `\` are dropped. An ID is not a name: a Shōmei-shaped text is never sent.
+ */
+export function peopleSearchText(raw: string): string | null {
+  const trimmed = raw.trim()
+  if (isShomeiSubject(trimmed)) return null
+  const text = trimmed
+    .replaceAll(/[%_\\]/g, "")
+    .replaceAll(/\s+/g, " ")
+    .toLowerCase()
+  const length = [...text].length
+  return length < MIN_PEOPLE_SEARCH || length > MAX_PEOPLE_SEARCH ? null : text
+}
 const MAX_PAGES = 20
 const PAGE = 100
 
@@ -213,6 +250,7 @@ export function createMeiboDirectory(options: {
   const people = new Map<string, Cached<MeiboPerson | "unknown">>()
   const teams = new Map<string, Cached<MeiboTeam | null>>()
   const subjects = new Map<string, Cached<Extract<TeamSubjectsAnswer, { state: "ok" }> | null>>()
+  const searches = new Map<string, Cached<PersonMatch[]>>()
 
   const fresh = <Value>(entry: Cached<Value> | null | undefined): entry is Cached<Value> =>
     entry !== null && entry !== undefined && entry.expires > now()
@@ -386,6 +424,46 @@ export function createMeiboDirectory(options: {
       const answer: Record<string, MeiboPerson | "unknown"> = {}
       for (const id of wanted) answer[id] = people.get(id)?.value ?? "unknown"
       return { state: "ok", people: answer }
+    },
+
+    async searchPeople(raw) {
+      const text = peopleSearchText(raw)
+      if (text === null) return { state: "ok", matches: [] }
+      const known = searches.get(text)
+      if (fresh(known)) return { state: "ok", matches: known.value }
+      try {
+        const visible = await members()
+        const params = new URLSearchParams({ q: text, lifecycle: "active", first: "50" })
+        const page = await read(principalPage, `/v1/principals?${params}`)
+        const candidates = (page?.edges ?? [])
+          .map((edge) => edge.node)
+          .filter(
+            (view) =>
+              (view.kind === "person" || view.kind === "agent" || view.kind === "service") &&
+              visible.has(view.principal_id),
+          )
+          .slice(0, MAX_PEOPLE_MATCHES)
+        const found: PersonMatch[] = []
+        await pooled(candidates, concurrency, async (view) => {
+          const link = await read(
+            credentialLink,
+            `/v1/principals/${encodeURIComponent(view.principal_id)}/credential`,
+          )
+          if (!link || !isShomeiSubject(link.shomei_sub)) return
+          const cached = people.get(link.shomei_sub)
+          const named = fresh(cached) ? cached.value : await person(link.shomei_sub, visible)
+          if (!fresh(cached)) people.set(link.shomei_sub, keep(named))
+          if (named !== "unknown") found.push({ subject: link.shomei_sub, person: named })
+        })
+        const matches = found.toSorted((a, b) =>
+          a.person.displayName.localeCompare(b.person.displayName),
+        )
+        searches.set(text, keep(matches))
+        return { state: "ok", matches }
+      } catch (error) {
+        if (error instanceof Unavailable) return { state: "unavailable" }
+        throw error
+      }
     },
 
     async teams() {

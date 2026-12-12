@@ -38,6 +38,7 @@ import {
   listUserEvents,
   listUserHosts,
   listUsers,
+  listUsersByName,
   type PageInput,
   replaceAnalysis,
   replaceCohortMembers,
@@ -45,7 +46,7 @@ import {
   updateCohort,
   updateDefinition,
 } from "@/server/kansoku"
-import { listMeiboTeams, lookupPeople } from "@/server/meibo"
+import { listMeiboTeams, lookupPeople, searchMeiboPeople } from "@/server/meibo"
 
 import { unwrap } from "./result"
 
@@ -194,6 +195,20 @@ export const analysisQuery = (connectionId: string, id: string) =>
     queryFn: async () => unwrap(await getAnalysis({ data: { connectionId, id } })),
   })
 
+/**
+ * The users whose directory name starts with the page's search text, under its other filters
+ * (ADR-17). Asked only when the text could name a person; the answer is `off` without a directory.
+ */
+export const usersByNameQuery = (connectionId: string, input: UserDirectoryInput) => {
+  const text = input.search?.trim() ?? ""
+  return queryOptions({
+    queryKey: [...connectionKey(connectionId), "users", "by-name", input],
+    queryFn: async () => unwrap(await listUsersByName({ data: { connectionId, input, text } })),
+    staleTime: 60_000,
+    enabled: couldNamePeople(text),
+  })
+}
+
 /** One directory page; the input is kansoku's `/users` selection (EP-29). */
 export const usersQuery = (
   connectionId: string,
@@ -224,6 +239,26 @@ export const peopleQuery = (ids: readonly string[]) => {
     queryFn: () => lookupPeople({ data: { ids: wanted } }),
     staleTime: 60_000,
     enabled: wanted.length > 0,
+  })
+}
+
+/**
+ * Whether typed text could name a person: two or more characters and not itself a Shōmei
+ * subject. The server applies Meibo's own rules (`peopleSearchText`) on top.
+ */
+export function couldNamePeople(text: string): boolean {
+  const trimmed = text.trim()
+  return [...trimmed].length >= 2 && !SHOMEI_SUBJECT.test(trimmed)
+}
+
+/** Directory members found by name; never asked for text that could not name one. */
+export const peopleSearchQuery = (text: string) => {
+  const trimmed = text.trim().toLowerCase()
+  return queryOptions({
+    queryKey: ["meibo", "search", trimmed],
+    queryFn: () => searchMeiboPeople({ data: { text: trimmed } }),
+    staleTime: 60_000,
+    enabled: couldNamePeople(trimmed),
   })
 }
 

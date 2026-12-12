@@ -21,7 +21,13 @@ import type { Period } from "@/features/reports/search"
 import { useConnection } from "@/lib/connection"
 import { formatDateRange, formatInstant, formatRelativeTime } from "@/lib/format"
 import { links } from "@/lib/links"
-import { cohortsQuery, meiboTeamsQuery, usersQuery } from "@/lib/queries"
+import {
+  cohortsQuery,
+  couldNamePeople,
+  meiboTeamsQuery,
+  usersByNameQuery,
+  usersQuery,
+} from "@/lib/queries"
 import { PageControls, pageFromSearch, type RelaySearch } from "@/lib/relay"
 import type { TeamUsersPage } from "@/server/team-users"
 
@@ -263,10 +269,29 @@ export function UsersTable({
     }),
     enabled: unsupported.length === 0,
   })
-  const rows: UserSummary[] = useMemo(
-    () => users.data?.edges.map((edge) => edge.node) ?? [],
-    [users.data],
-  )
+  // With a directory, the search also finds people by name (ADR-17): on the first page of an
+  // unfiltered-by-team list, users kansoku did not match are listed first, marked as such.
+  const firstPage = search.after === undefined && search.before === undefined
+  const byName = useQuery({
+    ...usersByNameQuery(active.id, input),
+    enabled:
+      unsupported.length === 0 &&
+      firstPage &&
+      search.team === undefined &&
+      couldNamePeople(input.search ?? ""),
+  })
+  const { rows, namedOnly } = useMemo(() => {
+    const listed = users.data?.edges.map((edge) => edge.node) ?? []
+    const seen = new Set(listed.map((row) => row.userId))
+    const extra =
+      firstPage && search.team === undefined && byName.data?.state === "ok"
+        ? byName.data.users.filter((row) => !seen.has(row.userId))
+        : []
+    return {
+      rows: [...extra, ...listed] as UserSummary[],
+      namedOnly: new Set(extra.map((row) => row.userId)),
+    }
+  }, [users.data, byName.data, firstPage, search.team])
   const people = usePeople(rows.map((row) => row.userId))
   // A team-filtered answer is one unpaged page that names its team (ADR-17).
   const team =
@@ -347,6 +372,14 @@ export function UsersTable({
                     >
                       <PersonLabel userId={row.userId} person={person} />
                     </Link>
+                    {namedOnly.has(row.userId) ? (
+                      <span
+                        className="ml-1 text-xs text-muted-foreground"
+                        data-testid="users-row-by-name"
+                      >
+                        matched by name
+                      </span>
+                    ) : null}
                   </TableCell>
                   {columns.map((trait) => (
                     <TableCell key={trait}>

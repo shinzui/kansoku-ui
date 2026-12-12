@@ -17,6 +17,7 @@ import { PlusIcon, XIcon } from "lucide-react"
 import { useMemo, useState } from "react"
 
 import { nameOf, PersonLabel, personOf, usePeople } from "@/features/users/people"
+import { PersonPicker } from "@/features/users/person-picker"
 
 import { CohortInfo, useDimensionSources } from "./dimension-picker"
 import { dimensionOptions, dimensionTypeOf, type DimensionType, namespaceLabel } from "./dimensions"
@@ -252,6 +253,17 @@ function TermRow({
           ) : null}
         </>
       )}
+      {term.dimension === USER_ID_DIMENSION && term.op !== "set" && term.op !== "unset" ? (
+        <PersonPicker
+          label="Find a user by name"
+          className="w-full"
+          onSelect={(subject) => {
+            if (term.op !== "in") return onChange({ ...term, value: subject })
+            const values = Array.isArray(term.value) ? term.value : []
+            if (!values.includes(subject)) onChange({ ...term, value: [...values, subject] })
+          }}
+        />
+      ) : null}
     </div>
   )
 }

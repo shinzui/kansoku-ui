@@ -32,7 +32,7 @@ import { MAX_HISTORY_SITES } from "@/features/users/profile/search"
 
 import { attempt, attemptMcp, clientFor } from "./kansoku.server"
 import { meiboDirectory } from "./meibo.server"
-import { listTeamUsers } from "./team-users"
+import { listTeamUsers, listUsersByName as usersByName } from "./team-users"
 
 export const CONNECTION_COOKIE = "kansoku-ui.connection"
 
@@ -178,6 +178,15 @@ export const listUsers = createServerFn({ method: "GET" })
         ? client.users.list({ ...data.input, ...data.page })
         : listTeamUsers(client, meiboDirectory(), data.input, data.team)
     }),
+  )
+
+/** Users whose directory name starts with the search text (ADR-17), beside kansoku's own matches. */
+export const listUsersByName = createServerFn({ method: "GET" })
+  .validator(withConnection.extend({ input: userDirectoryInput, text: z.string().min(1).max(256) }))
+  .handler(({ data }) =>
+    attempt(() =>
+      usersByName(clientFor(data.connectionId), meiboDirectory(), data.input, data.text),
+    ),
   )
 
 export const getUser = createServerFn({ method: "GET" })

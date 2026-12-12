@@ -195,9 +195,17 @@ export function createFakeMeibo(options: FakeMeiboOptions = {}) {
     if (path === "/v1/principals" && request.method === "GET") {
       const kind = url.searchParams.get("kind")
       const lifecycle = url.searchParams.get("lifecycle")
+      // Meibo's `q`: the lower-cased handle or display name starts with it, as SQL `LIKE`.
+      const q = url.searchParams.get("q")?.toLowerCase()
       return connection(
         directory.principals
           .filter((x) => (!kind || x.kind === kind) && (!lifecycle || x.lifecycle === lifecycle))
+          .filter(
+            (x) =>
+              !q ||
+              x.handle.toLowerCase().startsWith(q) ||
+              x.display_name.toLowerCase().startsWith(q),
+          )
           .map(view),
         url,
       )
