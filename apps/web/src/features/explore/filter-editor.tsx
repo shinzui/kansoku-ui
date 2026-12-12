@@ -16,6 +16,8 @@ import { Input } from "@kansoku-ui/ui/components/input"
 import { PlusIcon, XIcon } from "lucide-react"
 import { useMemo, useState } from "react"
 
+import { nameOf, PersonLabel, personOf, usePeople } from "@/features/users/people"
+
 import { CohortInfo, useDimensionSources } from "./dimension-picker"
 import { dimensionOptions, dimensionTypeOf, type DimensionType, namespaceLabel } from "./dimensions"
 import type { Namespace } from "./routes"
@@ -77,16 +79,30 @@ export function changeOp(term: FilterTerm, op: FilterOp, type: DimensionType): F
 
 const EMPTY_TERM: FilterTerm = { dimension: "source", op: "eq", value: "" }
 
+/** Who a typed `user_id` is, when the directory names it (ADR-17); nothing otherwise. */
+function UserIdPerson({ userId }: { userId: string }) {
+  const person = personOf(usePeople([userId]), userId)
+  return person ? (
+    <span className="px-1 text-xs" data-testid="filter-user-person">
+      <PersonLabel userId={userId} person={person} />
+    </span>
+  ) : null
+}
+
 function TokenField({
   values,
   onChange,
   type,
+  people = false,
 }: {
   values: readonly FilterScalar[]
   onChange: (values: FilterScalar[]) => void
   type: DimensionType
+  /** The values are analytics IDs: name the ones the directory knows. */
+  people?: boolean
 }) {
   const [draft, setDraft] = useState("")
+  const known = usePeople(people ? values.map(String) : [])
   const add = () => {
     const tokens = draft
       .split(",")
@@ -101,8 +117,13 @@ function TokenField({
     <div className="flex flex-col gap-1">
       <div className="flex flex-wrap gap-1" data-testid="filter-tokens">
         {values.map((value) => (
-          <Badge key={String(value)} variant="secondary" className="gap-1">
-            {String(value)}
+          <Badge
+            key={String(value)}
+            variant="secondary"
+            className="gap-1"
+            {...(people ? { title: String(value) } : {})}
+          >
+            {people ? nameOf(personOf(known, String(value)), String(value)) : String(value)}
             <button
               type="button"
               aria-label={`Remove ${String(value)}`}
@@ -192,6 +213,7 @@ function TermRow({
         <TokenField
           values={Array.isArray(term.value) ? term.value : []}
           type={type}
+          people={term.dimension === USER_ID_DIMENSION}
           onChange={(value) => onChange({ ...term, value })}
         />
       ) : type === "boolean" ? (
@@ -205,25 +227,30 @@ function TermRow({
           onChange={(value) => onChange({ ...term, value: value === "true" })}
         />
       ) : (
-        <Input
-          aria-label="Filter value"
-          className="h-7 text-xs"
-          type={term.op === "gt" || term.op === "lt" ? "number" : "text"}
-          value={String(term.value ?? "")}
-          onChange={(event) =>
-            onChange({
-              ...term,
-              value: parseScalar(
-                event.target.value,
-                term.op === "contains"
-                  ? "string"
-                  : term.op === "gt" || term.op === "lt"
-                    ? "number"
-                    : type,
-              ),
-            })
-          }
-        />
+        <>
+          <Input
+            aria-label="Filter value"
+            className="h-7 text-xs"
+            type={term.op === "gt" || term.op === "lt" ? "number" : "text"}
+            value={String(term.value ?? "")}
+            onChange={(event) =>
+              onChange({
+                ...term,
+                value: parseScalar(
+                  event.target.value,
+                  term.op === "contains"
+                    ? "string"
+                    : term.op === "gt" || term.op === "lt"
+                      ? "number"
+                      : type,
+                ),
+              })
+            }
+          />
+          {term.dimension === USER_ID_DIMENSION && typeof term.value === "string" && term.value ? (
+            <UserIdPerson userId={term.value} />
+          ) : null}
+        </>
       )}
     </div>
   )

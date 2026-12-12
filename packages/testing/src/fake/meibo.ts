@@ -16,6 +16,7 @@ export interface FakePrincipal {
   /** The linked Shōmei subject. */
   sub?: string
   avatar?: boolean
+  description?: string
 }
 
 /** Shōmei-shaped subjects of the fixture people. */
@@ -48,7 +49,11 @@ export function meiboFixture() {
   const principals: FakePrincipal[] = [
     p("org_00tan", "org", "tan", "TAN"),
     p("org_00other", "org", "other", "Another organization"),
-    p("person_00ada", "person", "ada", "Ada Lovelace", { sub: MEIBO_SUBJECTS.ada, avatar: true }),
+    p("person_00ada", "person", "ada", "Ada Lovelace", {
+      sub: MEIBO_SUBJECTS.ada,
+      avatar: true,
+      description: "Writes the analytical engine's programs",
+    }),
     p("person_00grace", "person", "grace", "Grace Hopper", { sub: MEIBO_SUBJECTS.grace }),
     p("person_00paused", "person", "paused", "Paused Person", {
       sub: MEIBO_SUBJECTS.paused,
@@ -97,6 +102,7 @@ const view = (x: FakePrincipal) => ({
   handle: x.handle,
   display_name: x.display_name,
   lifecycle: x.lifecycle,
+  description: x.description ?? null,
   profile: null,
   avatar: x.avatar
     ? {

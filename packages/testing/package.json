@@ -9,6 +9,7 @@
   },
   "scripts": {
     "fake": "bun src/fake/main.ts",
+    "fake-meibo": "bun src/fake/meibo-main.ts",
     "fixtures": "bun src/scripts/fixtures.ts",
     "record": "bun src/scripts/record.ts",
     "refresh-contracts": "bun src/scripts/refresh-contracts.ts",

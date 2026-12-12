@@ -3,6 +3,13 @@ import { defineConfig, devices } from "@playwright/test"
 const baseURL = "http://localhost:3000"
 const fakePort = process.env.FAKE_PORT ?? "8090"
 const fakeURL = `http://127.0.0.1:${fakePort}`
+// The `people` project runs a second app with the optional Meibo directory on (ADR-17), against
+// its own fake kansoku whose first users go by the fake directory's Shōmei subjects.
+const peopleURL = "http://localhost:3200"
+const namedFakePort = process.env.NAMED_FAKE_PORT ?? "8092"
+const namedFakeURL = `http://127.0.0.1:${namedFakePort}`
+const meiboPort = process.env.FAKE_MEIBO_PORT ?? "8091"
+const meiboURL = `http://127.0.0.1:${meiboPort}`
 
 // Specs live under e2e/<section>/ and run against the fake kansoku; every project shares its
 // in-memory state, so specs that touch cohorts or definitions reset it in beforeEach.
@@ -75,6 +82,11 @@ export default defineConfig({
       testDir: "e2e/charts",
       use: { ...devices["Desktop Chrome"] },
     },
+    {
+      name: "people",
+      testDir: "e2e/people",
+      use: { ...devices["Desktop Chrome"], baseURL: peopleURL },
+    },
   ],
   webServer: [
     {
@@ -97,6 +109,37 @@ export default defineConfig({
           { id: "default", name: "Default", baseUrl: fakeURL, token: "ksk_s_fake" },
           { id: "down", name: "Down", baseUrl: "http://127.0.0.1:1", token: "ksk_s_fake" },
         ]),
+      },
+    },
+    {
+      command: `bun run --filter @kansoku-ui/testing fake --port ${namedFakePort} --meibo-subjects`,
+      cwd: "../..",
+      url: `${namedFakeURL}/health/live`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
+    },
+    {
+      command: `bun run --filter @kansoku-ui/testing fake-meibo --port ${meiboPort}`,
+      cwd: "../..",
+      url: `${meiboURL}/health/live`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
+    },
+    {
+      command: "bunx vite dev --port 3200 --strictPort",
+      url: peopleURL,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+      env: {
+        VITE_HIDE_DEVTOOLS: "1",
+        KANSOKU_CONNECTIONS: JSON.stringify([
+          { id: "default", name: "Default", baseUrl: namedFakeURL, token: "ksk_s_fake" },
+        ]),
+        KANSOKU_UI_MEIBO_URL: meiboURL,
+        KANSOKU_UI_MEIBO_TOKEN_URL: `${meiboURL}/oauth/token`,
+        KANSOKU_UI_MEIBO_CLIENT_ID: "meibo-reader",
+        KANSOKU_UI_MEIBO_CLIENT_SECRET: "meibo-reader-secret",
+        KANSOKU_UI_MEIBO_ORGANIZATION: "tan",
       },
     },
   ],

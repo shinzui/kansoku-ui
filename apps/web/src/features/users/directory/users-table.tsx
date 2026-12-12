@@ -25,8 +25,7 @@ import { cohortsQuery, meiboTeamsQuery, usersQuery } from "@/lib/queries"
 import { PageControls, pageFromSearch, type RelaySearch } from "@/lib/relay"
 import type { TeamUsersPage } from "@/server/team-users"
 
-import { UserAvatar } from "../avatar"
-import { PersonName, personOf, usePeople } from "../people"
+import { PersonLabel, personOf, usePeople } from "../people"
 import { useUsersNavigate } from "./navigate"
 import {
   DIRECTORY_PAGE_SIZE,
@@ -346,14 +345,7 @@ export function UsersTable({
                       className="flex items-center gap-2 underline-offset-2 hover:underline"
                       data-testid="users-row-link"
                     >
-                      <UserAvatar userId={row.userId} {...(person ? { person } : {})} />
-                      {person ? (
-                        <span className="max-w-64">
-                          <PersonName person={person} userId={row.userId} />
-                        </span>
-                      ) : (
-                        <span className="max-w-64 truncate">{row.userId}</span>
-                      )}
+                      <PersonLabel userId={row.userId} person={person} />
                     </Link>
                   </TableCell>
                   {columns.map((trait) => (

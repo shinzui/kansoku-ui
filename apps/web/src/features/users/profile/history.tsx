@@ -29,6 +29,7 @@ import { links } from "@/lib/links"
 import { userEventsQuery, userHostsQuery } from "@/lib/queries"
 import { PageControls, pageFromSearch, type RelaySearch } from "@/lib/relay"
 
+import { usePersonName } from "../people"
 import {
   describeHistorySummary,
   describeProperties,
@@ -422,6 +423,7 @@ export function EventHistory({
 }) {
   const { active } = useConnection()
   const navigate = useProfileNavigate()
+  const name = usePersonName(userId)
   const names = useMemo(() => parseEventNames(search.events), [search.events])
   const sites = useMemo(() => parseSites(search.sites), [search.sites])
   const range = useMemo(() => historyRange(search.period, today), [search.period, today])
@@ -495,7 +497,7 @@ export function EventHistory({
         ) : null}
         {history.data && shown > 0 ? (
           <>
-            <Table aria-label={`Events of ${userId}`} data-testid="history-table">
+            <Table aria-label={`Events of ${name}`} data-testid="history-table">
               <TableHeader>
                 <TableHead id="time" isRowHeader>
                   Time

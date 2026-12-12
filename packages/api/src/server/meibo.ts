@@ -94,6 +94,8 @@ export interface MeiboPerson {
   displayName: string
   lifecycle: string
   avatar: "none" | "present"
+  /** The directory's one-line description, when it has one. */
+  description: string | null
   /** The person's teams inside the organization, by display name. */
   teams: MeiboTeam[]
 }
@@ -141,6 +143,7 @@ const principalView = z
     display_name: z.string(),
     lifecycle: z.string(),
     avatar: avatarView,
+    description: z.string().nullish(),
   })
   .loose()
 type PrincipalView = z.infer<typeof principalView>
@@ -359,6 +362,7 @@ export function createMeiboDirectory(options: {
       displayName: view.display_name,
       lifecycle: view.lifecycle,
       avatar: view.avatar.state === "present" ? "present" : "none",
+      description: view.description?.trim() || null,
       teams: named
         .filter((candidate): candidate is MeiboTeam => candidate !== null)
         .toSorted((a, b) => a.displayName.localeCompare(b.displayName)),

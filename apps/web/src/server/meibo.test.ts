@@ -95,6 +95,7 @@ describe("people", () => {
           displayName: "Ada Lovelace",
           lifecycle: "active",
           avatar: "present",
+          description: "Writes the analytical engine's programs",
           // Secret team belongs to another organization, so it is not named.
           teams: [{ id: "team_00eng", handle: "engineering", displayName: "Engineering" }],
         },

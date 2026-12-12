@@ -28,7 +28,18 @@ import { type Page, paginate } from "./store"
 export const POPULATION_SIZE = 240
 
 /** Fixed-width IDs, in population order. */
-export const userIdAt = (index: number) => `user-${String(index + 1).padStart(3, "0")}`
+/**
+ * Shōmei-shaped IDs that some fixture users go by instead of `user-NNN`, so a fake started for
+ * the Meibo directory tests (ADR-17) has users the fake directory can name. Empty by default.
+ */
+let aliases: ReadonlyMap<number, string> = new Map()
+
+export function setUserAliases(byIndex: ReadonlyMap<number, string>): void {
+  aliases = byIndex
+}
+
+export const userIdAt = (index: number) =>
+  aliases.get(index) ?? `user-${String(index + 1).padStart(3, "0")}`
 
 const SEED = fnv1a64("fake-users")
 const DAY_MS = 86_400_000
@@ -428,6 +439,7 @@ export function directoryPage(
 }
 
 function userOrNotFound(now: Date, userId: string): FakeUser {
+  for (const [index, alias] of aliases) if (alias === userId) return userAt(index, now)
   const match = /^user-(\d{3})$/.exec(userId)
   const index = match ? Number(match[1]) - 1 : -1
   if (index < 0 || index >= POPULATION_SIZE) {

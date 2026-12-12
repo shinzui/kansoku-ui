@@ -31,6 +31,7 @@ import { links } from "@/lib/links"
 import { cohortsQuery, metricQuery } from "@/lib/queries"
 import { openTab } from "@/shell/tabs/store"
 
+import { usePersonName } from "../people"
 import {
   DEFAULT_INSIGHT_PRESET,
   firstDayRange,
@@ -436,6 +437,7 @@ function ActivityPanels({
 }) {
   const { active } = useConnection()
   const router = useRouter()
+  const personName = usePersonName(userId)
   const run = (query: MetricQuery) => metricQuery(active.id, query)
   const [calendar, byName, pages, devices, browsers, countries, revenue] = useQueries({
     queries: [
@@ -510,7 +512,7 @@ function ActivityPanels({
               query={queryFor(userId, range, "events", { timeGrain: "day" })}
               kind="calendar"
               grain="day"
-              options={{ valueKind: "count", ariaLabel: `Events per day of ${userId}` }}
+              options={{ valueKind: "count", ariaLabel: `Events per day of ${personName}` }}
               height={160}
             />
           )}
@@ -528,7 +530,7 @@ function ActivityPanels({
                 result={result}
                 dimension="event_name"
                 label="Event"
-                ariaLabel={`Events of ${userId} by name`}
+                ariaLabel={`Events of ${personName} by name`}
                 rowHref={eventHref}
               />
             )}
@@ -541,7 +543,7 @@ function ActivityPanels({
                 result={result}
                 dimension="route"
                 label="Page"
-                ariaLabel={`Page views of ${userId} by page`}
+                ariaLabel={`Page views of ${personName} by page`}
               />
             )}
           </PanelBody>
@@ -569,7 +571,7 @@ function ActivityPanels({
                       result={result}
                       dimension={dimension}
                       label={label}
-                      ariaLabel={`Sessions of ${userId} by ${label.toLowerCase()}`}
+                      ariaLabel={`Sessions of ${personName} by ${label.toLowerCase()}`}
                     />
                   )}
                 </PanelBody>

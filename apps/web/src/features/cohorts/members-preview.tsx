@@ -5,8 +5,7 @@ import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { useMemo, useState } from "react"
 
-import { UserAvatar } from "@/features/users/avatar"
-import { PersonName, personOf, usePeople } from "@/features/users/people"
+import { PersonLabel, personOf, usePeople } from "@/features/users/people"
 import { useConnection } from "@/lib/connection"
 import { formatNumber } from "@/lib/format"
 import { links } from "@/lib/links"
@@ -53,14 +52,8 @@ export function MembersPreview({ id, range }: { id: string; range: { from: strin
                     className="break-all underline-offset-2 hover:underline"
                     data-testid="member-link"
                   >
-                    {person ? (
-                      <span className="flex items-center gap-2">
-                        <UserAvatar userId={edge.node} person={person} />
-                        <PersonName person={person} userId={edge.node} />
-                      </span>
-                    ) : (
-                      edge.node
-                    )}
+                    {/* An ID the directory does not name stays the bare ID it always was. */}
+                    {person ? <PersonLabel userId={edge.node} person={person} /> : edge.node}
                   </Link>
                 </li>
               )

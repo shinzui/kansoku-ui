@@ -28,7 +28,7 @@ import { links } from "@/lib/links"
 import { userQuery } from "@/lib/queries"
 
 import { UserAvatar } from "../avatar"
-import { personDetail, personOf, usePeople } from "../people"
+import { personOf, usePeople, usePersonName } from "../people"
 import { describeEvidence, describeStitching } from "./describe"
 import { EventHistory } from "./history"
 import { ProfileInsights } from "./insights"
@@ -36,6 +36,7 @@ import type { ProfileSearch } from "./search"
 
 function ProfileBreadcrumb({ userId }: { userId: string }) {
   const router = useRouter()
+  const name = usePersonName(userId)
   return (
     <Breadcrumb>
       <BreadcrumbList>
@@ -43,7 +44,9 @@ function ProfileBreadcrumb({ userId }: { userId: string }) {
           <BreadcrumbLink href={router.buildLocation(links.users()).href}>Users</BreadcrumbLink>
         </BreadcrumbItem>
         <BreadcrumbItem>
-          <span className="max-w-[60vw] truncate text-foreground">{userId}</span>
+          <span className="max-w-[60vw] truncate text-foreground" data-testid="profile-breadcrumb">
+            {name}
+          </span>
         </BreadcrumbItem>
       </BreadcrumbList>
     </Breadcrumb>
@@ -79,10 +82,28 @@ function ProfileHeader({ profile }: { profile: UserProfile }) {
             <h1 className="text-lg font-semibold" data-testid="profile-person-name">
               {person.displayName}
             </h1>
-            <p className="text-xs text-muted-foreground" data-testid="profile-person-detail">
-              {personDetail(person)}
-              {person.lifecycle === "active" ? "" : ` · ${person.lifecycle}`}
+            <p
+              className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground"
+              data-testid="profile-person-detail"
+            >
+              <span>@{person.handle}</span>
+              {person.kind === "person" ? null : <Badge variant="outline">{person.kind}</Badge>}
+              {person.lifecycle === "active" ? null : (
+                <Badge variant="secondary" data-testid="profile-person-lifecycle">
+                  {person.lifecycle}
+                </Badge>
+              )}
+              {person.teams.map((team) => (
+                <Badge key={team.id} variant="outline" data-testid="profile-person-team">
+                  {team.displayName}
+                </Badge>
+              ))}
             </p>
+            {person.description ? (
+              <p className="text-sm" data-testid="profile-person-description">
+                {person.description}
+              </p>
+            ) : null}
             <p className="text-xs break-all text-muted-foreground" data-testid="profile-user-id">
               {profile.userId}
             </p>

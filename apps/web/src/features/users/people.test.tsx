@@ -14,6 +14,7 @@ const ada: MeiboPerson = {
   displayName: "Ada Lovelace",
   lifecycle: "active",
   avatar: "present",
+  description: "Writes the analytical engine's programs",
   teams: [{ id: "team_00eng", handle: "engineering", displayName: "Engineering" }],
 }
 
