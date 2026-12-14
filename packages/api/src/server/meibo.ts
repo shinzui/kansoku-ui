@@ -117,6 +117,50 @@ export type TeamSubjectsAnswer =
   | { state: "not_found" }
   | { state: "ok"; team: MeiboTeam; subjects: string[]; truncated: boolean }
 
+/** The most IDs one kansoku `user_id` `in` term takes (its IR-18). */
+export const MAX_USER_IDS_PER_TERM = 20
+
+/** One kansoku filter group: its terms are ORed, and the group is ANDed with the others. */
+export interface UserIdGroup {
+  terms: { dimension: "user_id"; op: "in"; value: string[] }[]
+}
+
+/**
+ * A team as an exact kansoku user selection: its members' subjects as one filter group of
+ * `user_id in` terms, at most `MAX_USER_IDS_PER_TERM` each. Never approximated (ADR-15): a team
+ * the directory cannot list in full is `unavailable`, not a partial selection.
+ */
+export type TeamSelection =
+  | { kind: "selection"; team: MeiboTeam; members: string[]; group: UserIdGroup }
+  | { kind: "empty"; team: MeiboTeam }
+  | { kind: "unavailable"; reason: "off" | "unavailable" | "not_found" | "truncated" }
+
+/** The members' subjects as ORed `user_id in` terms, at most 20 IDs each, in a stable order. */
+export function userIdGroup(subjects: readonly string[]): UserIdGroup | null {
+  const sorted = [...new Set(subjects)].toSorted()
+  if (sorted.length === 0) return null
+  const terms: UserIdGroup["terms"] = []
+  for (let start = 0; start < sorted.length; start += MAX_USER_IDS_PER_TERM) {
+    terms.push({
+      dimension: "user_id",
+      op: "in",
+      value: sorted.slice(start, start + MAX_USER_IDS_PER_TERM),
+    })
+  }
+  return { terms }
+}
+
+export function teamSelectionOf(answer: TeamSubjectsAnswer): TeamSelection {
+  if (answer.state !== "ok") return { kind: "unavailable", reason: answer.state }
+  if (answer.truncated || answer.subjects.length > MAX_TEAM_SUBJECTS) {
+    return { kind: "unavailable", reason: "truncated" }
+  }
+  const group = userIdGroup(answer.subjects)
+  return group === null
+    ? { kind: "empty", team: answer.team }
+    : { kind: "selection", team: answer.team, members: [...answer.subjects].toSorted(), group }
+}
+
 /** A directory member found by name, and the analytics ID (Shōmei subject) they go by. */
 export interface PersonMatch {
   subject: string
@@ -138,6 +182,8 @@ export interface MeiboDirectory {
   teams(): Promise<TeamsAnswer>
   /** The Shōmei subjects of a team's organization members, nested teams flattened. */
   teamSubjects(teamId: string): Promise<TeamSubjectsAnswer>
+  /** The team as an exact kansoku user selection; see `TeamSelection`. */
+  teamSelection(teamId: string): Promise<TeamSelection>
   /** The avatar PNG of an organization member; 404 for anyone else, 503 on failure. */
   avatar(principalId: string, ifNoneMatch: string | null): Promise<Response>
 }
@@ -407,7 +453,7 @@ export function createMeiboDirectory(options: {
     }
   }
 
-  return {
+  const directory: MeiboDirectory = {
     async people(ids) {
       const wanted = [...new Set(ids.filter(isShomeiSubject))].slice(0, MAX_PEOPLE_IDS)
       if (wanted.length === 0) return { state: "ok", people: {} }
@@ -486,6 +532,10 @@ export function createMeiboDirectory(options: {
       }
     },
 
+    async teamSelection(teamId) {
+      return teamSelectionOf(await directory.teamSubjects(teamId))
+    },
+
     async teamSubjects(teamId) {
       const known = subjects.get(teamId)
       if (fresh(known)) return known.value ?? { state: "not_found" }
@@ -558,4 +608,5 @@ export function createMeiboDirectory(options: {
       })
     },
   }
+  return directory
 }
