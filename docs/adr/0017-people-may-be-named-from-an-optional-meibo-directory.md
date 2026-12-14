@@ -52,6 +52,15 @@ endpoints unchanged. Kansoku serves several products, whose end users are not di
   the union as kansoku orders a page. The answer is one unpaged page; a larger team says that some
   members are not shown.
 
+- **A team's analytics are kansoku's answers for its members.** The Teams section, shown only
+  with a directory, measures a team by adding its members' subjects to a metric query as ORed
+  `user_id in` terms of at most 20 IDs each. Kansoku answers one exact figure (sessions, page
+  views, distinct users), never a sum of per-person answers, and never learns about teams. The
+  browser names only the team; the server adds the members. A team whose members cannot be
+  listed completely (over 100, or truncated), with no linked member, on a route without the
+  `user_id` filter, or combined with a cohort is refused with `team_unavailable` and the page
+  says why. At most 8 team metric requests run against kansoku at once per process.
+
 This narrows ADR-15: a person view may show directory facts about an ID, but never builds a person
 from anything but kansoku's users resource.
 

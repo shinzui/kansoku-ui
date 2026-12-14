@@ -483,6 +483,31 @@ describe("the fake user_id filter", () => {
     expect(await points(`/metrics/events?${range}&${userFilter("nobody")}`)).toEqual([])
   })
 
+  it("selects the union of ORed user_id terms, as a Meibo team sends", async () => {
+    const range = "from=2026-05-01&to=2026-11-12&timeGrain=none"
+    const total = async (route: string, selection: string) =>
+      (await points(`/metrics/${route}?${range}&${selection}`)).reduce(
+        (sum, point) => sum + point.value,
+        0,
+      )
+    const team = filter({
+      or: [
+        { dimension: "user_id", op: "in", value: ["user-001"] },
+        { dimension: "user_id", op: "in", value: ["user-002", "user-003"] },
+      ],
+    })
+    for (const route of ["sessions?measure=count&", "page-views?"]) {
+      const [path, extra] = route.split("?") as [string, string]
+      let sum = 0
+      for (const id of ["user-001", "user-002", "user-003"]) {
+        sum += await total(path, `${extra}${userFilter(id)}`)
+      }
+      expect(await total(path, `${extra}${team}`)).toBe(sum)
+      expect(sum).toBeGreaterThan(0)
+    }
+    expect(await total("users", team)).toBe(3)
+  })
+
   it("splits a user by cohort membership", async () => {
     const created = await call("/cohorts", {
       method: "POST",

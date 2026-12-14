@@ -15,7 +15,8 @@ import { type Answer, type GroupValue, type Point, vocabularyOf } from "./shared
 /**
  * kansoku's `user_id` filter (its IR-18) in the fake: a query naming users by `eq` or `in` is
  * answered from those users' histories in `users.ts`, so a profile's charts agree with the event
- * list beside them. Other selections (`neq`, `user_id` inside an OR) keep the synthetic answer.
+ * list beside them. A group of ORed `eq`/`in` terms, as a Meibo team sends, selects their union.
+ * Other selections (`neq`, `user_id` ORed with another dimension) keep the synthetic answer.
  */
 
 export interface PerUserContext {
@@ -41,15 +42,22 @@ export function assertUserFilterAccepted(query: ParsedQuery): void {
   }
 }
 
-/** The IDs a query selects, when every `user_id` term is its own `eq`/`in` AND group. */
+/** The IDs a query selects, when each AND group naming `user_id` holds only `eq`/`in` terms. */
 export function selectedUserIds(query: ParsedQuery): ReadonlySet<string> | null {
   let selected = null as Set<string> | null
   for (const group of query.filters) {
     const terms = group.terms.filter((term) => term.dimension === USER_ID_DIMENSION)
     if (terms.length === 0) continue
-    const [term] = terms
-    if (group.terms.length !== 1 || !term || (term.op !== "eq" && term.op !== "in")) return null
-    const ids = new Set((Array.isArray(term.value) ? term.value : [term.value]).map(String))
+    if (
+      terms.length !== group.terms.length ||
+      terms.some((term) => term.op !== "eq" && term.op !== "in")
+    ) {
+      return null
+    }
+    // The group's terms are ORed: it selects the union of their IDs.
+    const ids = new Set(
+      terms.flatMap((term) => (Array.isArray(term.value) ? term.value : [term.value])).map(String),
+    )
     const previous: Set<string> | null = selected
     selected = previous === null ? ids : new Set([...previous].filter((id: string) => ids.has(id)))
   }

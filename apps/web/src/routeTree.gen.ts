@@ -32,6 +32,8 @@ import { Route as ShellReportsSegmentRouteImport } from './routes/_shell/reports
 import { Route as ShellSavedMetricsIndexRouteImport } from './routes/_shell/saved-metrics/index'
 import { Route as ShellSavedMetricsIdRouteImport } from './routes/_shell/saved-metrics/$id'
 import { Route as ShellSavedMetricsNewRouteImport } from './routes/_shell/saved-metrics/new'
+import { Route as ShellTeamsIndexRouteImport } from './routes/_shell/teams/index'
+import { Route as ShellTeamsTeamIdRouteImport } from './routes/_shell/teams/$teamId'
 import { Route as ShellUsersIndexRouteImport } from './routes/_shell/users/index'
 import { Route as ShellUsersUserIdRouteImport } from './routes/_shell/users/$userId'
 import { Route as ApiMeiboAvatarPrincipalIdRouteImport } from './routes/api/meibo/avatar/$principalId'
@@ -150,6 +152,16 @@ const ShellSavedMetricsNewRoute = ShellSavedMetricsNewRouteImport.update({
   path: '/saved-metrics/new',
   getParentRoute: () => ShellRoute,
 } as any)
+const ShellTeamsIndexRoute = ShellTeamsIndexRouteImport.update({
+  id: '/teams/',
+  path: '/teams/',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellTeamsTeamIdRoute = ShellTeamsTeamIdRouteImport.update({
+  id: '/teams/$teamId',
+  path: '/teams/$teamId',
+  getParentRoute: () => ShellRoute,
+} as any)
 const ShellUsersIndexRoute = ShellUsersIndexRouteImport.update({
   id: '/users/',
   path: '/users/',
@@ -184,6 +196,7 @@ export interface FileRoutesByFullPath {
   '/reports/segment': typeof ShellReportsSegmentRoute
   '/saved-metrics/$id': typeof ShellSavedMetricsIdRoute
   '/saved-metrics/new': typeof ShellSavedMetricsNewRoute
+  '/teams/$teamId': typeof ShellTeamsTeamIdRoute
   '/users/$userId': typeof ShellUsersUserIdRoute
   '/cohorts/': typeof ShellCohortsIndexRoute
   '/events/': typeof ShellEventsIndexRoute
@@ -191,6 +204,7 @@ export interface FileRoutesByFullPath {
   '/insights/': typeof ShellInsightsIndexRoute
   '/reports/': typeof ShellReportsIndexRoute
   '/saved-metrics/': typeof ShellSavedMetricsIndexRoute
+  '/teams/': typeof ShellTeamsIndexRoute
   '/users/': typeof ShellUsersIndexRoute
   '/api/meibo/avatar/$principalId': typeof ApiMeiboAvatarPrincipalIdRoute
 }
@@ -210,6 +224,7 @@ export interface FileRoutesByTo {
   '/reports/segment': typeof ShellReportsSegmentRoute
   '/saved-metrics/$id': typeof ShellSavedMetricsIdRoute
   '/saved-metrics/new': typeof ShellSavedMetricsNewRoute
+  '/teams/$teamId': typeof ShellTeamsTeamIdRoute
   '/users/$userId': typeof ShellUsersUserIdRoute
   '/cohorts': typeof ShellCohortsIndexRoute
   '/events': typeof ShellEventsIndexRoute
@@ -217,6 +232,7 @@ export interface FileRoutesByTo {
   '/insights': typeof ShellInsightsIndexRoute
   '/reports': typeof ShellReportsIndexRoute
   '/saved-metrics': typeof ShellSavedMetricsIndexRoute
+  '/teams': typeof ShellTeamsIndexRoute
   '/users': typeof ShellUsersIndexRoute
   '/api/meibo/avatar/$principalId': typeof ApiMeiboAvatarPrincipalIdRoute
 }
@@ -239,6 +255,7 @@ export interface FileRoutesById {
   '/_shell/reports/segment': typeof ShellReportsSegmentRoute
   '/_shell/saved-metrics/$id': typeof ShellSavedMetricsIdRoute
   '/_shell/saved-metrics/new': typeof ShellSavedMetricsNewRoute
+  '/_shell/teams/$teamId': typeof ShellTeamsTeamIdRoute
   '/_shell/users/$userId': typeof ShellUsersUserIdRoute
   '/_shell/cohorts/': typeof ShellCohortsIndexRoute
   '/_shell/events/': typeof ShellEventsIndexRoute
@@ -246,6 +263,7 @@ export interface FileRoutesById {
   '/_shell/insights/': typeof ShellInsightsIndexRoute
   '/_shell/reports/': typeof ShellReportsIndexRoute
   '/_shell/saved-metrics/': typeof ShellSavedMetricsIndexRoute
+  '/_shell/teams/': typeof ShellTeamsIndexRoute
   '/_shell/users/': typeof ShellUsersIndexRoute
   '/api/meibo/avatar/$principalId': typeof ApiMeiboAvatarPrincipalIdRoute
 }
@@ -268,6 +286,7 @@ export interface FileRouteTypes {
     | '/reports/segment'
     | '/saved-metrics/$id'
     | '/saved-metrics/new'
+    | '/teams/$teamId'
     | '/users/$userId'
     | '/cohorts/'
     | '/events/'
@@ -275,6 +294,7 @@ export interface FileRouteTypes {
     | '/insights/'
     | '/reports/'
     | '/saved-metrics/'
+    | '/teams/'
     | '/users/'
     | '/api/meibo/avatar/$principalId'
   fileRoutesByTo: FileRoutesByTo
@@ -294,6 +314,7 @@ export interface FileRouteTypes {
     | '/reports/segment'
     | '/saved-metrics/$id'
     | '/saved-metrics/new'
+    | '/teams/$teamId'
     | '/users/$userId'
     | '/cohorts'
     | '/events'
@@ -301,6 +322,7 @@ export interface FileRouteTypes {
     | '/insights'
     | '/reports'
     | '/saved-metrics'
+    | '/teams'
     | '/users'
     | '/api/meibo/avatar/$principalId'
   id:
@@ -322,6 +344,7 @@ export interface FileRouteTypes {
     | '/_shell/reports/segment'
     | '/_shell/saved-metrics/$id'
     | '/_shell/saved-metrics/new'
+    | '/_shell/teams/$teamId'
     | '/_shell/users/$userId'
     | '/_shell/cohorts/'
     | '/_shell/events/'
@@ -329,6 +352,7 @@ export interface FileRouteTypes {
     | '/_shell/insights/'
     | '/_shell/reports/'
     | '/_shell/saved-metrics/'
+    | '/_shell/teams/'
     | '/_shell/users/'
     | '/api/meibo/avatar/$principalId'
   fileRoutesById: FileRoutesById
@@ -504,6 +528,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShellSavedMetricsNewRouteImport
       parentRoute: typeof ShellRoute
     }
+    '/_shell/teams/': {
+      id: '/_shell/teams/'
+      path: '/teams'
+      fullPath: '/teams/'
+      preLoaderRoute: typeof ShellTeamsIndexRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/teams/$teamId': {
+      id: '/_shell/teams/$teamId'
+      path: '/teams/$teamId'
+      fullPath: '/teams/$teamId'
+      preLoaderRoute: typeof ShellTeamsTeamIdRouteImport
+      parentRoute: typeof ShellRoute
+    }
     '/_shell/users/': {
       id: '/_shell/users/'
       path: '/users'
@@ -557,12 +595,14 @@ interface ShellRouteChildren {
   ShellInsightsIdRoute: typeof ShellInsightsIdRoute
   ShellSavedMetricsIdRoute: typeof ShellSavedMetricsIdRoute
   ShellSavedMetricsNewRoute: typeof ShellSavedMetricsNewRoute
+  ShellTeamsTeamIdRoute: typeof ShellTeamsTeamIdRoute
   ShellUsersUserIdRoute: typeof ShellUsersUserIdRoute
   ShellCohortsIndexRoute: typeof ShellCohortsIndexRoute
   ShellEventsIndexRoute: typeof ShellEventsIndexRoute
   ShellExploreIndexRoute: typeof ShellExploreIndexRoute
   ShellInsightsIndexRoute: typeof ShellInsightsIndexRoute
   ShellSavedMetricsIndexRoute: typeof ShellSavedMetricsIndexRoute
+  ShellTeamsIndexRoute: typeof ShellTeamsIndexRoute
   ShellUsersIndexRoute: typeof ShellUsersIndexRoute
 }
 
@@ -577,12 +617,14 @@ const ShellRouteChildren: ShellRouteChildren = {
   ShellInsightsIdRoute: ShellInsightsIdRoute,
   ShellSavedMetricsIdRoute: ShellSavedMetricsIdRoute,
   ShellSavedMetricsNewRoute: ShellSavedMetricsNewRoute,
+  ShellTeamsTeamIdRoute: ShellTeamsTeamIdRoute,
   ShellUsersUserIdRoute: ShellUsersUserIdRoute,
   ShellCohortsIndexRoute: ShellCohortsIndexRoute,
   ShellEventsIndexRoute: ShellEventsIndexRoute,
   ShellExploreIndexRoute: ShellExploreIndexRoute,
   ShellInsightsIndexRoute: ShellInsightsIndexRoute,
   ShellSavedMetricsIndexRoute: ShellSavedMetricsIndexRoute,
+  ShellTeamsIndexRoute: ShellTeamsIndexRoute,
   ShellUsersIndexRoute: ShellUsersIndexRoute,
 }
 

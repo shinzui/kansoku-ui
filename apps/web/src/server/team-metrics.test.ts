@@ -12,7 +12,7 @@ import {
 import { createFakeMeibo, MEIBO_SUBJECTS } from "@kansoku-ui/testing"
 import { describe, expect, it } from "vitest"
 
-import { withTeam } from "./team-metrics"
+import { createLimiter, withTeam } from "./team-metrics"
 
 const subjects = (count: number) =>
   Array.from({ length: count }, (_, index) => `user_${String(index).padStart(26, "0")}`)
@@ -126,5 +126,29 @@ describe("withTeam", () => {
     expect(await reasonOf(withTeam(directory(), query("sessions"), "team_00secret"))).toMatch(
       /no such team/,
     )
+  })
+})
+
+describe("createLimiter", () => {
+  it("runs at most the limit at once and every task in the end", async () => {
+    const run = createLimiter(2)
+    let active = 0
+    let peak = 0
+    const task = (value: number) =>
+      run(async () => {
+        active += 1
+        peak = Math.max(peak, active)
+        await new Promise((resolve) => setTimeout(resolve, 5))
+        active -= 1
+        return value
+      })
+    expect(await Promise.all([1, 2, 3, 4, 5].map(task))).toEqual([1, 2, 3, 4, 5])
+    expect(peak).toBe(2)
+  })
+
+  it("frees a slot when a task fails", async () => {
+    const run = createLimiter(1)
+    await expect(run(() => Promise.reject(new Error("no")))).rejects.toThrow("no")
+    expect(await run(async () => "next")).toBe("next")
   })
 })

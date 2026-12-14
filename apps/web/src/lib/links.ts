@@ -1,5 +1,6 @@
 import type { ReportDimension, ReportSearch } from "@/features/reports/search"
 import type { ReportTabId } from "@/features/reports/segment"
+import type { TeamsSearch } from "@/features/teams/search"
 import type { UsersSearch } from "@/features/users/directory/search"
 import type { ProfileSearch } from "@/features/users/profile/search"
 
@@ -42,6 +43,10 @@ export const links = {
   /** One identified user's profile; `search` carries the history's filters and page. */
   user: (userId: string, search?: ProfileSearch) =>
     ({ to: "/users/$userId", params: { userId }, search: search ?? {} }) as const,
+  /** Meibo teams (ADR-17); `search` carries the period and the compared measure. */
+  teams: (search?: TeamsSearch) => ({ to: "/teams", search: search ?? {} }) as const,
+  team: (teamId: string, search?: TeamsSearch) =>
+    ({ to: "/teams/$teamId", params: { teamId }, search: search ?? {} }) as const,
   cohorts: () => ({ to: "/cohorts" }) as const,
   cohort: (id: string) => ({ to: "/cohorts/$id", params: { id } }) as const,
   savedMetrics: () => ({ to: "/saved-metrics" }) as const,

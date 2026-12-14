@@ -55,3 +55,16 @@ test("an unknown address renders the not-found page", async ({ page }) => {
   await page.goto("/nope")
   await expect(page.getByRole("heading", { name: "Not found", level: 1 })).toBeVisible()
 })
+
+// This project runs without a Meibo directory (ADR-17): Teams exists only with one.
+test("without a directory the rail has no Teams and /teams is not found", async ({ page }) => {
+  await gotoShell(page, "/users")
+  const rail = page.getByRole("navigation", { name: "Sections" })
+  await expect(rail.getByRole("link", { name: "Users" })).toBeVisible()
+  await expect(rail.getByRole("link", { name: "Teams" })).toHaveCount(0)
+  for (const path of ["/teams", "/teams/team_00eng"]) {
+    await page.goto(path)
+    await expect(page.getByRole("heading", { name: "Not found", level: 1 })).toBeVisible()
+    await expect(page.getByTestId("teams-page")).toHaveCount(0)
+  }
+})

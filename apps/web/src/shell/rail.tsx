@@ -1,6 +1,9 @@
 import { Tooltip, TooltipTrigger } from "@kansoku-ui/ui/components/tooltip"
+import { useQuery } from "@tanstack/react-query"
 import { Link, useLocation } from "@tanstack/react-router"
 import { cn } from "cn"
+
+import { meiboStatusQuery } from "@/lib/queries"
 
 import { type Section, sectionForPathname, sections } from "./navigation"
 
@@ -31,7 +34,10 @@ function RailButton({ section, active }: { section: Section; active: boolean }) 
 export function Rail() {
   const pathname = useLocation({ select: (location) => location.pathname })
   const current = sectionForPathname(pathname)
-  const main = sections.filter((section) => section.id !== "settings")
+  const directory = useQuery(meiboStatusQuery()).data?.enabled === true
+  const main = sections.filter(
+    (section) => section.id !== "settings" && (directory || section.needsDirectory !== true),
+  )
   const settings = sections.find((section) => section.id === "settings") as Section
   return (
     <nav

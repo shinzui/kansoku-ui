@@ -68,3 +68,26 @@ export async function withTeam(
   if (directory === null) throw teamUnavailable("off")
   return narrowToTeam(query, await directory.teamSelection(teamId))
 }
+
+/** At most this many team metric requests run against kansoku at once, per process. */
+export const MAX_CONCURRENT_TEAM_METRICS = 8
+
+/** A counting semaphore: `run` waits for one of `limit` slots. */
+export function createLimiter(limit: number) {
+  let running = 0
+  const waiting: (() => void)[] = []
+  return async function run<T>(task: () => Promise<T>): Promise<T> {
+    if (running >= limit) await new Promise<void>((resolve) => waiting.push(resolve))
+    else running += 1
+    try {
+      return await task()
+    } finally {
+      const next = waiting.shift()
+      if (next) next()
+      else running -= 1
+    }
+  }
+}
+
+/** The process's team-metric limiter (plan: at most 8 teams at once on the server). */
+export const teamMetricSlot = createLimiter(MAX_CONCURRENT_TEAM_METRICS)

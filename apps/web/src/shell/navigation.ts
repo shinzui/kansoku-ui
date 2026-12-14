@@ -10,6 +10,7 @@ import {
   Settings,
   UserRound,
   Users,
+  UsersRound,
 } from "lucide-react"
 
 export type SectionId =
@@ -19,6 +20,7 @@ export type SectionId =
   | "insights"
   | "explore"
   | "users"
+  | "teams"
   | "cohorts"
   | "saved-metrics"
   | "events"
@@ -29,6 +31,8 @@ export interface Section {
   title: string
   href: string
   icon: LucideIcon
+  /** Shown only when the server has a Meibo directory (ADR-17). */
+  needsDirectory?: boolean
 }
 
 /** In rail order; settings is pinned to the bottom. */
@@ -39,6 +43,7 @@ export const sections: readonly Section[] = [
   { id: "insights", title: "Insights", href: "/insights", icon: Lightbulb },
   { id: "explore", title: "Explore", href: "/explore", icon: Compass },
   { id: "users", title: "Users", href: "/users", icon: UserRound },
+  { id: "teams", title: "Teams", href: "/teams", icon: UsersRound, needsDirectory: true },
   { id: "cohorts", title: "Cohorts", href: "/cohorts", icon: Users },
   { id: "saved-metrics", title: "Saved metrics", href: "/saved-metrics", icon: Bookmark },
   { id: "events", title: "Events", href: "/events", icon: ListTree },

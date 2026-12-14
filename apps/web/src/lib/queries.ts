@@ -43,10 +43,17 @@ import {
   replaceAnalysis,
   replaceCohortMembers,
   runMetric,
+  runTeamMetric,
   updateCohort,
   updateDefinition,
 } from "@/server/kansoku"
-import { listMeiboTeams, lookupPeople, searchMeiboPeople } from "@/server/meibo"
+import {
+  describeMeiboTeam,
+  listMeiboTeams,
+  lookupPeople,
+  meiboStatus,
+  searchMeiboPeople,
+} from "@/server/meibo"
 
 import { unwrap } from "./result"
 
@@ -67,6 +74,19 @@ export const metricQuery = (connectionId: string, query: MetricQuery) =>
     queryFn: async () =>
       unwrap(await runMetric({ data: { connectionId, query: toSearch(query) } })),
     staleTime: 60_000,
+  })
+
+/**
+ * A metric for one Meibo team: the server adds the members (ADR-17). A `team_unavailable` error
+ * means the figure cannot be exact for this team, and the page says so instead.
+ */
+export const teamMetricQuery = (connectionId: string, query: MetricQuery, team: string) =>
+  queryOptions({
+    queryKey: [...connectionKey(connectionId), "team-metric", team, normalizeQuery(query)],
+    queryFn: async () =>
+      unwrap(await runTeamMetric({ data: { connectionId, query: toSearch(query), team } })),
+    staleTime: 60_000,
+    retry: false,
   })
 
 export const cohortsQuery = (connectionId: string, page: PageInput = {}) =>
@@ -261,6 +281,21 @@ export const peopleSearchQuery = (text: string) => {
     enabled: couldNamePeople(trimmed),
   })
 }
+
+/** Whether the server has a directory configured; it never asks Meibo. */
+export const meiboStatusQuery = () =>
+  queryOptions({
+    queryKey: ["meibo", "status"],
+    queryFn: () => meiboStatus(),
+    staleTime: Number.POSITIVE_INFINITY,
+  })
+
+export const meiboTeamQuery = (team: string) =>
+  queryOptions({
+    queryKey: ["meibo", "team", team],
+    queryFn: () => describeMeiboTeam({ data: { team } }),
+    staleTime: 60_000,
+  })
 
 export const meiboTeamsQuery = () =>
   queryOptions({

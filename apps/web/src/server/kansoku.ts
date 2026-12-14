@@ -32,6 +32,7 @@ import { MAX_HISTORY_SITES } from "@/features/users/profile/search"
 
 import { attempt, attemptMcp, clientFor } from "./kansoku.server"
 import { meiboDirectory } from "./meibo.server"
+import { teamMetricSlot, withTeam } from "./team-metrics"
 import { listTeamUsers, listUsersByName as usersByName } from "./team-users"
 
 export const CONNECTION_COOKIE = "kansoku-ui.connection"
@@ -64,6 +65,25 @@ export const runMetric = createServerFn({ method: "POST" })
   .validator(withConnection.extend({ query: metricQuerySearchSchema }))
   .handler(({ data }) =>
     attempt(() => clientFor(data.connectionId).metrics.run(fromSearch(data.query))),
+  )
+
+/**
+ * A metric narrowed to one Meibo team (ADR-17). The browser names the team; its members' analytics
+ * IDs are added here by `withTeam`, which refuses with `team_unavailable` when the figure could not
+ * be exact.
+ */
+export const runTeamMetric = createServerFn({ method: "POST" })
+  .validator(
+    withConnection.extend({
+      query: metricQuerySearchSchema,
+      team: z.string().regex(/^[a-z]+_[0-9a-z]{1,64}$/),
+    }),
+  )
+  .handler(({ data }) =>
+    attempt(async () => {
+      const query = await withTeam(meiboDirectory(), fromSearch(data.query), data.team)
+      return teamMetricSlot(() => clientFor(data.connectionId).metrics.run(query))
+    }),
   )
 
 export const readMcpOverview = createServerFn({ method: "GET" })

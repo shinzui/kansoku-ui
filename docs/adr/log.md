@@ -1,5 +1,8 @@
 # Bundle Update Log
 
+## 2026-12-14
+* **Update**: ADR-17: a Teams section measures a Meibo team as kansoku's exact answer for its members' IDs, as ORed `user_id in` terms added on the server, and refuses with `team_unavailable` when it cannot be exact
+
 ## 2026-12-12
 * **Update**: ADR-17: the directory also finds an organization's members by name; typed text, never an ID, goes to Meibo, and kansoku still decides who is listed
 

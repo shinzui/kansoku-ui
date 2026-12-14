@@ -1,4 +1,9 @@
-import type { PeopleAnswer, PeopleSearchAnswer, TeamsAnswer } from "@kansoku-ui/api/server"
+import type {
+  MeiboTeam,
+  PeopleAnswer,
+  PeopleSearchAnswer,
+  TeamsAnswer,
+} from "@kansoku-ui/api/server"
 import { createServerFn } from "@tanstack/react-start"
 import { z } from "zod"
 
@@ -18,6 +23,42 @@ export const lookupPeople = createServerFn({ method: "POST" })
     if (directory === null) return { state: "off" }
     try {
       return await directory.people(data.ids)
+    } catch {
+      return { state: "unavailable" }
+    }
+  })
+
+/**
+ * Whether this server has a Meibo directory configured (ADR-17). It reads only the settings and
+ * never calls Meibo, so the rail can decide on its Teams section without a directory request.
+ */
+export const meiboStatus = createServerFn({ method: "GET" }).handler(
+  async (): Promise<{ enabled: boolean }> => ({ enabled: meiboDirectory() !== null }),
+)
+
+/** One team, as a team page shows it: its name and how many members have an analytics ID. */
+export type TeamAnswer =
+  | { state: "off" }
+  | { state: "unavailable" }
+  | { state: "not_found" }
+  | { state: "ok"; team: MeiboTeam; members: number; truncated: boolean }
+
+/** A team's name and size; its members' IDs stay on this server. */
+export const describeMeiboTeam = createServerFn({ method: "GET" })
+  .validator(z.object({ team: z.string().regex(/^[a-z]+_[0-9a-z]{1,64}$/) }))
+  .handler(async ({ data }): Promise<TeamAnswer> => {
+    const directory = meiboDirectory()
+    if (directory === null) return { state: "off" }
+    try {
+      const answer = await directory.teamSubjects(data.team)
+      return answer.state === "ok"
+        ? {
+            state: "ok",
+            team: answer.team,
+            members: answer.subjects.length,
+            truncated: answer.truncated,
+          }
+        : answer
     } catch {
       return { state: "unavailable" }
     }
