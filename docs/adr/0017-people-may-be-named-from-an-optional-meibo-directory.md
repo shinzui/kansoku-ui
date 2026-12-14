@@ -64,6 +64,13 @@ endpoints unchanged. Kansoku serves several products, whose end users are not di
   with a directory: every figure on every tab goes through the server's team path, and
   "Open in explorer" is hidden, because Explorer cannot express a team. A profile's teams
   link to their team pages.
+- **A team may be copied into a cohort, on request.** Kansoku still does not learn about
+  teams on its own. From the Cohorts page a person may copy a team into an ordinary static
+  cohort named `Meibo team: <handle>`: the server creates it, or finds it by that exact name,
+  and replaces its members with the team's subjects. The person then owns it like any other
+  cohort, and it does not follow later team changes; its page offers a refresh, which
+  replaces the members again. A truncated team, or a cohort of that name that is not static,
+  is refused and nothing changes.
 
 This narrows ADR-15: a person view may show directory facts about an ID, but never builds a person
 from anything but kansoku's users resource.

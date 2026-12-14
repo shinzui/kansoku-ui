@@ -1,6 +1,7 @@
 # Bundle Update Log
 
 ## 2026-12-14
+* **Update**: ADR-17: a Meibo team may be copied into a static cohort on request, and refreshed only on request
 * **Update**: ADR-17: Reports can be narrowed to a Meibo team, and a profile's teams link to their team pages
 * **Update**: ADR-17: a Teams section measures a Meibo team as kansoku's exact answer for its members' IDs, as ORed `user_id in` terms added on the server, and refuses with `team_unavailable` when it cannot be exact
 

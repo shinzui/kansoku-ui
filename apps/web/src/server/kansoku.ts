@@ -32,6 +32,7 @@ import { MAX_HISTORY_SITES } from "@/features/users/profile/search"
 
 import { attempt, attemptMcp, clientFor } from "./kansoku.server"
 import { meiboDirectory } from "./meibo.server"
+import { snapshotTeamCohort } from "./team-cohorts"
 import { teamMetricSlot, withTeam } from "./team-metrics"
 import { listTeamUsers, listUsersByName as usersByName } from "./team-users"
 
@@ -153,6 +154,16 @@ export const replaceCohortMembers = createServerFn({ method: "POST" })
   .validator(withId.extend({ userIds: z.array(z.string()) }))
   .handler(({ data }) =>
     attempt(() => clientFor(data.connectionId).cohorts.replaceMembers(data.id, data.userIds)),
+  )
+
+/**
+ * Copies a Meibo team into its static cohort, `Meibo team: <handle>` (ADR-17): creates it or
+ * replaces its members. The members' subjects never reach the browser.
+ */
+export const snapshotMeiboTeamCohort = createServerFn({ method: "POST" })
+  .validator(withConnection.extend({ team: z.string().regex(/^[a-z]+_[0-9a-z]{1,64}$/) }))
+  .handler(({ data }) =>
+    attempt(() => snapshotTeamCohort(clientFor(data.connectionId), meiboDirectory(), data.team)),
   )
 
 export const getCohortSize = createServerFn({ method: "GET" })

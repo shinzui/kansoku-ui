@@ -44,6 +44,7 @@ import {
   replaceCohortMembers,
   runMetric,
   runTeamMetric,
+  snapshotMeiboTeamCohort,
   updateCohort,
   updateDefinition,
 } from "@/server/kansoku"
@@ -409,6 +410,12 @@ export const useDeleteCohort = (connectionId: string) =>
 export const useReplaceCohortMembers = (connectionId: string) =>
   useCohortMutation(connectionId, async ({ id, userIds }: { id: string; userIds: string[] }) =>
     unwrap(await replaceCohortMembers({ data: { connectionId, id, userIds } })),
+  )
+
+/** Copies a Meibo team into its static cohort, or refreshes it (ADR-17). */
+export const useSnapshotTeamCohort = (connectionId: string) =>
+  useCohortMutation(connectionId, async (team: string) =>
+    unwrap(await snapshotMeiboTeamCohort({ data: { connectionId, team } })),
   )
 
 export const useCreateDefinition = (connectionId: string) =>

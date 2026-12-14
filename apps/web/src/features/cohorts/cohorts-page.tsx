@@ -26,6 +26,7 @@ import { PageControls, pageFromSearch, type RelaySearch } from "@/lib/relay"
 import { CohortFormDialog } from "./cohort-form"
 import { describeCohort } from "./cohort-schemas"
 import { defaultCohortRange } from "./range"
+import { TeamCohortAction } from "./team-cohort"
 
 const features = tableFeatures({})
 const column = createColumnHelper<typeof features, Cohort>()
@@ -65,7 +66,10 @@ export function CohortsPage({ search }: { search: RelaySearch }) {
     <div className="flex flex-col gap-4 p-4">
       <header className="flex items-center justify-between gap-2">
         <h1 className="text-lg font-semibold">Cohorts</h1>
-        {newButton}
+        <div className="flex gap-2">
+          <TeamCohortAction />
+          {newButton}
+        </div>
       </header>
       {error ? <ErrorState error={error} /> : null}
       {isPending ? <Skeleton className="h-40 w-full" /> : null}

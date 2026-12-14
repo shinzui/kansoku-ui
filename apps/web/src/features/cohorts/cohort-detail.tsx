@@ -29,6 +29,7 @@ import { describeCondition, fromWireDefinition } from "./cohort-schemas"
 import { MembersPreview } from "./members-preview"
 import { defaultCohortRange } from "./range"
 import { StaticMembersEditor } from "./static-members-editor"
+import { RefreshTeamCohort } from "./team-cohort"
 
 /** Saved definitions whose filters name this cohort; a deletion breaks them. */
 export function useDependentDefinitions(cohortId: string) {
@@ -167,6 +168,7 @@ export function CohortDetail({ id }: { id: string }) {
           <Button size="sm" variant="outline" onPress={compareInExplorer}>
             Compare in explorer
           </Button>
+          <RefreshTeamCohort cohort={cohort} />
           <Button size="sm" variant="outline" onPress={() => setEditing(true)}>
             Edit
           </Button>

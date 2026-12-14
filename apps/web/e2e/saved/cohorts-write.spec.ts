@@ -14,6 +14,13 @@ async function openNew(page: Page) {
 
 const form = (page: Page) => page.getByTestId("cohort-form")
 
+// This project runs without a Meibo directory (ADR-17): there is no team action.
+test("without a directory there is no cohort from a Meibo team", async ({ page }) => {
+  await gotoShell(page, "/cohorts")
+  await expect(page.getByRole("button", { name: "New cohort" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "From Meibo team…" })).toHaveCount(0)
+})
+
 test("an empty name shows the field's error", async ({ page }) => {
   await openNew(page)
   await page.getByRole("button", { name: "Create cohort" }).click()

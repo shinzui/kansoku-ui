@@ -74,7 +74,9 @@ The Users list also gains a "Meibo team" filter, and the rail gains a **Teams** 
 the organization's active teams with its members' sessions, page views and active users, a daily
 comparison, and a page per team with its members, daily figures, top pages and sites. Reports
 gains a "Meibo team" select that narrows every tab to one team, and a profile's teams link to
-their pages. Each figure is one kansoku answer for the team's members' IDs (at most 100
+their pages. The Cohorts page gains "From Meibo team…", which copies a team's members into a
+static cohort named `Meibo team: <handle>`; the copy changes only when someone refreshes it
+from the cohort's page. Each figure is one kansoku answer for the team's members' IDs (at most 100
 members), so it is exact. Without
 a directory there is no Teams section and `/teams` is not found. Any other ID is shown as before
 and is never sent to Meibo. Set all five, or none:
