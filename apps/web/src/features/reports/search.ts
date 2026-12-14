@@ -59,6 +59,9 @@ const reportFilterSchema = z.object({
 })
 export type ReportFilter = z.infer<typeof reportFilterSchema>
 
+/** A Meibo principal ID, as Meibo writes a team's (`team_…`); the server checks it again. */
+export const MEIBO_ID = /^[a-z]+_[0-9a-z]{1,64}$/
+
 /**
  * The URL of every Reports route. A malformed field is dropped rather than failing the page; the
  * period's own validity is judged by `resolvePeriod`, which says when it fell back. TanStack Router
@@ -69,6 +72,11 @@ export const reportSearchSchema = z.object({
   to: z.string().max(10).optional().catch(undefined),
   filter: z.array(reportFilterSchema).max(MAX_REPORT_FILTERS).optional().catch(undefined),
   measure: z.enum(REPORT_MEASURES).optional().catch(undefined),
+  /**
+   * A Meibo team (ADR-17): every figure counts only its members, through the server's `withTeam`.
+   * A figure whose route cannot take a user filter says it is not available for a team.
+   */
+  team: z.string().regex(MEIBO_ID).optional().catch(undefined),
 })
 export type ReportSearch = z.infer<typeof reportSearchSchema>
 

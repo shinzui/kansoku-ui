@@ -10,14 +10,16 @@ import { Fragment, useMemo } from "react"
 
 import { useOpenInExplorer } from "@/features/overview/open-in-explorer"
 import { useConnection } from "@/lib/connection"
-import { metricQuery } from "@/lib/queries"
 
 import type { ReportFigure } from "./figures"
-import { figureQueries, useReport } from "./report-context"
+import { figureQueries, reportMetricQuery, useReport } from "./report-context"
 import { applyFilters, blockedReason, type Population, scopeQuery } from "./scope"
 import { REPORT_DIMENSIONS, type ReportFilter } from "./search"
 
 export function OpenInExplorerButton({ label, onPress }: { label: string; onPress: () => void }) {
+  // Explorer cannot express a Meibo team, so it would open a different number than the one shown.
+  const { team } = useReport()
+  if (team !== undefined) return null
   return (
     <Button
       size="icon-xs"
@@ -86,8 +88,9 @@ const combineAnswers = (
 /** The answers of several queries: the first error, or all the data once every one has arrived. */
 export function useAnswers(queries: readonly MetricQuery[]): Answers {
   const { active } = useConnection()
+  const { team } = useReport()
   return useQueries({
-    queries: queries.map((query) => metricQuery(active.id, query)),
+    queries: queries.map((query) => reportMetricQuery(active.id, query, team)),
     combine: combineAnswers,
   })
 }

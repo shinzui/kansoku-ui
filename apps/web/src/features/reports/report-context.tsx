@@ -1,8 +1,9 @@
 import type { CalendarDate } from "@internationalized/date"
+import type { MetricQuery } from "@kansoku-ui/api"
 import type { QueryClient } from "@tanstack/react-query"
 import { createContext, type ReactNode, useContext } from "react"
 
-import { metricQuery } from "@/lib/queries"
+import { metricQuery, teamMetricQuery } from "@/lib/queries"
 
 import type { ReportFigure } from "./figures"
 import { applyFilters, scopeQuery } from "./scope"
@@ -23,6 +24,8 @@ export interface ReportState extends ResolvedPeriod {
   search: ReportSearch
   grain: ReturnType<typeof grainFor>
   filters: ReportFilter[]
+  /** The Meibo team every figure is narrowed to, if any. */
+  team: string | undefined
 }
 
 export function resolveReport(
@@ -38,7 +41,15 @@ export function resolveReport(
     search,
     grain: grainFor(period.current),
     filters: search.filter ?? [],
+    team: search.team,
   }
+}
+
+/** A report figure's query: kansoku's own, or narrowed to a Meibo team by the server. */
+export function reportMetricQuery(connectionId: string, query: MetricQuery, team?: string) {
+  return team === undefined
+    ? metricQuery(connectionId, query)
+    : teamMetricQuery(connectionId, query, team)
 }
 
 const ReportContext = createContext<ReportState | null>(null)
@@ -75,7 +86,10 @@ export async function prefetchFigures(
   ])
   await Promise.all(
     queries.map((query) =>
-      queryClient.prefetchQuery({ ...metricQuery(connectionId, query), retry: false }),
+      queryClient.prefetchQuery({
+        ...reportMetricQuery(connectionId, query, report.team),
+        retry: false,
+      }),
     ),
   )
 }

@@ -11,10 +11,37 @@ import { reportPeriodPolicy } from "./search"
 const runMetric = vi.hoisted(() =>
   vi.fn(async () => ({ ok: true, data: { metric: "test", points: [] } })),
 )
-vi.mock("@/server/kansoku", () => ({ runMetric }))
+const runTeamMetric = vi.hoisted(() =>
+  vi.fn(async () => ({ ok: true, data: { metric: "test", points: [] } })),
+)
+vi.mock("@/server/kansoku", () => ({ runMetric, runTeamMetric }))
 
 const today = parseDate("2026-11-08")
 const search = { from: "2026-11-08", to: "2026-11-09" }
+
+describe("a report narrowed to a Meibo team", () => {
+  it("sends every Web figure through the team route, and none without a team", async () => {
+    runMetric.mockClear()
+    runTeamMetric.mockClear()
+    const report = resolveReport({ ...search, team: "team_00eng" }, today)
+    expect(report.team).toBe("team_00eng")
+    const client = new QueryClient()
+    await prefetchFigures(client, "default", WEB_FIGURES, report)
+    expect(runMetric).not.toHaveBeenCalled()
+    expect(runTeamMetric).toHaveBeenCalled()
+    for (const call of runTeamMetric.mock.calls as unknown as [{ data: { team: string } }][]) {
+      expect(call[0].data.team).toBe("team_00eng")
+    }
+    client.clear()
+
+    runTeamMetric.mockClear()
+    const plain = new QueryClient()
+    await prefetchFigures(plain, "default", WEB_FIGURES, resolveReport(search, today))
+    expect(runTeamMetric).not.toHaveBeenCalled()
+    expect(runMetric).toHaveBeenCalled()
+    plain.clear()
+  })
+})
 
 describe("report period policy and prefetch", () => {
   it("opts only the exact Health route into today, including a trailing slash", () => {

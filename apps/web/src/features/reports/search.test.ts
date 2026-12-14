@@ -2,6 +2,7 @@ import { parseDate } from "@internationalized/date"
 import { describe, expect, it } from "vitest"
 
 import { filterLabel, grainFor, reportSearchSchema, resolvePeriod, valueLabel } from "./search"
+import { segmentSearchSchema } from "./segment"
 
 const today = parseDate("2026-11-06")
 const range = (period: { from: { toString(): string }; to: { toString(): string } }) =>
@@ -69,6 +70,27 @@ describe("reportSearchSchema", () => {
     expect(
       reportSearchSchema.parse({ filter: [{ dimension: "country_code", value: null }] }).filter,
     ).toEqual([{ dimension: "country_code", value: null }])
+  })
+})
+
+describe("the team parameter", () => {
+  it("keeps a Meibo team ID and drops anything else without failing the page", () => {
+    expect(reportSearchSchema.parse({ team: "team_00eng" }).team).toBe("team_00eng")
+    expect(reportSearchSchema.parse({ team: "Engineering" }).team).toBeUndefined()
+    expect(reportSearchSchema.parse({ team: "team_00eng; drop" }).team).toBeUndefined()
+    expect(reportSearchSchema.parse({ team: 42, from: "2026-10-01" })).toEqual({
+      from: "2026-10-01",
+    })
+  })
+
+  it("round-trips through a segment's search with the period and filters", () => {
+    const search = {
+      from: "2026-10-01",
+      to: "2026-10-08",
+      filter: [{ dimension: "channel" as const, value: "Direct" }],
+      team: "team_00eng",
+    }
+    expect(segmentSearchSchema.parse(reportSearchSchema.parse(search))).toEqual(search)
   })
 })
 

@@ -7,7 +7,7 @@ import { WebTab } from "@/features/reports/web-tab"
 import { getActiveConnectionId } from "@/server/kansoku"
 
 export const Route = createFileRoute("/_shell/reports/")({
-  loaderDeps: ({ search: { from, to, filter } }) => ({ from, to, filter }),
+  loaderDeps: ({ search: { from, to, filter, team } }) => ({ from, to, filter, team }),
   loader: async ({ context: { queryClient, today }, deps }) => {
     const connectionId = await getActiveConnectionId()
     if (connectionId) {

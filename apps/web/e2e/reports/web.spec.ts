@@ -28,6 +28,13 @@ test("the tile titles and values are in the server-rendered HTML", async ({ page
   expect(html.match(/data-testid="stat-value"/g)).toHaveLength(6)
 })
 
+// This project runs without a Meibo directory (ADR-17): Reports has no team filter.
+test("without a directory there is no team filter", async ({ page }) => {
+  await gotoShell(page, "/reports")
+  await expect(tile(page, "visitors").getByTestId("stat-value")).toBeVisible()
+  await expect(page.getByTestId("report-team")).toHaveCount(0)
+})
+
 test("is a section of the rail, highlighted when open", async ({ page }) => {
   await gotoShell(page, "/")
   await page.getByRole("link", { name: "Reports" }).click()

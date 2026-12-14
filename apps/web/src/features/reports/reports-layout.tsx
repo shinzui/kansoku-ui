@@ -11,6 +11,7 @@ import { FilterChips } from "./filter-chips"
 import { PeriodControl } from "./period-control"
 import { ReportProvider, resolveReport, useReport } from "./report-context"
 import { reportPeriodPolicy, type ReportSearch } from "./search"
+import { TeamSelect } from "./team-filter"
 
 export interface ReportTab {
   id: string
@@ -59,11 +60,12 @@ function tabOf(pathname: string): ReportTab {
 }
 
 /** A tab keeps the period, filters and measure, and drops a segment page's own keys. */
-const keepReport = ({ from, to, filter, measure }: ReportSearch): ReportSearch => ({
+const keepReport = ({ from, to, filter, measure, team }: ReportSearch): ReportSearch => ({
   from,
   to,
   filter,
   measure,
+  team,
 })
 
 function TabBar({ active }: { active: ReportTab }) {
@@ -223,7 +225,10 @@ export function ReportsLayout({
               </p>
             ) : null}
           </div>
-          <PeriodControl />
+          <div className="flex flex-wrap items-end gap-2">
+            <TeamSelect />
+            <PeriodControl />
+          </div>
         </header>
         <TabBar active={tab} />
         <FilterChips />

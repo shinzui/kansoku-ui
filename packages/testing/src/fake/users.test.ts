@@ -508,6 +508,18 @@ describe("the fake user_id filter", () => {
     expect(await total("users", team)).toBe(3)
   })
 
+  it("counts a team's unique page viewers on the custom route, as Reports' visitors ask", async () => {
+    const range = "from=2026-05-01&to=2026-11-12&timeGrain=none"
+    const team = filter({ dimension: "user_id", op: "in", value: ["user-001", "user-002"] })
+    const viewers = `/metrics/custom?${range}&events=page_view&aggregation=unique_count&${team}`
+    expect(await points(viewers)).toEqual([{ bucket: null, group: {}, value: 2 }])
+    const views = await points(
+      `/metrics/custom?${range}&events=page_view&aggregation=count&${team}`,
+    )
+    const pageViews = await points(`/metrics/page-views?${range}&${team}`)
+    expect(views).toEqual(pageViews)
+  })
+
   it("splits a user by cohort membership", async () => {
     const created = await call("/cohorts", {
       method: "POST",

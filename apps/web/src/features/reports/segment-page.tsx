@@ -137,10 +137,13 @@ function SegmentBody({ segment }: { segment: Segment }) {
               <FilterIcon />
               Filter all reports
             </Button>
-            <Button size="sm" variant="outline" onPress={explore}>
-              <CompassIcon />
-              Open in explorer
-            </Button>
+            {/* Explorer cannot express a Meibo team, so it would open a different number. */}
+            {report.team === undefined ? (
+              <Button size="sm" variant="outline" onPress={explore}>
+                <CompassIcon />
+                Open in explorer
+              </Button>
+            ) : null}
           </div>
         </header>
         <HeadlineStrip figures={WEB_FIGURES} />

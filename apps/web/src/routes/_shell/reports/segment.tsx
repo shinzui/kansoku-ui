@@ -9,10 +9,11 @@ import { getActiveConnectionId } from "@/server/kansoku"
 
 export const Route = createFileRoute("/_shell/reports/segment")({
   validateSearch: segmentSearchSchema,
-  loaderDeps: ({ search: { from, to, filter, dimension, value, tab } }) => ({
+  loaderDeps: ({ search: { from, to, filter, team, dimension, value, tab } }) => ({
     from,
     to,
     filter,
+    team,
     dimension,
     value,
     tab,

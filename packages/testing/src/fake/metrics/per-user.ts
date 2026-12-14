@@ -155,7 +155,23 @@ function groupValue(dimension: string, row: Row, context: PerUserContext): Group
   }
 }
 
-type Reducer = "count" | "page_views" | "users" | "sessions" | "revenue"
+type Reducer =
+  | "count"
+  | "page_views"
+  | "users"
+  | "sessions"
+  | "revenue"
+  | "custom_count"
+  | "custom_users"
+
+/** An ad-hoc custom metric's events (`events=a,b`), as kansoku reads the list. */
+const customEventsOf = (query: ParsedQuery): ReadonlySet<string> =>
+  new Set(
+    (query.params.get("events") ?? "")
+      .split(",")
+      .map((name) => name.trim())
+      .filter((name) => name.length > 0),
+  )
 
 function reducerOf(query: ParsedQuery): Reducer | null {
   const measure = query.params.get("measure")
@@ -178,6 +194,19 @@ function reducerOf(query: ParsedQuery): Reducer | null {
           : null
     case "revenue":
       return "revenue"
+    case "custom": {
+      // Only an ad-hoc count or unique count of named events, as the Reports' visitors ask.
+      const adHoc = ["metric", "property", "denominatorEvents"].every(
+        (name) => query.params.get(name) === null,
+      )
+      const aggregation = query.params.get("aggregation")
+      if (!adHoc || customEventsOf(query).size === 0) return null
+      return aggregation === "count"
+        ? "custom_count"
+        : aggregation === "unique_count"
+          ? "custom_users"
+          : null
+    }
     default:
       return null
   }
@@ -195,6 +224,7 @@ export function perUserPoints(
   const to = query.to.getTime()
   const groupBy =
     query.route === "acquisition" && query.groupBy.length === 0 ? ["channel"] : query.groupBy
+  const customEvents = customEventsOf(query)
   const rows: Row[] = []
   for (const user of populationOf(context.now)) {
     if (!ids.has(user.userId)) continue
@@ -220,11 +250,17 @@ export function perUserPoints(
     if (reducer === "page_views" && !event.isPageView) continue
     if (reducer === "users" && NON_ACTIVITY.has(event.eventName)) continue
     if (reducer === "revenue" && event.eventName !== "payment_completed") continue
+    if (
+      (reducer === "custom_count" || reducer === "custom_users") &&
+      !customEvents.has(event.eventName)
+    ) {
+      continue
+    }
     const bucket = bucketOf(at, query.timeGrain)
     const group = Object.fromEntries(groupBy.map((name) => [name, groupValue(name, row, context)]))
     const key = JSON.stringify([bucket, group])
     const entry = buckets.get(key) ?? { bucket, group, keys: new Set<string>(), sum: 0 }
-    if (reducer === "users") entry.keys.add(row.user.userId)
+    if (reducer === "users" || reducer === "custom_users") entry.keys.add(row.user.userId)
     else if (reducer === "sessions") entry.keys.add(`${row.user.userId}/${event.sessionId}`)
     else if (reducer === "revenue") entry.sum += Number(event.properties.amount ?? 0)
     else entry.sum += 1
@@ -234,7 +270,10 @@ export function perUserPoints(
     .map((entry) => ({
       bucket: entry.bucket,
       group: entry.group,
-      value: reducer === "users" || reducer === "sessions" ? entry.keys.size : entry.sum,
+      value:
+        reducer === "users" || reducer === "custom_users" || reducer === "sessions"
+          ? entry.keys.size
+          : entry.sum,
     }))
     .toSorted((left, right) => String(left.bucket).localeCompare(String(right.bucket)))
 }

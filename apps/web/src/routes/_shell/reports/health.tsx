@@ -8,7 +8,7 @@ import { reportPeriodPolicy } from "@/features/reports/search"
 import { getActiveConnectionId } from "@/server/kansoku"
 
 export const Route = createFileRoute("/_shell/reports/health")({
-  loaderDeps: ({ search: { from, to, filter } }) => ({ from, to, filter }),
+  loaderDeps: ({ search: { from, to, filter, team } }) => ({ from, to, filter, team }),
   loader: async ({ context: { queryClient, today }, deps }) => {
     const connectionId = await getActiveConnectionId()
     if (connectionId) {

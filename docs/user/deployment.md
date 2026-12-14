@@ -72,8 +72,10 @@ People can also be found by name:
 
 The Users list also gains a "Meibo team" filter, and the rail gains a **Teams** section: each of
 the organization's active teams with its members' sessions, page views and active users, a daily
-comparison, and a page per team with its members, daily figures, top pages and sites. Each figure
-is one kansoku answer for the team's members' IDs (at most 100 members), so it is exact. Without
+comparison, and a page per team with its members, daily figures, top pages and sites. Reports
+gains a "Meibo team" select that narrows every tab to one team, and a profile's teams link to
+their pages. Each figure is one kansoku answer for the team's members' IDs (at most 100
+members), so it is exact. Without
 a directory there is no Teams section and `/teams` is not found. Any other ID is shown as before
 and is never sent to Meibo. Set all five, or none:
 

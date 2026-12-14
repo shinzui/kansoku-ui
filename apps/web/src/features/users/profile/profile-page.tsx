@@ -94,9 +94,11 @@ function ProfileHeader({ profile }: { profile: UserProfile }) {
                 </Badge>
               )}
               {person.teams.map((team) => (
-                <Badge key={team.id} variant="outline" data-testid="profile-person-team">
-                  {team.displayName}
-                </Badge>
+                <Link key={team.id} {...links.team(team.id)} className="hover:underline">
+                  <Badge variant="outline" data-testid="profile-person-team">
+                    {team.displayName}
+                  </Badge>
+                </Link>
               ))}
             </p>
             {person.description ? (

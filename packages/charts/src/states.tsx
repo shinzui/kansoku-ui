@@ -27,6 +27,18 @@ const HINTS: Readonly<Record<string, string>> = {
 /** Renders kansoku's problem verbatim: its code, title, detail, and whether retrying can help. */
 export function ErrorState({ error }: { error: unknown }) {
   const problem = error instanceof KansokuError ? error : null
+  // Kansoku UI's refusal to narrow a figure to a Meibo team (ADR-17): not a failure, so it reads
+  // like a filter that does not apply, with the reason beside it.
+  if (problem?.code === "team_unavailable") {
+    return (
+      <div data-testid="team-unavailable" className="flex flex-col gap-0.5 text-sm">
+        <span className="text-muted-foreground">{problem.title}</span>
+        {problem.detail ? (
+          <span className="text-xs text-muted-foreground">{problem.detail}</span>
+        ) : null}
+      </div>
+    )
+  }
   const hint = problem ? HINTS[problem.code] : undefined
   return (
     <div

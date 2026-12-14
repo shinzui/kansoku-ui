@@ -60,6 +60,10 @@ endpoints unchanged. Kansoku serves several products, whose end users are not di
   listed completely (over 100, or truncated), with no linked member, on a route without the
   `user_id` filter, or combined with a cohort is refused with `team_unavailable` and the page
   says why. At most 8 team metric requests run against kansoku at once per process.
+  Reports takes the same team as a `team` search parameter, a "Meibo team" select shown only
+  with a directory: every figure on every tab goes through the server's team path, and
+  "Open in explorer" is hidden, because Explorer cannot express a team. A profile's teams
+  link to their team pages.
 
 This narrows ADR-15: a person view may show directory facts about an ID, but never builds a person
 from anything but kansoku's users resource.

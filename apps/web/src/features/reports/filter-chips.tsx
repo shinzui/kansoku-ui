@@ -4,19 +4,21 @@ import { XIcon } from "lucide-react"
 import { useReportNavigate } from "./period-control"
 import { useReport } from "./report-context"
 import { filterLabel } from "./search"
+import { TeamChip } from "./team-filter"
 
 /**
  * One removable chip per report filter; every figure that can honour them applies them all. Under
  * a site filter, a line says how sessions and pages are attributed to a site (IR-2).
  */
 export function FilterChips() {
-  const { filters } = useReport()
+  const { filters, team } = useReport()
   const navigate = useReportNavigate()
-  if (filters.length === 0) return null
+  if (filters.length === 0 && team === undefined) return null
   const site = filters.some((filter) => filter.dimension === "host")
   return (
     <div className="flex flex-col gap-1">
       <ul aria-label="Report filters" className="flex flex-wrap items-center gap-2">
+        <TeamChip />
         {filters.map((filter, index) => {
           const label = filterLabel(filter)
           return (

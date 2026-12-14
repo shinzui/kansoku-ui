@@ -601,6 +601,20 @@ describe("states", () => {
     render(<ErrorState error={problem} />)
     expect(screen.getByText("retryable")).toBeTruthy()
   })
+
+  it("says a figure is not available for a team without an alert", () => {
+    const problem = new KansokuError({
+      status: 422,
+      code: "team_unavailable",
+      title: "Not available for a team",
+      detail: "This figure's route cannot be narrowed to a person.",
+      retryable: false,
+    })
+    render(<ErrorState error={problem} />)
+    expect(screen.getByTestId("team-unavailable").textContent).toContain("Not available for a team")
+    expect(screen.getByText(/cannot be narrowed/)).toBeTruthy()
+    expect(screen.queryByRole("alert")).toBeNull()
+  })
 })
 
 describe("export", () => {
